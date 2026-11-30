@@ -21,6 +21,48 @@ export type RevokeAttendanceRegularizationRequest = {
   reason: string
 }
 
+export type AttendanceRegularizationRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
+
+export type AttendanceRegularizationRequestsQuery = {
+  status?: AttendanceRegularizationRequestStatus
+  employeeId?: string
+  page?: number
+  limit?: number
+}
+
+export type ReviewAttendanceRegularizationRequest = {
+  decision: 'APPROVE' | 'REJECT'
+  reason?: string
+}
+
+export type AttendanceRegularizationRequestRecord = {
+  id: string
+  employeeId: string
+  employeeCode: string
+  employeeName: string
+  date: string
+  type: string
+  reason: string
+  minutesAtRequest: number
+  status: AttendanceRegularizationRequestStatus
+  requestedBy: { id: string; name: string }
+  requestedAt: string
+  reviewedBy?: { id: string; name: string } | null
+  reviewedAt?: string | null
+  reviewReason?: string | null
+}
+
+export type AttendanceRegularizationRequestListResult = {
+  items: AttendanceRegularizationRequestRecord[]
+  page: number
+  limit: number
+  total?: number
+}
+
+export type AttendanceRegularizationRequestMutationResult = {
+  items: AttendanceRegularizationRequestRecord[]
+}
+
 export type AttendanceRegularizationRecord = {
   id: string
   employeeId?: string

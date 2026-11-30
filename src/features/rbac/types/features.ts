@@ -43,7 +43,7 @@ export type FeatureAccessKey =
   | 'attendance.corrections'
   | 'attendance.corrections.approve'
   | 'attendance.regularization'
-  /** Reserved for future employee regularization views (not in employee nav; HR POST only). */
+  /** Employee self-service regularisation requests. */
   | 'attendance.regularization.my'
   | 'attendance.overtime'
   | 'attendance.weeklyOff'

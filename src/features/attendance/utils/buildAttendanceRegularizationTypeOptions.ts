@@ -1,4 +1,5 @@
-import type { AttendanceReportResult } from '../types/api/attendanceReport.types'
+import type { AttendanceReportResult } from '../types/api/attendanceReport.types'
+import { ATTENDANCE_REGULARIZATION_POST_TYPES } from '../constants/attendanceRegularizationPostTypes'
 import { formatRegularizationTypeLabel } from './regularizationDisplay'
 
 export type AttendanceRegularizationTypeOption = {
@@ -11,13 +12,14 @@ export function collectIssueCodesFromAttendanceReport(
   attendanceDate: string,
 ): string[] {
   if (!report) return []
-  const codes = new Set<string>()
+  const codes = new Set<string>()
+  const supported = new Set<string>(ATTENDANCE_REGULARIZATION_POST_TYPES)
   const days = report.days ?? []
   for (const day of days) {
     if (attendanceDate && day.date && day.date !== attendanceDate) continue
     for (const code of [...(day.issues ?? []), ...(day.flags ?? [])]) {
       const trimmed = code.trim()
-      if (trimmed) codes.add(trimmed)
+      if (supported.has(trimmed)) codes.add(trimmed)
     }
   }
   return [...codes].sort((a, b) => a.localeCompare(b))

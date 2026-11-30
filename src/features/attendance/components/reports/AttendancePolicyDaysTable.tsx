@@ -37,9 +37,8 @@ function durationCell(minutes?: number): { text: string; muted: boolean } {
 }
 
 function issueCodes(day: AttendanceDayRecord): string[] {
-  if (day.issues?.length) return day.issues
-  if (day.flags?.length) return day.flags
-  return []
+  const codes = day.issues?.length ? day.issues : day.flags ?? []
+  return codes.filter((code) => !/^(LUNCH_|TEA_BREAK_)/i.test(code))
 }
 
 function IssueTags({ codes }: { codes: string[] }) {
@@ -124,7 +123,7 @@ export function AttendancePolicyDaysTable({ days, onDaySelect }: AttendancePolic
           </thead>
           <tbody>
             {days.map((day, index) => {
-              const worked = durationCell(day.workingMinutes)
+              const worked = durationCell(day.grossMinutes ?? day.workingMinutes)
               const late = durationCell(day.lateMinutes ?? day.lateAfterGraceMinutes)
               const ot = durationCell(day.overtimeMinutes)
               const stateText = day.displayState?.trim() ? day.displayState : '—'
