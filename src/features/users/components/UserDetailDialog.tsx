@@ -5,7 +5,10 @@
 import { Loader2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 
+import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
 import { Feature } from '@/features/rbac/components/Feature'
+import { useOptionalFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess'
+import { userHoldsRole } from '@/features/rbac/utils/userRoles'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -19,10 +22,19 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { useListRolesQuery } from '@/features/roles/api/rolesApi'
 import { getApiErrorMessage } from '@/services/api/errors'
 
 import {
   getUserErrorMessage,
+  useAssignUserRolesMutation,
   useGetUserQuery,
   useRemoveUserRoleMutation,
   useUpdateUserMutation,
@@ -54,7 +66,12 @@ function UserEditForm({
   onRequestDeactivate: (user: BackendUser) => void
   onClose: () => void
 }) {
+  const { canAccess } = useOptionalFeatureAccess()
+  const { user: actor } = useAuthenticatedUser()
+  const canAssignRoles = canAccess('users.assignRoles')
+  const canReadRoles = canAccess('module.roles')
   const [updateUser, updateState] = useUpdateUserMutation()
+  const [assignUserRoles, assignRoleState] = useAssignUserRolesMutation()
   const [removeUserRole, removeRoleState] = useRemoveUserRoleMutation()
   const [email, setEmail] = useState(user.email)
   const [employeeId, setEmployeeId] = useState(user.employeeId ?? '')
@@ -62,7 +79,34 @@ function UserEditForm({
   const [errors, setErrors] = useState<UpdateUserFormErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [roleError, setRoleError] = useState<string | null>(null)
+  const [assignRoleError, setAssignRoleError] = useState<string | null>(null)
+  const [selectedRoleId, setSelectedRoleId] = useState('')
   const [pendingRemoveRoleId, setPendingRemoveRoleId] = useState<string | null>(null)
+  const rolesQuery = useListRolesQuery(
+    { page: 1, limit: 100, isActive: true },
+    { skip: !canAssignRoles || !canReadRoles },
+  )
+
+  const availableRoles = (rolesQuery.data?.items ?? []).filter((role) => {
+    if (!role.isActive || user.roles.some((assigned) => assigned.id === role.id)) return false
+    if (role.code === 'SUPER_ADMIN' && !(actor && userHoldsRole(actor, 'SUPER_ADMIN'))) return false
+    return true
+  })
+
+  const handleAssignRole = async () => {
+    if (!selectedRoleId || assignRoleState.isLoading) return
+    setAssignRoleError(null)
+    try {
+      const updated = await assignUserRoles({
+        id: user.id,
+        body: { roleIds: [selectedRoleId] },
+      }).unwrap()
+      setSelectedRoleId('')
+      onUpdated(updated)
+    } catch (error) {
+      setAssignRoleError(getUserErrorMessage(error, 'Could not assign this role.'))
+    }
+  }
 
   const handleRemoveRole = async (roleId: string, roleCode: string) => {
     if (removeRoleState.isLoading) return
@@ -130,8 +174,68 @@ function UserEditForm({
       <Feature name="users.assignRoles">
         <div className="space-y-2 rounded-xl border border-slate-100 p-4">
           <p className="text-sm font-medium text-navy">Assigned roles</p>
+          <Feature name="module.roles">
+            <div className="space-y-2 rounded-lg bg-slate-50 p-3">
+              <Label htmlFor="assign-user-role">Assign role</Label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Select
+                  value={selectedRoleId}
+                  onValueChange={setSelectedRoleId}
+                  disabled={
+                    rolesQuery.isLoading ||
+                    rolesQuery.isError ||
+                    assignRoleState.isLoading ||
+                    availableRoles.length === 0
+                  }
+                >
+                  <SelectTrigger id="assign-user-role" className="flex-1">
+                    <SelectValue
+                      placeholder={
+                        rolesQuery.isLoading
+                          ? 'Loading roles...'
+                          : availableRoles.length
+                            ? 'Select a role'
+                            : 'No roles available'
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableRoles.map((role) => (
+                      <SelectItem key={role.id} value={role.id}>
+                        {role.name} ({role.code})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={!selectedRoleId || assignRoleState.isLoading}
+                  onClick={() => void handleAssignRole()}
+                >
+                  {assignRoleState.isLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      Assigning...
+                    </>
+                  ) : (
+                    'Assign role'
+                  )}
+                </Button>
+              </div>
+              {rolesQuery.isError ? (
+                <p role="alert" className="text-sm text-red-600">
+                  {getApiErrorMessage(rolesQuery.error, 'Could not load roles.')}
+                </p>
+              ) : null}
+              {assignRoleError ? (
+                <p role="alert" className="text-sm text-red-600">{assignRoleError}</p>
+              ) : null}
+            </div>
+          </Feature>
           <p className="text-xs text-slate-500">
-            Removing a role is confirmed before it is sent to the server.
+            Role assignments are additive. Removing a role is confirmed before it is sent to the
+            server.
           </p>
           {user.roles.length === 0 ? (
             <p className="text-sm text-slate-500">No dynamic roles assigned.</p>

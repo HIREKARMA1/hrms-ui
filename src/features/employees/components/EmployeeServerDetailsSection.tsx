@@ -214,8 +214,8 @@ export function EmployeeServerDetailsSection({
         <div>
           <h3 className="text-sm font-semibold text-navy">Documents</h3>
           <p className="text-xs text-text-secondary">
-            Optional. PDF, JPEG, PNG or WebP, up to 10MB each. Documents can only be uploaded at
-            registration.
+            Optional. PDF, JPEG, PNG or WebP, up to 10MB each. HR can add documents later from the
+            Employee Documents page.
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
