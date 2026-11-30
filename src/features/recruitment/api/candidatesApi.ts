@@ -295,18 +295,22 @@ export const candidatesApi = baseApi.injectEndpoints({
       providesTags: (result) => pageTags(result),
     }),
 
-    /**
-     * GET /recruitment/candidates/me — active candidate whose email matches the
-     * authenticated user (OpenAPI: CandidatesController_findMine). Used by the
-     * internal job board; does not create or link profiles.
-     */
+    /** Loads own candidate; creates it via POST /me only when GET reports 404. */
     getMyCandidate: build.query<BackendCandidate | null, void>({
-      query: () => '/recruitment/candidates/me',
-      transformResponse: (response: unknown): BackendCandidate | null => {
-        const root = asRecord(response)
-        const data = root?.data !== undefined ? root.data : response
-        if (data === null || data === undefined) return null
-        return normalizeCandidateEnvelope(response)
+      async queryFn(_arg, _api, _extraOptions, fetchWithBQ) {
+        let response = await fetchWithBQ('/recruitment/candidates/me')
+        if (response.error?.status === 404) {
+          response = await fetchWithBQ({
+            url: '/recruitment/candidates/me',
+            method: 'POST',
+          })
+        }
+        if (response.error) return { error: response.error }
+        const payload = response.data
+        const root = asRecord(payload)
+        const data = root?.data !== undefined ? root.data : payload
+        if (data === null || data === undefined) return { data: null }
+        return { data: normalizeCandidateEnvelope(payload) }
       },
       providesTags: (result) =>
         result
