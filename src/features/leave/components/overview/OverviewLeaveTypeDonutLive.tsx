@@ -11,6 +11,7 @@ import { OverviewCard } from './OverviewCard'
 import { OV_FOCUS } from './overviewVisual'
 import { cn } from '@/lib/utils'
 import { DonutA11yTable } from './OverviewChartA11yTable'
+import { overviewChartColor } from './overviewChartPalette'
 
 type Props = {
   range: OverviewChartRange
@@ -34,6 +35,7 @@ export function OverviewLeaveTypeDonutLive({
   const [hoverCode, setHoverCode] = useState<string | null>(null)
   const empty = slices.length === 0
   const summary = `Leave by type: ${totalDays} days across ${slices.length} types`
+  const chartSlices = slices.map((slice, index) => ({ ...slice, color: overviewChartColor(index) }))
 
   return (
     <OverviewCard
@@ -50,14 +52,14 @@ export function OverviewLeaveTypeDonutLive({
       <div aria-label={summary} className="flex h-full flex-col gap-4">
         <LeaveDonutChartBody
           variant="overview"
-          slices={slices}
+          slices={chartSlices}
           totalDays={totalDays}
           hoverCode={hoverCode}
           onHover={setHoverCode}
           onSliceClick={(slice) => onTypeSelect(slice.label)}
         />
         <ul className="space-y-0.5 text-sm">
-          {slices.map((slice) => (
+          {chartSlices.map((slice) => (
             <li key={slice.code}>
               <button
                 type="button"

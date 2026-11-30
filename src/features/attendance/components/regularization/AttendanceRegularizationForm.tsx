@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { formatAttendanceTime } from '../../utils/attendanceReportDisplay'
 
 import { useAttendanceRegularizationTypeOptions } from '../../hooks/useAttendanceRegularizationTypeOptions'
 import { AttendanceReportEmployeePicker } from '../reports/AttendanceReportEmployeePicker'
@@ -71,7 +72,7 @@ export function AttendanceRegularizationForm({
     [linkedEmployeeId, showEmployeeIdField, values.employeeId],
   )
 
-  const { options, isFetchingReport, canFetchReport, reportLoaded } =
+  const { options, report, isFetchingReport, canFetchReport, reportLoaded } =
     useAttendanceRegularizationTypeOptions({
       employeeId: resolvedEmployeeId,
       attendanceDate: values.attendanceDate,
@@ -144,6 +145,8 @@ export function AttendanceRegularizationForm({
     return 'Choose the issue you are regularizing.'
   }, [canFetchReport, isFetchingReport, options, reportLoaded, showEmployeeIdField])
 
+  const selectedDay = report?.days?.find((day) => day.date === values.attendanceDate)
+
   return (
     <form
       onSubmit={(event) => void handleSubmit(event)}
@@ -199,6 +202,30 @@ export function AttendanceRegularizationForm({
           <p className="text-xs text-text-secondary">{typeHint}</p>
         </div>
       </div>
+
+      {reportLoaded && selectedDay ? (
+        <section className="rounded-xl border border-border-soft bg-muted-bg/30 p-4" aria-label="Punch-in data">
+          <h3 className="text-sm font-semibold text-navy">Punch-in data for this date</h3>
+          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-text-secondary">
+            <span>First in: {formatAttendanceTime(selectedDay.checkIn)}</span>
+            <span>Last out: {formatAttendanceTime(selectedDay.checkOut)}</span>
+            <span>Status: {selectedDay.status ?? '—'}</span>
+          </div>
+          {selectedDay.punches?.length ? (
+            <ul className="mt-3 grid gap-1 sm:grid-cols-2">
+              {selectedDay.punches.map((punch, index) => (
+                <li key={`${punch.punchTime}-${index}`} className="text-xs text-text-secondary">
+                  <span className="font-semibold text-navy">{punch.punchType ?? 'PUNCH'}</span>{' '}
+                  {formatAttendanceTime(punch.punchTime)}
+                  {punch.verifyMode ? ` · ${punch.verifyMode}` : ''}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-xs text-text-secondary">No punches were returned for this date.</p>
+          )}
+        </section>
+      ) : null}
 
       <div className="space-y-2">
         <Label htmlFor="reg-reason">Reason</Label>

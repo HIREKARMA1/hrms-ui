@@ -44,7 +44,8 @@ export function useAttendanceRegularizationTypeOptions({
   )
 
   return {
-    options: submittable,
+    options: submittable,
+    report,
     isFetchingReport: canFetchReport && isFetchingReport,
     canFetchReport,
     reportLoaded,

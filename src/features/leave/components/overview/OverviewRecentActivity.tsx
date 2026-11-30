@@ -69,7 +69,7 @@ export function OverviewRecentActivity({
       headerAside={
         <button
           type="button"
-          className={cn('text-[13px] font-semibold text-[#5938DB] hover:text-[#7055EB]', OV_FOCUS)}
+          className={cn('text-[13px] font-semibold text-[#0F766E] hover:text-[#115E59]', OV_FOCUS)}
           onClick={onViewAll}
         >
           View all
@@ -155,7 +155,7 @@ function EmployeeAvatar({ name }: { name: string }) {
   const initials = `${parts[0]?.[0] ?? ''}${parts[1]?.[0] ?? ''}`.toUpperCase()
   return (
     <span
-      className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-[#F0EDFF] text-[11px] font-semibold text-[#5938DB]"
+      className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-[#CCFBF1] text-[11px] font-semibold text-[#0F766E]"
       aria-hidden
     >
       {initials}

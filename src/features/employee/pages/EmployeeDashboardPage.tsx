@@ -264,7 +264,6 @@ export function EmployeeDashboardPage() {
         <Feature name="leave.myLeave">
           <DashboardChartCard
             title="My Leave"
-            description="Recent leave requests from the leave API."
             action={
               <Button asChild size="sm" className="bg-[#0F766E] hover:bg-[#115E59]">
                 <Link to="/employee/leave">Apply Leave</Link>
