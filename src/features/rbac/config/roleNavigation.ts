@@ -540,12 +540,6 @@ const employeeNav: RoleNavItem[] = [
     children: internalJobsNavChildren('/employee'),
   },
   {
-    title: 'My Documents',
-    path: '/employee/documents',
-    iconName: 'FileText',
-    feature: 'employee.documents.own',
-  },
-  {
     title: 'Company Holidays',
     path: '/employee/holidays',
     iconName: 'Palmtree',

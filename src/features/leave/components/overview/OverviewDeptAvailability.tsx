@@ -64,7 +64,7 @@ export function OverviewDeptAvailability({
         {rows.map((row) => {
           const ratio = row.onLeave / maxHead
           const marker = limit !== null ? (limit / maxHead) * 100 : null
-          const barClass = 'bg-[#5938DB]'
+          const barClass = 'bg-[#0F766E]'
 
           return (
             <li key={row.department}>
@@ -99,9 +99,9 @@ export function OverviewDeptAvailability({
       </ul>
 
       {limit !== null ? (
-        <p className="mt-4 text-xs text-[#98A2B3]">Marker = coverage limit ({limit} per department per day)</p>
+        <p className="mt-4 text-xs text-[#667085]">Marker = coverage limit ({limit} per department per day)</p>
       ) : (
-        <p className="mt-4 text-xs text-[#98A2B3]">Coverage limits are not configured on the server.</p>
+        <p className="mt-4 text-xs text-[#667085]">Coverage limits are not configured on the server.</p>
       )}
     </OverviewCard>
   )

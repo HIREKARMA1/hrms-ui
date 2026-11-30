@@ -146,7 +146,7 @@ export function OverviewAttentionBanner({ summary, onNavigate }: Props) {
 
             size="sm"
 
-            className={cn('h-[38px] rounded-[10px] bg-[#5938DB] text-[13.5px] hover:bg-[#7055EB]', OV_FOCUS)}
+            className={cn('h-[38px] rounded-[10px] bg-[#0F766E] text-[13.5px] hover:bg-[#115E59]', OV_FOCUS)}
 
             onClick={() => onNavigate('Requests', { segment: 'action' })}
 
