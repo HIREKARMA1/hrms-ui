@@ -146,6 +146,25 @@ describe('candidatesApi', () => {
     expect(candidate?.id).toBe('can-1')
   })
 
+  it('creates own profile with POST /me after GET reports 404', async () => {
+    const calls: Array<{ path: string; method: string }> = []
+    stubFetch((request) => {
+      calls.push({ path: pathOf(request), method: request.method })
+      return request.method === 'GET'
+        ? jsonResponse(404, { statusCode: 404, message: 'Not found' })
+        : jsonResponse(200, envelope(CANDIDATE))
+    })
+    const store = makeStore()
+    const candidate = await store
+      .dispatch(candidatesApi.endpoints.getMyCandidate.initiate())
+      .unwrap()
+    expect(calls).toEqual([
+      { path: '/recruitment/candidates/me', method: 'GET' },
+      { path: '/recruitment/candidates/me', method: 'POST' },
+    ])
+    expect(candidate?.id).toBe('can-1')
+  })
+
   it('GET /recruitment/candidates/me treats empty data as no linked profile', async () => {
     stubFetch(() => jsonResponse(200, envelope(null)))
     const store = makeStore()
@@ -155,7 +174,20 @@ describe('candidatesApi', () => {
     expect(candidate).toBeNull()
   })
 
-  it('GET /recruitment/candidates/me surfaces 404 without inventing an id', async () => {
+  it('does not treat 403 as missing and does not attempt profile creation', async () => {
+    let calls = 0
+    stubFetch(() => {
+      calls += 1
+      return jsonResponse(403, { statusCode: 403, message: 'Forbidden' })
+    })
+    const store = makeStore()
+    const result = await store.dispatch(candidatesApi.endpoints.getMyCandidate.initiate())
+    expect(result.error).toBeTruthy()
+    expect((result.error as { status?: unknown }).status).toBe(403)
+    expect(calls).toBe(1)
+  })
+
+  it('surfaces 404 when profile ensure also reports missing', async () => {
     stubFetch(() => jsonResponse(404, { statusCode: 404, message: 'Not found' }))
     const store = makeStore()
     const result = await store.dispatch(candidatesApi.endpoints.getMyCandidate.initiate())
