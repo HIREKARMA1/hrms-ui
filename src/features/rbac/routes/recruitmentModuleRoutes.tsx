@@ -5,7 +5,6 @@ import { ApplicationPipelinePage } from '@/features/recruitment/pages/Applicatio
 import { CandidatesPage } from '@/features/recruitment/pages/CandidatesPage'
 import { InternalJobBoardPage } from '@/features/recruitment/pages/InternalJobBoardPage'
 import { ReferCandidatePage } from '@/features/recruitment/pages/ReferCandidatePage'
-import { EmployeeCandidateReferralPage } from '@/features/recruitment/pages/EmployeeCandidateReferralPage'
 import { InterviewFeedbackPage } from '@/features/recruitment/pages/InterviewFeedbackPage'
 import { InterviewSchedulingPage } from '@/features/recruitment/pages/InterviewSchedulingPage'
 import { JobHiringDeskPage } from '@/features/recruitment/pages/JobHiringDeskPage'
@@ -191,8 +190,6 @@ export function createEmployeeRecruitmentRoutes(): ReactElement {
         element={
           <RequireAccess feature="recruitment.jobs" featureLabel="Refer a Candidate">
             <ReferCandidatePage />
-          <RequireAccess feature="recruitment.jobs" featureLabel="Candidate Referrals">
-            <EmployeeCandidateReferralPage />
           </RequireAccess>
         }
       />
