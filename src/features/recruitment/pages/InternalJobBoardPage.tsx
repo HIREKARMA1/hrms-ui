@@ -69,6 +69,7 @@ type Notice = { tone: 'success' | 'error'; text: string }
 export function InternalJobBoardPage() {
   const { pathname } = useLocation()
   const prefix = recruitmentWorkspacePrefix(pathname)
+  const employeeView = prefix === 'employee'
   const { user } = useAuthenticatedUser()
   const { canAccess } = useOptionalFeatureAccess()
   // OpenAPI: GET /departments → 403 Missing departments:manage.
@@ -145,7 +146,7 @@ export function InternalJobBoardPage() {
   )
 
   const email = user?.email?.trim() ?? ''
-  const myCandidate = useGetMyCandidateQuery(undefined, { skip: !email })
+  const myCandidate = useGetMyCandidateQuery(undefined, { skip: !email || employeeView })
   const candidateLookupStatus = (myCandidate.error as { status?: unknown } | undefined)?.status
   const candidateResolution = useMemo(
     () =>
@@ -174,7 +175,7 @@ export function InternalJobBoardPage() {
   const canApplyWithCandidate = candidateResolution.status === 'resolved'
   const myApplications = useListMyApplicationsQuery(
     { limit: 100, page: 1 },
-    { skip: !email },
+    { skip: !email || employeeView },
   )
   const appliedJobIds = useMemo(() => {
     const ids = new Set<string>()
@@ -258,13 +259,15 @@ export function InternalJobBoardPage() {
             variant="outline"
             onClick={() => {
               void list.refetch()
-              void myCandidate.refetch()
-              void myApplications.refetch()
+              if (!employeeView) {
+                void myCandidate.refetch()
+                void myApplications.refetch()
+              }
             }}
-            disabled={list.isFetching || myCandidate.isFetching}
+            disabled={list.isFetching || (!employeeView && myCandidate.isFetching)}
           >
             <RefreshCw
-              className={`h-4 w-4 ${list.isFetching || myCandidate.isFetching ? 'animate-spin' : ''}`}
+              className={`h-4 w-4 ${list.isFetching || (!employeeView && myCandidate.isFetching) ? 'animate-spin' : ''}`}
             />
             Refresh
           </Button>
@@ -272,8 +275,9 @@ export function InternalJobBoardPage() {
       }
     >
       <p className="rounded-xl border border-[#CCFBF1] bg-[#F0FDFA] px-4 py-3 text-sm text-[#0F766E]">
-        Browse published internal openings and apply with your linked recruitment candidate
-        profile. Draft and inactive jobs are hidden.
+        {employeeView
+          ? 'Browse published internal openings and refer a candidate. Draft and inactive jobs are hidden.'
+          : 'Browse published internal openings and apply with your linked recruitment candidate profile. Draft and inactive jobs are hidden.'}
       </p>
 
       {notice ? (
@@ -289,13 +293,13 @@ export function InternalJobBoardPage() {
         </p>
       ) : null}
 
-      {email && candidateResolution.status === 'pending' ? (
+      {!employeeView && email && candidateResolution.status === 'pending' ? (
         <p role="status" className="rounded-xl border border-[#E2E6EF] bg-white px-4 py-3 text-sm text-[#667085]">
           Looking up your linked candidate profile…
         </p>
       ) : null}
 
-      {email &&
+      {!employeeView && email &&
       (candidateResolution.status === 'missing' ||
         candidateResolution.status === 'inactive' ||
         candidateResolution.status === 'error') ? (
@@ -463,20 +467,28 @@ export function InternalJobBoardPage() {
                     >
                       View details
                     </Button>
-                    <Button
-                      type="button"
-                      className="bg-[#0F766E] hover:bg-[#0D9488]"
-                      disabled={alreadyApplied || applying || !canApplyWithCandidate}
-                      onClick={() => void handleApply(job)}
-                    >
-                      {alreadyApplied ? 'Already applied' : applying ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" /> Applying...
-                        </>
-                      ) : (
-                        'Apply Now'
-                      )}
-                    </Button>
+                    {employeeView ? (
+                      <Button asChild className="bg-[#0F766E] hover:bg-[#115E59]">
+                        <Link to={`/employee/recruitment/jobs/${encodeURIComponent(job.id)}/refer`}>
+                          Refer Now
+                        </Link>
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        className="bg-[#0F766E] hover:bg-[#0D9488]"
+                        disabled={alreadyApplied || applying || !canApplyWithCandidate}
+                        onClick={() => void handleApply(job)}
+                      >
+                        {alreadyApplied ? 'Already applied' : applying ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" /> Applying...
+                          </>
+                        ) : (
+                          'Apply Now'
+                        )}
+                      </Button>
+                    )}
                   </div>
                 </div>
               </article>
@@ -557,6 +569,8 @@ export function InternalJobBoardPage() {
                 {selected.requirements}
               </p>
             ) : null}
+            {!employeeView ? (
+              <>
             <div className="mb-3 grid gap-3 sm:grid-cols-2">
               <div>
                 <label
@@ -649,6 +663,8 @@ export function InternalJobBoardPage() {
                     : 'Apply Now'}
               </Button>
             </div>
+              </>
+            ) : null}
           </div>
         </div>
       ) : null}
