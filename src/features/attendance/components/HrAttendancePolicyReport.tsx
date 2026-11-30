@@ -2,6 +2,8 @@
  * HR policy attendance report — Attendance Reports page (summary + policy days).
  */
 import { useCallback, useState } from 'react'
+import { CalendarDays } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 
 import type { EmployeeRecord } from '@/features/employees/api/employeeMappers'
 
@@ -10,6 +12,7 @@ import { useAttendanceReportRangeState } from '../hooks/useAttendanceReportRange
 import type { HrLookupMode } from '../hooks/useHrAttendanceReportActive'
 import { useHrAttendanceReportActive } from '../hooks/useHrAttendanceReportActive'
 import { AttendancePolicyReportResultSection } from './reports/AttendancePolicyReportResultSection'
+import { AttendanceMonthlyReportCalendar } from './reports/AttendanceMonthlyReportCalendar'
 import { AttendanceReportEmployeePicker } from './reports/AttendanceReportEmployeePicker'
 import { AttendancePolicyReportEmployeeStrip } from './reports/policyReport/AttendancePolicyReportEmployeeStrip'
 import { AttendancePolicyReportFetchState } from './reports/policyReport/AttendancePolicyReportFetchState'
@@ -25,9 +28,10 @@ export function HrAttendancePolicyReport() {
   const [mode, setMode] = useState<HrLookupMode>('code')
   const [employeeCodeInput, setEmployeeCodeInput] = useState('')
   const [employeeIdInput, setEmployeeIdInput] = useState('')
+  const [showMonthlyCalendar, setShowMonthlyCalendar] = useState(false)
   const { range, setRange, source, setSource, rangeError, singleDay } =
     useAttendanceReportRangeState()
-  const { active, days, lookupReady, submitLookup } = useHrAttendanceReportActive(
+  const { active, days, activeLookup, lookupReady, submitLookup } = useHrAttendanceReportActive(
     range,
     source,
     rangeError,
@@ -89,6 +93,14 @@ export function HrAttendancePolicyReport() {
         {showResult && active.data ? (
           <AttendancePolicyReportEmployeeStrip data={active.data} dayCount={days.length} />
         ) : null}
+        {showResult && active.data && activeLookup ? (
+          <div className="border-t border-[#E2E6EF] px-[22px] py-4">
+            <Button type="button" variant="outline" onClick={() => setShowMonthlyCalendar((open) => !open)}>
+              <CalendarDays className="mr-2 h-4 w-4" />
+              {showMonthlyCalendar ? 'Hide monthly attendance report' : 'Generate monthly attendance report'}
+            </Button>
+          </div>
+        ) : null}
       </div>
 
       <AttendancePolicyReportFetchState
@@ -107,6 +119,17 @@ export function HrAttendancePolicyReport() {
 
       {showResult && active.data ? (
         <AttendancePolicyReportResultSection data={active.data} days={days} />
+      ) : null}
+      {showMonthlyCalendar && active.data && activeLookup ? (
+        <AttendanceMonthlyReportCalendar
+          employee={{
+            ...activeLookup,
+            employeeCode: activeLookup.employeeCode ?? '',
+            employeeId: activeLookup.employeeId ?? '',
+          }}
+          source={source}
+          initialDate={active.data.toDate ?? range.toDate}
+        />
       ) : null}
     </div>
   )
