@@ -1,4 +1,5 @@
 import { baseApi } from '@/services/api/baseApi'
+import type { FetchArgs } from '@reduxjs/toolkit/query'
 
 export interface CreateReferralRequest {
   jobPostingId: string
@@ -12,6 +13,52 @@ export interface CreateReferralRequest {
   currentCompany?: string
   currentDesignation?: string
   resume: File
+}
+
+export interface ReferralRecord {
+  id: string
+  jobPosting: { id: string; title: string }
+  employee: { id: string; firstName: string; lastName: string; employeeCode: string }
+  candidateName: string
+  candidateEmail: string
+  candidatePhone: string
+  relationship: string
+  referenceEmail: string | null
+  location: string | null
+  experienceYears: string | null
+  currentCompany: string | null
+  currentDesignation: string | null
+  resume: { originalName: string; mimeType: string; sizeBytes: number }
+  status: 'NEW' | 'UNDER_REVIEW' | 'CONVERTED' | 'REJECTED'
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ReferralsPage {
+  items: ReferralRecord[]
+  pagination: { page: number; limit: number; total: number; totalPages: number }
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null
+}
+
+function normalizeReferralsPage(response: unknown): ReferralsPage {
+  const root = asRecord(response)
+  const data = asRecord(root?.data)
+  const pagination = asRecord(data?.pagination)
+  const items = Array.isArray(data?.items) ? data.items as ReferralRecord[] : []
+  return {
+    items,
+    pagination: {
+      page: Number(pagination?.page) || 1,
+      limit: Number(pagination?.limit) || 20,
+      total: Number(pagination?.total) || items.length,
+      totalPages: Number(pagination?.totalPages) || 0,
+    },
+  }
 }
 
 function toFormData(request: CreateReferralRequest): FormData {
@@ -37,6 +84,13 @@ function toFormData(request: CreateReferralRequest): FormData {
 
 export const referralsApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
+    listReferrals: build.query<ReferralsPage, { page?: number; limit?: number }>({
+      query: ({ page = 1, limit = 50 }) => ({
+        url: '/recruitment/referrals',
+        params: { page, limit },
+      }),
+      transformResponse: normalizeReferralsPage,
+    }),
     createReferral: build.mutation<unknown, CreateReferralRequest>({
       query: (request) => ({
         url: '/recruitment/referrals',
@@ -44,7 +98,17 @@ export const referralsApi = baseApi.injectEndpoints({
         body: toFormData(request),
       }),
     }),
+    downloadReferralResume: build.mutation<Blob, string>({
+      query: (id): FetchArgs => ({
+        url: `/recruitment/referrals/${encodeURIComponent(id)}/resume`,
+        responseHandler: (response) => response.blob(),
+      }),
+    }),
   }),
 })
 
-export const { useCreateReferralMutation } = referralsApi
+export const {
+  useCreateReferralMutation,
+  useListReferralsQuery,
+  useDownloadReferralResumeMutation,
+} = referralsApi
