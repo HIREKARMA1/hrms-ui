@@ -42,7 +42,7 @@ export function OutlookDayCellUi({
   return (
     <div className="relative min-w-[58px] shrink-0">
       {cell.monthLabel ? (
-        <span className="absolute -top-4 left-0.5 text-[10px] font-medium text-[#98A2B3]">{cell.monthLabel}</span>
+        <span className="absolute -top-4 left-0.5 text-[10px] font-medium text-[#667085]">{cell.monthLabel}</span>
       ) : null}
       <button
         type="button"
@@ -56,21 +56,21 @@ export function OutlookDayCellUi({
         onMouseEnter={() => onHover(index)}
         onMouseLeave={() => onHover(null)}
         className={cn(
-          'relative flex min-h-[88px] w-full flex-col items-center justify-center gap-1 rounded-xl border border-[#E2E6EF] bg-white px-1 py-2 text-center transition-[border-color,box-shadow] duration-150 hover:border-[#8B5CF6] motion-reduce:transition-none',
+          'relative flex min-h-[88px] w-full flex-col items-center justify-center gap-1 rounded-xl border border-[#E2E6EF] bg-white px-1 py-2 text-center transition-[border-color,box-shadow] duration-150 hover:border-[#0F766E] motion-reduce:transition-none',
           OV_FOCUS,
-          isToday && 'border-2 border-[#5938DB]',
+          isToday && 'border-2 border-[#0F766E]',
           !isToday && cell.weeklyOff && 'border-dashed bg-[#EEF0F6]',
-          !isToday && !cell.weeklyOff && isHoliday && 'border-[#3B82F6]/30 bg-[#3B82F61A]',
-          !isToday && !cell.weeklyOff && !isHoliday && hasLeave && 'border-[#E2E6EF] bg-[#F0EDFF]',
-          selected && 'ring-[3px] ring-[#8B5CF633]',
+          !isToday && !cell.weeklyOff && isHoliday && 'border-[#14B8A6]/30 bg-[#14B8A61A]',
+          !isToday && !cell.weeklyOff && !isHoliday && hasLeave && 'border-[#E2E6EF] bg-[#CCFBF1]',
+          selected && 'ring-[3px] ring-[#0F766E33]',
         )}
       >
-        <span className={cn('text-[11px] font-medium', isToday || index === 0 ? 'text-[#5938DB]' : 'text-[#98A2B3]')}>
+        <span className={cn('text-[11px] font-medium', isToday || index === 0 ? 'text-[#0F766E]' : 'text-[#667085]')}>
           {weekLabel}
         </span>
         <span className="text-[17px] font-bold tabular-nums text-[#17213A]">{cell.dayNum}</span>
         {hasLeave ? (
-          <span className="mt-0.5 inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-[#5938DB] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-white">
+          <span className="mt-0.5 inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-[#0F766E] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-white">
             {cell.onLeaveCount}
           </span>
         ) : (

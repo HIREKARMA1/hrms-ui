@@ -96,7 +96,7 @@ export function OverviewWhosAway({
       />
 
       {empty ? (
-        <p className="mt-6 text-center text-[13px] text-[#98A2B3]">{emptyMessage}</p>
+        <p className="mt-6 text-center text-[13px] text-[#667085]">{emptyMessage}</p>
       ) : (
         <ul className="mt-3 divide-y divide-[#E2E6EF] border-t border-[#E2E6EF]">
           {rows.map((row) => (
@@ -112,12 +112,12 @@ export function OverviewWhosAway({
                 <Initials name={row.employeeName} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold text-[#17213A]">{row.employeeName}</span>
-                  <span className="block text-xs text-[#98A2B3]">{row.department}</span>
+                  <span className="block text-xs text-[#667085]">{row.department}</span>
                 </span>
                 <span className="shrink-0 text-right text-xs">
                   <LeaveTypeTag code={row.leaveTypeCode} />
                   <span className="mt-1 block text-[#667085]">{formatDateRange(row.fromDate, row.toDate)}</span>
-                  <span className="block text-[#98A2B3]">{formatBackOnLabel(row.backOn)}</span>
+                  <span className="block text-[#667085]">{formatBackOnLabel(row.backOn)}</span>
                 </span>
               </button>
             </li>
@@ -149,7 +149,7 @@ function Initials({ name }: { name: string }) {
   const initials = `${parts[0]?.[0] ?? ''}${parts[1]?.[0] ?? ''}`.toUpperCase()
   return (
     <span
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F0EDFF] text-xs font-semibold text-[#5938DB]"
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#CCFBF1] text-xs font-semibold text-[#0F766E]"
       aria-hidden
     >
       {initials}
@@ -159,7 +159,7 @@ function Initials({ name }: { name: string }) {
 
 function LeaveTypeTag({ code }: { code: string }) {
   return (
-    <span className="inline-block rounded-md bg-[#F0EDFF] px-1.5 py-0.5 text-[11px] font-bold text-[#5938DB]">
+    <span className="inline-block rounded-md bg-[#CCFBF1] px-1.5 py-0.5 text-[11px] font-bold text-[#0F766E]">
       {code}
     </span>
   )

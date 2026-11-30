@@ -14,7 +14,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts'
 
 import type { LeaveSnapshot } from '../../services/leaveService'
 
-import { leaveTypeChartColors } from '../../constants/leaveTypeChartColors'
+import { overviewChartColorByType } from './overviewChartPalette'
 
 import type { LeaveTypeCode } from '../../constants/leaveTypeCodes'
 
@@ -53,6 +53,7 @@ export function OverviewLeaveTypeDonut({ snapshot, range, loading, error, onRetr
   const { from, to } = overviewRangeBounds(range)
 
   const { slices, totalDays } = useMemo(() => leaveDaysByType(snapshot, from, to), [from, snapshot, to])
+  const chartColors = overviewChartColorByType(slices.map((slice) => slice.code))
 
   const [hoverCode, setHoverCode] = useState<LeaveTypeCode | null>(null)
 
@@ -114,7 +115,7 @@ export function OverviewLeaveTypeDonut({ snapshot, range, loading, error, onRetr
 
                     key={slice.code}
 
-                    fill={leaveTypeChartColors[slice.code]}
+                    fill={chartColors[slice.code]}
 
                     opacity={hoverCode && hoverCode !== slice.code ? 0.45 : 1}
 
@@ -152,7 +153,7 @@ export function OverviewLeaveTypeDonut({ snapshot, range, loading, error, onRetr
 
                 <span className="text-[28px] font-bold tabular-nums text-[#17213A]">{totalDays}</span>
 
-                <span className="text-xs text-[#98A2B3]">days</span>
+                <span className="text-xs text-[#667085]">days</span>
 
               </>
 
@@ -182,7 +183,7 @@ export function OverviewLeaveTypeDonut({ snapshot, range, loading, error, onRetr
 
               >
 
-                <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: leaveTypeChartColors[slice.code] }} aria-hidden />
+                <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: chartColors[slice.code] }} aria-hidden />
 
                 <span className="min-w-0 flex-1 text-[#17213A]">{slice.label}</span>
 
