@@ -73,6 +73,8 @@ export const FEATURE_PERMISSION_MAP: Partial<
   'employee.workforceExtended': 'employees:read',
   'employee.leaveAnalytics': 'leaves:read',
   'employee.directory': 'employees:read',
+  // POST /employees/:id/documents (HR / Super Admin document uploads)
+  'employee.documents.edit': 'employees:update',
   'employee.registration.view': 'employees:read',
   // POST /employees, PATCH /employees/:id
   'employee.registration.edit': 'employees:create',
@@ -355,6 +357,7 @@ const ROLE_FEATURE_MATRIX: Record<BackendRoleCode, FeatureAccessKey[]> = {
     'attendance.checkIn',
     'attendance.my',
     'attendance.corrections',
+    'attendance.regularization.my',
     'attendance.holidays',
     'leads.my',
     'calendar.view',

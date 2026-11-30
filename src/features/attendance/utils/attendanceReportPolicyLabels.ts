@@ -1,6 +1,7 @@
 const POLICY_LABELS: Record<string, string> = {
   officeStart: 'Office start',
   lateAfter: 'Late after',
+  halfDayArrivalAfter: 'Half day after',
   lunchStart: 'Lunch start',
   lunchEnd: 'Lunch end',
   lunchWindowStart: 'Lunch window start',

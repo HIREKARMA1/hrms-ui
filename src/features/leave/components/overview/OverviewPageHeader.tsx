@@ -25,7 +25,7 @@ export function OverviewPageHeader({ actions, infoOpen, onToggleInfo, infoConten
           <h1 className="text-[26px] font-bold tracking-[-0.02em] text-[#17213A]">Leave overview</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-[#667085]">
             <span>{formatOverviewTodayLabel()}</span>
-            <span className="rounded-full bg-[#F0EDFF] px-2.5 py-0.5 text-xs font-semibold text-[#5938DB]">
+            <span className="rounded-full bg-[#CCFBF1] px-2.5 py-0.5 text-xs font-semibold text-[#0F766E]">
               {role.replaceAll('_', ' ')}
             </span>
             <span>{email}</span>

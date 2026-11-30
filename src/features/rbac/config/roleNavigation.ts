@@ -514,6 +514,12 @@ const employeeNav: RoleNavItem[] = [
     feature: 'attendance.corrections',
   },
   {
+    title: 'My Regularization Requests',
+    path: '/employee/attendance/regularization',
+    iconName: 'ClipboardList',
+    feature: 'attendance.regularization.my',
+  },
+  {
     title: 'Leave Management',
     path: '/employee/leave',
     iconName: 'CalendarDays',
@@ -538,12 +544,6 @@ const employeeNav: RoleNavItem[] = [
     iconName: 'Briefcase',
     feature: 'recruitment.jobs',
     children: internalJobsNavChildren('/employee'),
-  },
-  {
-    title: 'My Documents',
-    path: '/employee/documents',
-    iconName: 'FileText',
-    feature: 'employee.documents.own',
   },
   {
     title: 'Company Holidays',

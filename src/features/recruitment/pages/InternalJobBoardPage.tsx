@@ -52,6 +52,8 @@ export function InternalJobBoardPage() {
   const { pathname } = useLocation()
   const prefix = recruitmentWorkspacePrefix(pathname)
   const { message: toastMessage, tone: toastTone, toast } = useToast()
+  const employeeView = prefix === 'employee'
+  const { user } = useAuthenticatedUser()
   const { canAccess } = useOptionalFeatureAccess()
   // OpenAPI: GET /departments → 403 Missing departments:manage.
   // employee.organization.edit maps to that code; Employees do not receive it.
@@ -119,6 +121,50 @@ export function InternalJobBoardPage() {
     ],
   )
 
+  const email = user?.email?.trim() ?? ''
+  const myCandidate = useGetMyCandidateQuery(undefined, { skip: !email || employeeView })
+  const candidateLookupStatus = (myCandidate.error as { status?: unknown } | undefined)?.status
+  const candidateResolution = useMemo(
+    () =>
+      resolveCandidateFromMe({
+        email,
+        candidate: myCandidate.data,
+        fetchError: myCandidate.isError ? myCandidate.error : undefined,
+        is404: myCandidate.isError && candidateLookupStatus === 404,
+        is403: myCandidate.isError && candidateLookupStatus === 403,
+        isLoading:
+          Boolean(email) &&
+          (myCandidate.isLoading || myCandidate.isFetching) &&
+          !myCandidate.data &&
+          !myCandidate.isError,
+      }),
+    [
+      email,
+      myCandidate.data,
+      myCandidate.isError,
+      myCandidate.error,
+      myCandidate.isLoading,
+      myCandidate.isFetching,
+      candidateLookupStatus,
+    ],
+  )
+  const canApplyWithCandidate = candidateResolution.status === 'resolved'
+  const myApplications = useListMyApplicationsQuery(
+    { limit: 100, page: 1 },
+    { skip: !email || employeeView },
+  )
+  const appliedJobIds = useMemo(() => {
+    const ids = new Set<string>()
+    for (const app of myApplications.data?.items ?? []) {
+      if (app.status !== 'WITHDRAWN' && app.status !== 'REJECTED') {
+        ids.add(app.jobPostingId)
+      }
+    }
+    return ids
+  }, [myApplications.data?.items])
+
+  const [createApplication] = useCreateApplicationMutation()
+
   const items = useMemo(() => {
     const rows = list.data?.items ?? []
     const loc = locationFilter.trim().toLowerCase()
@@ -161,6 +207,15 @@ export function InternalJobBoardPage() {
           >
             <RefreshCw
               className={`h-4 w-4 ${list.isFetching ? 'animate-spin' : ''}`}
+              if (!employeeView) {
+                void myCandidate.refetch()
+                void myApplications.refetch()
+              }
+            }}
+            disabled={list.isFetching || (!employeeView && myCandidate.isFetching)}
+          >
+            <RefreshCw
+              className={`h-4 w-4 ${list.isFetching || (!employeeView && myCandidate.isFetching) ? 'animate-spin' : ''}`}
             />
             Refresh
           </Button>
@@ -170,6 +225,56 @@ export function InternalJobBoardPage() {
       <p className="rounded-xl border border-[#CCFBF1] bg-[#F0FDFA] px-4 py-3 text-sm text-[#0F766E]">
         Browse published internal openings and share job details. Draft and inactive jobs are hidden.
       </p>
+
+        {employeeView
+          ? 'Browse published internal openings and refer a candidate. Draft and inactive jobs are hidden.'
+          : 'Browse published internal openings and apply with your linked recruitment candidate profile. Draft and inactive jobs are hidden.'}
+      </p>
+
+      {notice ? (
+        <p
+          role="status"
+          className={
+            notice.tone === 'success'
+              ? 'rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900'
+              : 'rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700'
+          }
+        >
+          {notice.text}
+        </p>
+      ) : null}
+
+      {!employeeView && email && candidateResolution.status === 'pending' ? (
+        <p role="status" className="rounded-xl border border-[#E2E6EF] bg-white px-4 py-3 text-sm text-[#667085]">
+          Looking up your linked candidate profile…
+        </p>
+      ) : null}
+
+      {!employeeView && email &&
+      (candidateResolution.status === 'missing' ||
+        candidateResolution.status === 'inactive' ||
+        candidateResolution.status === 'error') ? (
+        <div
+          role="status"
+          className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          <p>{candidateResolution.message}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void myCandidate.refetch()}
+              disabled={myCandidate.isFetching}
+            >
+              Retry profile lookup
+            </Button>
+            <Button type="button" variant="outline" size="sm" asChild>
+              <Link to="/contact-administrator">Contact HR / Administrator</Link>
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       <div className={RECRUITMENT_FILTER_BAR}>
         <div className="relative flex-1">
@@ -311,6 +416,28 @@ export function InternalJobBoardPage() {
                     >
                       View details
                     </Button>
+                    {employeeView ? (
+                      <Button asChild className="bg-[#0F766E] hover:bg-[#115E59]">
+                        <Link to={`/employee/recruitment/jobs/${encodeURIComponent(job.id)}/refer`}>
+                          Refer Now
+                        </Link>
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        className="bg-[#0F766E] hover:bg-[#0D9488]"
+                        disabled={alreadyApplied || applying || !canApplyWithCandidate}
+                        onClick={() => void handleApply(job)}
+                      >
+                        {alreadyApplied ? 'Already applied' : applying ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" /> Applying...
+                          </>
+                        ) : (
+                          'Apply Now'
+                        )}
+                      </Button>
+                    )}
                   </div>
                 </div>
               </article>
@@ -405,6 +532,51 @@ export function InternalJobBoardPage() {
                 <Button type="button" variant="outline" onClick={() => void handleCopyJobLink(selected.id)}>
                   <Copy className="h-4 w-4" /> Copy Link
                 </Button>
+            {!employeeView ? (
+              <>
+            <div className="mb-3 grid gap-3 sm:grid-cols-2">
+              <div>
+                <label
+                  className="mb-2 block text-sm font-medium text-[#17213A]"
+                  htmlFor="apply-reference-name"
+                >
+                  Reference Name{' '}
+                  <span className="font-normal text-[#667085]">(Optional)</span>
+                </label>
+                <input
+                  id="apply-reference-name"
+                  className="w-full rounded-xl border border-[#E2E6EF] px-3 py-2 text-sm"
+                  value={referenceName}
+                  onChange={(e) => {
+                    setReferenceName(e.target.value)
+                    if (applyError) setApplyError(null)
+                  }}
+                  placeholder="Enter reference person's name"
+                  autoComplete="name"
+                  disabled={applying}
+                />
+              </div>
+              <div>
+                <label
+                  className="mb-2 block text-sm font-medium text-[#17213A]"
+                  htmlFor="apply-reference-email"
+                >
+                  Reference Email ID{' '}
+                  <span className="font-normal text-[#667085]">(Optional)</span>
+                </label>
+                <input
+                  id="apply-reference-email"
+                  type="email"
+                  className="w-full rounded-xl border border-[#E2E6EF] px-3 py-2 text-sm"
+                  value={referenceEmail}
+                  onChange={(e) => {
+                    setReferenceEmail(e.target.value)
+                    if (applyError) setApplyError(null)
+                  }}
+                  placeholder="Enter reference person's email"
+                  autoComplete="email"
+                  disabled={applying}
+                />
               </div>
             </div>
             <div className="flex flex-wrap justify-end gap-2">
@@ -414,6 +586,8 @@ export function InternalJobBoardPage() {
                 </Link>
               </Button>
             </div>
+              </>
+            ) : null}
           </div>
         </div>
       ) : null}

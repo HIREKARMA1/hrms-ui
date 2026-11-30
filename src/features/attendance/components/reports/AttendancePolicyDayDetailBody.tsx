@@ -1,20 +1,16 @@
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Separator } from '@/components/ui/separator'
 
 import { AttendanceStatusBadge } from '../AttendanceStatusBadge'
-import type { AttendanceDayRecord, AttendanceReportResult } from '../../types/api/attendanceReport.types'
+import type { AttendanceDayRecord } from '../../types/api/attendanceReport.types'
 import {
   formatAttendanceTime,
   formatMinutesAsDuration,
   mapApiAttendanceStatus,
 } from '../../utils/attendanceReportDisplay'
-import { AttendancePolicyDayBreakCards } from './AttendancePolicyDayBreakCards'
 import { AttendancePolicyDayPunchesTable } from './AttendancePolicyDayPunchesTable'
-import { AttendancePolicySnippet } from './AttendancePolicySnippet'
 
 type AttendancePolicyDayDetailBodyProps = {
   day: AttendanceDayRecord
-  policy?: AttendanceReportResult['policy']
 }
 
 function DetailMetric({ label, value }: { label: string; value: string }) {
@@ -26,8 +22,10 @@ function DetailMetric({ label, value }: { label: string; value: string }) {
   )
 }
 
-export function AttendancePolicyDayDetailBody({ day, policy }: AttendancePolicyDayDetailBodyProps) {
-  const flags = [...(day.flags ?? []), ...(day.issues ?? [])]
+export function AttendancePolicyDayDetailBody({ day }: AttendancePolicyDayDetailBodyProps) {
+  const flags = [...(day.flags ?? []), ...(day.issues ?? [])].filter(
+    (flag) => !/^(LUNCH_|TEA_BREAK_)/i.test(flag),
+  )
 
   return (
     <ScrollArea className="max-h-[min(70vh,560px)] pr-3">
@@ -43,8 +41,10 @@ export function AttendancePolicyDayDetailBody({ day, policy }: AttendancePolicyD
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <DetailMetric label="First in" value={formatAttendanceTime(day.checkIn)} />
           <DetailMetric label="Last out" value={formatAttendanceTime(day.checkOut)} />
-          <DetailMetric label="Net worked" value={formatMinutesAsDuration(day.workingMinutes)} />
-          <DetailMetric label="Gross" value={formatMinutesAsDuration(day.grossMinutes)} />
+          <DetailMetric
+            label="Worked from first punch"
+            value={formatMinutesAsDuration(day.grossMinutes ?? day.workingMinutes)}
+          />
           <DetailMetric label="Late" value={formatMinutesAsDuration(day.lateMinutes)} />
           <DetailMetric label="OT" value={formatMinutesAsDuration(day.overtimeMinutes)} />
         </div>
@@ -58,23 +58,10 @@ export function AttendancePolicyDayDetailBody({ day, policy }: AttendancePolicyD
 
         {day.dayContext ? <DetailMetric label="Context" value={day.dayContext} /> : null}
 
-        <Separator />
-
         <div className="space-y-2">
-          <h4 className="text-sm font-semibold text-navy">Breaks</h4>
-          <AttendancePolicyDayBreakCards lunch={day.lunchBreak} tea={day.teaBreak} />
-        </div>
-
-        <Separator />
-
-        <div className="space-y-2">
-          <h4 className="text-sm font-semibold text-navy">Punches</h4>
+          <h4 className="text-sm font-semibold text-navy">Entire day punch-ins</h4>
           <AttendancePolicyDayPunchesTable punches={day.punches} />
         </div>
-
-        <Separator />
-
-        <AttendancePolicySnippet policy={policy} />
       </div>
     </ScrollArea>
   )

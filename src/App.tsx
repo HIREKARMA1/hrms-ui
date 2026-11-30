@@ -314,6 +314,17 @@ function App() {
             }
           />
           <Route
+            path="/employee/attendance/regularization"
+            element={
+              <RequireAccess
+                feature="attendance.regularization.my"
+                featureLabel="My Regularization Requests"
+              >
+                <RegularizationPage />
+              </RequireAccess>
+            }
+          />
+          <Route
             path="/employee/holidays"
             element={
               <RequireAccess

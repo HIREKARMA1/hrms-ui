@@ -14,7 +14,6 @@ import { useOfficeCalendarHolidayTab } from '../hooks/useOfficeCalendarHolidayTa
 
 import type { OfficeHoliday, OfficeHolidayInput } from '../types/officeCalendar'
 
-import { OfficeCalendarHolidaySourceNote } from './holidays/OfficeCalendarHolidaySourceNote'
 
 import { OfficeCalendarHolidayImportReportDialog } from './holidays/OfficeCalendarHolidayImportReportDialog'
 
@@ -23,13 +22,12 @@ import { OfficeCalendarHolidayTable } from './holidays/OfficeCalendarHolidayTabl
 import { OfficeCalendarHolidayToolbar } from './holidays/OfficeCalendarHolidayToolbar'
 
 import { OfficeHolidayFormDialog } from './holidays/OfficeHolidayFormDialog'
+import { OfficeCalendarHolidaySourceNote } from './holidays/OfficeCalendarHolidaySourceNote'
 
 
 
 type OfficeCalendarHolidaysTabProps = {
-
   role: UserRole
-
   holidays: OfficeHoliday[]
 
   readOnly: boolean
@@ -43,9 +41,7 @@ type OfficeCalendarHolidaysTabProps = {
 
 
 export function OfficeCalendarHolidaysTab({
-
   role,
-
   holidays,
 
   readOnly,
@@ -81,8 +77,9 @@ export function OfficeCalendarHolidaysTab({
   return (
 
     <div className="flex flex-col gap-4">
-
-      <OfficeCalendarHolidaySourceNote role={role} holidaysSource={holidaysSource} />
+      {role === 'EMPLOYEE' ? null : (
+        <OfficeCalendarHolidaySourceNote role={role} holidaysSource={holidaysSource} />
+      )}
 
       <OfficeCalendarHolidayToolbar
 
