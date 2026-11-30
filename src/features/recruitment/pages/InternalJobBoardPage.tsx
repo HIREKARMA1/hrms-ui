@@ -3,7 +3,7 @@
  * Eligible = status PUBLISHED and isActive true (production list filters).
  * Reference name/email are not shown: OpenAPI CreateJobDto has no such fields.
  */
-import { Briefcase, Loader2, RefreshCw, Search } from 'lucide-react'
+import { Briefcase, Copy, Loader2, RefreshCw, Search } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
@@ -23,6 +23,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { TablePagination } from '@/components/ui/table-pagination'
 import { getApiErrorMessage } from '@/services/api/errors'
+import { ToastBanner, useToast } from '@/hooks/useToast'
 
 import {
   useCreateApplicationMutation,
@@ -51,7 +52,8 @@ import {
   resolveCandidateFromMe,
   submitInternalApplication,
 } from '../utils/internalApply'
-import { internalApplicationsPath, recruitmentWorkspacePrefix } from '../utils/recruitmentRoutes'
+import { copyPublicJobUrl, getPublicJobUrl } from '../utils/jobShare'
+import { internalApplicationsPath, internalJobsPath, recruitmentWorkspacePrefix } from '../utils/recruitmentRoutes'
 
 const SEARCH_DEBOUNCE_MS = 350
 const ALL = '__all__'
@@ -70,6 +72,7 @@ export function InternalJobBoardPage() {
   const { pathname } = useLocation()
   const prefix = recruitmentWorkspacePrefix(pathname)
   const { user } = useAuthenticatedUser()
+  const { message: toastMessage, tone: toastTone, toast } = useToast()
   const { canAccess } = useOptionalFeatureAccess()
   // OpenAPI: GET /departments → 403 Missing departments:manage.
   // employee.organization.edit maps to that code; Employees do not receive it.
@@ -243,6 +246,20 @@ export function InternalJobBoardPage() {
       return
     }
     setNotice({ tone: 'error', text: outcome.message })
+  }
+
+  const handleCopyJobLink = async (jobPostingId: string) => {
+    try {
+      await copyPublicJobUrl(jobPostingId)
+      toast('Job link copied to clipboard.', 'success')
+    } catch {
+      try {
+        const url = getPublicJobUrl(jobPostingId)
+        toast(`Clipboard access failed. Copy this link manually: ${url}`, 'warning')
+      } catch {
+        toast('Could not create a public job link. Check the frontend URL configuration.', 'error')
+      }
+    }
   }
 
   return (
@@ -463,6 +480,11 @@ export function InternalJobBoardPage() {
                     >
                       View details
                     </Button>
+                    <Button type="button" variant="outline" asChild>
+                      <Link to={`${internalJobsPath(prefix)}/${encodeURIComponent(job.id)}/refer`}>
+                        Refer a candidate
+                      </Link>
+                    </Button>
                     <Button
                       type="button"
                       className="bg-[#0F766E] hover:bg-[#0D9488]"
@@ -622,6 +644,18 @@ export function InternalJobBoardPage() {
               </p>
             ) : null}
             <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" asChild>
+                <Link to={`${internalJobsPath(prefix)}/${encodeURIComponent(selected.id)}/refer`}>
+                  Refer a candidate
+                </Link>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void handleCopyJobLink(selected.id)}
+              >
+                <Copy className="h-4 w-4" /> Copy Job Link
+              </Button>
               <Button
                 type="button"
                 variant="outline"
@@ -652,6 +686,7 @@ export function InternalJobBoardPage() {
           </div>
         </div>
       ) : null}
+      <ToastBanner message={toastMessage} tone={toastTone} />
     </RecruitmentPageShell>
   )
 }

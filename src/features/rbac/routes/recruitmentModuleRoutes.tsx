@@ -4,6 +4,7 @@ import { Navigate, Route } from 'react-router-dom'
 import { ApplicationPipelinePage } from '@/features/recruitment/pages/ApplicationPipelinePage'
 import { CandidatesPage } from '@/features/recruitment/pages/CandidatesPage'
 import { InternalJobBoardPage } from '@/features/recruitment/pages/InternalJobBoardPage'
+import { ReferCandidatePage } from '@/features/recruitment/pages/ReferCandidatePage'
 import { InterviewFeedbackPage } from '@/features/recruitment/pages/InterviewFeedbackPage'
 import { InterviewSchedulingPage } from '@/features/recruitment/pages/InterviewSchedulingPage'
 import { JobHiringDeskPage } from '@/features/recruitment/pages/JobHiringDeskPage'
@@ -146,6 +147,14 @@ function createManagerInternalJobsRoutes(): ReactElement {
         }
       />
       <Route
+        path="/manager/recruitment/jobs/:jobId/refer"
+        element={
+          <RequireAccess feature="recruitment.jobs" featureLabel="Refer a Candidate">
+            <ReferCandidatePage />
+          </RequireAccess>
+        }
+      />
+      <Route
         path="/manager/recruitment/applications"
         element={
           <RequireAccess feature="recruitment.jobs" featureLabel="My Applications">
@@ -173,6 +182,14 @@ export function createEmployeeRecruitmentRoutes(): ReactElement {
         element={
           <RequireAccess feature="recruitment.jobs" featureLabel="Internal Jobs">
             <InternalJobBoardPage />
+          </RequireAccess>
+        }
+      />
+      <Route
+        path="/employee/recruitment/jobs/:jobId/refer"
+        element={
+          <RequireAccess feature="recruitment.jobs" featureLabel="Refer a Candidate">
+            <ReferCandidatePage />
           </RequireAccess>
         }
       />

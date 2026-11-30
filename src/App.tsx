@@ -19,6 +19,7 @@ import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage'
 import { OrganisationOnboardingFormPage } from '@/features/organisation-onboarding/pages/OrganisationOnboardingFormPage'
 import { ContactAdministratorPage } from '@/features/support/pages/ContactAdministratorPage'
+import { PublicJobDetailsPage } from '@/features/recruitment/pages/PublicJobDetailsPage'
 import { DashboardPage } from '@/features/dashboard/pages/DashboardPage'
 import { EmployeeDashboardPage } from '@/features/employee/pages/EmployeeDashboardPage'
 import { MyEmployeeDocumentsPage } from '@/features/employees/pages/EmployeeDocumentsPage'
@@ -68,6 +69,7 @@ function App() {
           path="/organisation-onboarding/:onboardingId"
           element={<OrganisationOnboardingFormPage />}
         />
+        <Route path="/jobs/:jobPostingId" element={<PublicJobDetailsPage />} />
 
         {/* Every route below requires an authenticated session. */}
         <Route element={<RequireAuth />}>
