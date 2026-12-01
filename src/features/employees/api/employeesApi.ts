@@ -33,6 +33,12 @@ export type EmployeeDeleteResult = {
   deviceSync: DeviceSyncOutcome
 }
 
+/** Fields surfaced by the employee self-service profile form. */
+export type UpdateMyEmployeeProfileBody = Pick<
+  UpdateEmployeeBody,
+  'firstName' | 'lastName' | 'phone' | 'bloodGroup' | 'dateOfBirth' | 'gender' | 'maritalStatus' | 'nationality'
+>
+
 function clampTake(take: number | undefined) {
   return Math.min(Math.max(take ?? EMPLOYEE_PAGE_SIZE, 1), EMPLOYEE_MAX_TAKE)
 }
@@ -122,6 +128,13 @@ export const employeesApi = baseApi.injectEndpoints({
       providesTags: (_result, _error, id) => [{ type: 'Employee', id }],
     }),
 
+    /** GET /employees/me — signed-in employee self-service profile. */
+    getMyEmployeeProfile: build.query<EmployeeRecord, void>({
+      query: () => '/employees/me',
+      transformResponse: (response: BackendEmployee) => mapEmployee(response, env.apiBaseUrl),
+      providesTags: (result) => result ? [{ type: 'Employee' as const, id: result.server.id }] : [],
+    }),
+
     /** POST /employees, multipart (employees:create). Build the body with `buildCreateFormData`. */
     createEmployee: build.mutation<EmployeeMutationResult, FormData>({
       query: (body) => ({ url: '/employees', method: 'POST', body }),
@@ -139,6 +152,18 @@ export const employeesApi = baseApi.injectEndpoints({
       transformResponse: (response: BackendEmployee | BackendEmployeeWithSync) =>
         normaliseEmployeeMutation(response),
       invalidatesTags: (_result, _error, { id }) => [{ type: 'Employee', id }, LIST_TAG, SUMMARY_TAG],
+    }),
+
+    /** PATCH /employees/me — self-service profile update. */
+    updateMyEmployeeProfile: build.mutation<EmployeeMutationResult, UpdateMyEmployeeProfileBody>({
+      query: (body) => ({ url: '/employees/me', method: 'PATCH', body }),
+      transformResponse: (response: BackendEmployee) => ({
+        record: mapEmployee(response, env.apiBaseUrl),
+        deviceSync: null,
+      }),
+      invalidatesTags: (result) => result ? [
+        { type: 'Employee' as const, id: result.record.server.id }, LIST_TAG,
+      ] : [],
     }),
 
     /**
@@ -193,8 +218,10 @@ export const {
   useListEmployeesQuery,
   useSearchEmployeesQuery,
   useGetEmployeeQuery,
+  useGetMyEmployeeProfileQuery,
   useCreateEmployeeMutation,
   useUpdateEmployeeMutation,
+  useUpdateMyEmployeeProfileMutation,
   useDeleteEmployeeMutation,
   useSyncEmployeeDeviceMutation,
   useGetEmployeeSummaryQuery,
