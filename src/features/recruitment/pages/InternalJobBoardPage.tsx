@@ -1,5 +1,14 @@
 /** Internal job board for Managers and Employees. */
-import { Briefcase, Copy, Loader2, RefreshCw, Search } from 'lucide-react'
+import {
+  Briefcase,
+  CalendarDays,
+  Copy,
+  Loader2,
+  MapPin,
+  RefreshCw,
+  Search,
+  UserPlus,
+} from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
@@ -373,7 +382,10 @@ export function InternalJobBoardPage() {
       </div>
 
       {list.isLoading ? (
-        <div className="grid gap-4 md:grid-cols-2"><Skeleton className="h-48 w-full" /><Skeleton className="h-48 w-full" /></div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <Skeleton className="h-56 w-full" />
+          <Skeleton className="h-56 w-full" />
+        </div>
       ) : list.isError ? (
         <div className="space-y-3 rounded-2xl border border-red-200 bg-white p-6">
           <p role="alert" className="text-sm text-red-600">{getApiErrorMessage(list.error, 'Could not load internal jobs.')}</p>
@@ -385,34 +397,114 @@ export function InternalJobBoardPage() {
           <p className="text-sm text-slate-600">No published internal jobs match these filters.</p>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {items.map((job) => (
-            <article key={job.id} className={RECRUITMENT_CARD}>
-              <div className="space-y-3 p-5">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-lg font-semibold text-[#17213A]">{job.title}</h3>
-                    <p className="text-sm text-[#667085]">{job.department?.name ?? 'Department TBA'} · {job.location}</p>
+            <article
+              key={job.id}
+              className={
+                RECRUITMENT_CARD +
+                ' group flex h-full min-w-0 flex-col border-l-4 border-l-teal-500 transition-shadow hover:shadow-md'
+              }
+            >
+              <div className="flex flex-1 flex-col gap-2.5 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-base font-semibold tracking-tight text-[#17213A]">
+                        {job.title}
+                      </h3>
+                      <ApiJobStatusBadge status={job.status} />
+                    </div>
+                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#667085]">
+                      <span className="inline-flex items-center gap-1">
+                        <Briefcase className="h-3.5 w-3.5 shrink-0 text-teal-500" />
+                        {job.department?.name ?? 'Department TBA'}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 text-teal-500" />
+                        {job.location}
+                      </span>
+                    </p>
                   </div>
-                  <ApiJobStatusBadge status={job.status} />
+                  <div className="shrink-0 rounded-lg bg-teal-50 px-2.5 py-1.5 text-center">
+                    <p className="text-sm font-semibold leading-none text-teal-700">
+                      {job.openings}
+                    </p>
+                    <p className="mt-0.5 text-xs font-medium uppercase tracking-wide text-teal-700">
+                      {job.openings === 1 ? 'opening' : 'openings'}
+                    </p>
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+
+                <div className="flex flex-wrap gap-2">
                   <Badge variant="secondary">{formatEmploymentType(job.employmentType)}</Badge>
                   <Badge variant="outline">{formatWorkMode(job.workMode)}</Badge>
-                  <Badge variant="outline">{formatExperience(job.minExperienceYears, job.maxExperienceYears)}</Badge>
-                  <Badge variant="outline">{job.openings} opening{job.openings === 1 ? '' : 's'}</Badge>
+                  <Badge variant="outline">
+                    {formatExperience(job.minExperienceYears, job.maxExperienceYears)}
+                  </Badge>
                 </div>
-                {job.skills.length ? <p className="line-clamp-2 text-xs text-[#667085]">Skills: {job.skills.join(', ')}</p> : null}
-                <p className="line-clamp-3 text-sm text-slate-600">{job.description}</p>
-                <p className="text-xs text-[#667085]">Deadline: {job.applicationDeadline ?? 'Open'} · Posted {formatPostedDate(job.createdAt)}</p>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <Button type="button" variant="outline" onClick={() => setSelected(job)}>View details</Button>
-                  {!employeeView ? (
-                    <Button type="button" className="bg-[#0F766E] hover:bg-[#0D9488]" disabled={appliedJobIds.has(job.id) || applying || !canApplyWithCandidate} onClick={() => void handleApply(job)}>
-                      {appliedJobIds.has(job.id) ? 'Already applied' : applying ? <><Loader2 className="h-4 w-4 animate-spin" /> Applying...</> : 'Apply Now'}
-                    </Button>
-                  ) : null}
-                </div>
+
+                {job.skills.length ? (
+                  <p className="line-clamp-1 text-xs text-[#667085]">
+                    Skills: {job.skills.join(', ')}
+                  </p>
+                ) : null}
+
+                <p className="line-clamp-2 text-sm leading-snug text-slate-600">
+                  {job.description}
+                </p>
+
+                <p className="inline-flex items-center gap-1 text-xs text-[#667085]">
+                  <CalendarDays className="h-3.5 w-3.5 shrink-0" />
+                  Deadline: {job.applicationDeadline ?? 'Open'} · Posted{' '}
+                  {formatPostedDate(job.createdAt)}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 border-t border-[#E2E6EF] bg-[#FAFBFD] px-4 py-2.5">
+                <Button type="button" variant="outline" size="sm" onClick={() => setSelected(job)}>
+                  View details
+                </Button>
+                {employeeView ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="bg-[#0F766E] hover:bg-[#0D9488]"
+                    asChild
+                  >
+                    <Link
+                      to={
+                        internalJobsPath(prefix) +
+                        '/' +
+                        encodeURIComponent(job.id) +
+                        '/refer'
+                      }
+                    >
+                      <UserPlus className="h-4 w-4" />
+                      Refer a candidate
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="bg-[#0F766E] hover:bg-[#0D9488]"
+                    disabled={
+                      appliedJobIds.has(job.id) || applying || !canApplyWithCandidate
+                    }
+                    onClick={() => void handleApply(job)}
+                  >
+                    {appliedJobIds.has(job.id) ? (
+                      'Already applied'
+                    ) : applying ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" /> Applying...
+                      </>
+                    ) : (
+                      'Apply Now'
+                    )}
+                  </Button>
+                )}
               </div>
             </article>
           ))}

@@ -39,6 +39,15 @@ export interface ReferralsPage {
   pagination: { page: number; limit: number; total: number; totalPages: number }
 }
 
+export interface ReferralConversionResult {
+  referralId: string
+  candidateId: string
+  candidateName: string
+  applicationId: string
+  jobPostingId: string
+  status: string
+}
+
 function asRecord(value: unknown): Record<string, unknown> | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? value as Record<string, unknown>
@@ -90,6 +99,7 @@ export const referralsApi = baseApi.injectEndpoints({
         params: { page, limit },
       }),
       transformResponse: normalizeReferralsPage,
+      providesTags: [{ type: 'RecruitmentReferral', id: 'LIST' }],
     }),
     createReferral: build.mutation<unknown, CreateReferralRequest>({
       query: (request) => ({
@@ -97,6 +107,26 @@ export const referralsApi = baseApi.injectEndpoints({
         method: 'POST',
         body: toFormData(request),
       }),
+    }),
+    convertReferral: build.mutation<ReferralConversionResult, string>({
+      query: (id) => ({
+        url: `/recruitment/referrals/${encodeURIComponent(id)}/convert`,
+        method: 'POST',
+      }),
+      transformResponse: (response: unknown) => {
+        const root = asRecord(response)
+        const data = asRecord(root?.data)
+        if (!data || typeof data.applicationId !== 'string' || typeof data.candidateId !== 'string') {
+          throw new Error('Invalid referral conversion response from server.')
+        }
+        return data as unknown as ReferralConversionResult
+      },
+      invalidatesTags: [
+        { type: 'RecruitmentCandidate', id: 'LIST' },
+        { type: 'RecruitmentApplication', id: 'LIST' },
+        { type: 'RecruitmentInterview', id: 'LIST' },
+        { type: 'RecruitmentReferral', id: 'LIST' },
+      ],
     }),
     downloadReferralResume: build.mutation<Blob, string>({
       query: (id): FetchArgs => ({
@@ -109,6 +139,7 @@ export const referralsApi = baseApi.injectEndpoints({
 
 export const {
   useCreateReferralMutation,
+  useConvertReferralMutation,
   useListReferralsQuery,
   useDownloadReferralResumeMutation,
 } = referralsApi

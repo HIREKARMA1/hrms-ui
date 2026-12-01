@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -267,7 +266,6 @@ export function OffersPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Create offer</DialogTitle>
-            <DialogDescription>POST `/recruitment/offers`</DialogDescription>
           </DialogHeader>
           {formError ? (
             <p role="alert" className="text-sm text-red-600">

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { useLocation } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -39,7 +40,11 @@ import {
   SummaryStatCards,
 } from '../components'
 import { RECRUITMENT_CARD } from '../components/shared/recruitmentUi'
+import { recruitmentWorkspacePrefix } from '../utils/recruitmentRoutes'
 export function RecruitmentOverviewPage() {
+  const { pathname } = useLocation()
+  const workspace = recruitmentWorkspacePrefix(pathname)
+  const recruitmentPath = `/${workspace}/recruitment`
   const overview = useGetDashboardOverviewQuery()
   const pipeline = useGetRecruitmentPipelineQuery()
   const recent = useGetRecentApplicationsQuery()
@@ -51,14 +56,14 @@ export function RecruitmentOverviewPage() {
 
   const stats = overview.data
     ? [
-        { label: 'Total Open Jobs', value: overview.data.openJobs, icon: Briefcase },
-        { label: 'Total Candidates', value: overview.data.totalCandidates, icon: Users },
-        { label: 'Applications Received', value: overview.data.totalApplications, icon: FileCheck2 },
-        { label: 'Candidates Shortlisted', value: overview.data.shortlisted, icon: UserCheck },
-        { label: 'Interviews Scheduled', value: overview.data.interviewsScheduled, icon: CalendarClock },
-        { label: 'Offers Released', value: overview.data.offersReleased, icon: Handshake },
-        { label: 'Candidates Joined', value: overview.data.joined, icon: CheckCircle2 },
-        { label: 'Pending Offers', value: overview.data.pendingOffers, icon: Wallet },
+        { label: 'Total Open Jobs', value: overview.data.openJobs, icon: Briefcase, to: `${recruitmentPath}/jobs` },
+        { label: 'Total Candidates', value: overview.data.totalCandidates, icon: Users, to: `${recruitmentPath}/candidates` },
+        { label: 'Applications Received', value: overview.data.totalApplications, icon: FileCheck2, to: `${recruitmentPath}/pipeline` },
+        { label: 'Candidates Shortlisted', value: overview.data.shortlisted, icon: UserCheck, to: `${recruitmentPath}/pipeline?status=SHORTLISTED` },
+        { label: 'Interviews Scheduled', value: overview.data.interviewsScheduled, icon: CalendarClock, to: `${recruitmentPath}/interviews` },
+        { label: 'Offers Released', value: overview.data.offersReleased, icon: Handshake, to: `${recruitmentPath}/offers` },
+        { label: 'Candidates Joined', value: overview.data.joined, icon: CheckCircle2, to: `${recruitmentPath}/pipeline?status=JOINED` },
+        { label: 'Pending Offers', value: overview.data.pendingOffers, icon: Wallet, to: `${recruitmentPath}/offers` },
       ]
     : []
 
