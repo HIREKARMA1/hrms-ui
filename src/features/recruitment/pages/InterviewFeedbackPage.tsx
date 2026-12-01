@@ -3,10 +3,10 @@ import { useMemo, useState } from 'react'
 
 import { Feature } from '@/features/rbac/components/Feature'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -40,17 +40,38 @@ import type { InterviewRecommendation } from '../api/interviewsApi.types'
 import { RecruitmentPageShell } from '../components'
 import { getInterviewErrorMessage } from '../api/interviewsApi'
 
-const RECOMMENDATIONS: InterviewRecommendation[] = ['PASS', 'FAIL', 'HOLD']
+const RECOMMENDATIONS: { value: InterviewRecommendation; label: string }[] = [
+  { value: 'PASS', label: 'Selected' },
+  { value: 'FAIL', label: 'Rejected' },
+  { value: 'HOLD', label: 'Hold' },
+]
+
+function formatInterviewDateTime(value: string | null): string {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat('en-IN', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Kolkata',
+  }).format(date)
+}
 
 type FeedbackForm = {
   interviewId: string
   recommendation: InterviewRecommendation
+  overallRating: string
+  strengths: string
+  weaknesses: string
   comments: string
 }
 
 const emptyForm: FeedbackForm = {
   interviewId: '',
   recommendation: 'HOLD',
+  overallRating: '',
+  strengths: '',
+  weaknesses: '',
   comments: '',
 }
 
@@ -79,6 +100,15 @@ export function InterviewFeedbackPage() {
       setFormError('Select an interview.')
       return
     }
+    const overallRating = Number(form.overallRating)
+    if (!Number.isInteger(overallRating) || overallRating < 1 || overallRating > 5) {
+      setFormError('Enter an overall rating from 1 to 5.')
+      return
+    }
+    if (!form.strengths.trim() || !form.weaknesses.trim()) {
+      setFormError('Enter both strengths and areas for improvement.')
+      return
+    }
     setSaving(true)
     setFormError(null)
     try {
@@ -86,6 +116,9 @@ export function InterviewFeedbackPage() {
         id: form.interviewId,
         body: {
           recommendation: form.recommendation,
+          overallRating,
+          strengths: form.strengths.trim(),
+          weaknesses: form.weaknesses.trim(),
           ...(form.comments.trim() ? { comments: form.comments.trim() } : {}),
         },
       }).unwrap()
@@ -153,7 +186,7 @@ export function InterviewFeedbackPage() {
                   </TableCell>
                   <TableCell>{row.jobTitle ?? '—'}</TableCell>
                   <TableCell>{row.round ?? '—'}</TableCell>
-                  <TableCell>{row.scheduledAt ?? '—'}</TableCell>
+                  <TableCell className="whitespace-nowrap">{formatInterviewDateTime(row.scheduledAt)}</TableCell>
                   <TableCell>{row.status ?? '—'}</TableCell>
                 </TableRow>
               ))}
@@ -163,10 +196,9 @@ export function InterviewFeedbackPage() {
       </div>
 
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-h-[90dvh] w-[calc(100vw-1.5rem)] max-w-md overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Interview feedback</DialogTitle>
-            <DialogDescription>POST `/recruitment/interviews/:id/feedback`</DialogDescription>
           </DialogHeader>
           {formError ? (
             <p role="alert" className="text-sm text-red-600">
@@ -204,19 +236,55 @@ export function InterviewFeedbackPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {RECOMMENDATIONS.map((r) => (
-                    <SelectItem key={r} value={r}>
-                      {r}
+                  {RECOMMENDATIONS.map((recommendation) => (
+                    <SelectItem key={recommendation.value} value={recommendation.value}>
+                      {recommendation.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Comments</Label>
+              <Label htmlFor="feedback-overall-rating">Overall rating (1–5) *</Label>
+              <Input
+                id="feedback-overall-rating"
+                type="number"
+                min={1}
+                max={5}
+                step={1}
+                inputMode="numeric"
+                value={form.overallRating}
+                onChange={(event) => setForm((current) => ({ ...current, overallRating: event.target.value }))}
+                placeholder="Rate from 1 to 5"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="feedback-strengths">Strengths *</Label>
               <Textarea
+                id="feedback-strengths"
+                maxLength={5000}
+                value={form.strengths}
+                onChange={(event) => setForm((current) => ({ ...current, strengths: event.target.value }))}
+                placeholder="What did the candidate do well?"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="feedback-weaknesses">Areas for improvement *</Label>
+              <Textarea
+                id="feedback-weaknesses"
+                maxLength={5000}
+                value={form.weaknesses}
+                onChange={(event) => setForm((current) => ({ ...current, weaknesses: event.target.value }))}
+                placeholder="What could the candidate improve?"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="feedback-comments">Additional comments</Label>
+              <Textarea
+                id="feedback-comments"
+                maxLength={5000}
                 value={form.comments}
-                onChange={(e) => setForm((f) => ({ ...f, comments: e.target.value }))}
+                onChange={(event) => setForm((current) => ({ ...current, comments: event.target.value }))}
               />
             </div>
           </div>

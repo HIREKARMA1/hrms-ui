@@ -49,7 +49,7 @@ export function LeaveSegmentedControl<T extends string>({
               overview ? '' : LEAVE_MOTION,
               active
                 ? overview
-                  ? 'bg-white font-semibold text-[#5938DB] shadow-sm'
+                  ? 'bg-[#0F766E] font-semibold text-white shadow-sm'
                   : 'bg-white text-hrms-primary shadow-sm'
                 : overview
                   ? 'text-[#667085] hover:text-[#17213A]'

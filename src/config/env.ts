@@ -20,6 +20,10 @@ function readFlag(name: keyof ImportMetaEnv): boolean {
 
 export const env = {
   apiBaseUrl: requireEnv('API_BASE_URL').replace(/\/+$/, ''),
+  publicFrontendBaseUrl: (
+    import.meta.env.VITE_PUBLIC_FRONTEND_BASE_URL?.trim() ||
+    (typeof window === 'undefined' ? '' : window.location.origin)
+  ).replace(/\/+$/, ''),
   /** Send employee profile photos to POST /uploads. Off unless explicitly enabled. */
   employeePhotoUploadEnabled: readFlag('VITE_EMPLOYEE_PHOTO_UPLOAD_ENABLED'),
 } as const

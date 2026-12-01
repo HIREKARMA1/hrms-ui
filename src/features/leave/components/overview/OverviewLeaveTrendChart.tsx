@@ -14,7 +14,7 @@ import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Too
 
 import type { LeaveSnapshot } from '../../services/leaveService'
 
-import { leaveTypeChartColors } from '../../constants/leaveTypeChartColors'
+import { overviewChartColor } from './overviewChartPalette'
 
 
 import { leaveDaysByMonthAndType, type LeaveTrendMonth } from '../../utils/overviewLeaveTrend'
@@ -95,14 +95,14 @@ export function OverviewLeaveTrendChart({ snapshot, range, loading, error, onRet
 
               <XAxis
                 dataKey="label"
-                tick={{ fill: '#98A2B3', fontSize: 11 }}
+                tick={{ fill: '#667085', fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
               />
 
               <YAxis
                 allowDecimals={false}
-                tick={{ fill: '#98A2B3', fontSize: 11 }}
+                tick={{ fill: '#667085', fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
                 width={28}
@@ -120,7 +120,7 @@ export function OverviewLeaveTrendChart({ snapshot, range, loading, error, onRet
 
                   stackId="a"
 
-                  fill={leaveTypeChartColors[code]}
+                  fill={overviewChartColor(index)}
 
                   isAnimationActive={false}
 
@@ -135,7 +135,7 @@ export function OverviewLeaveTrendChart({ snapshot, range, loading, error, onRet
                     return (
                       <Cell
                         key={`${code}-${entry.month}`}
-                        fill={active ? '#5938DB' : has ? '#F0EDFF' : 'transparent'}
+                        fill={active ? overviewChartColor(index) : has ? '#CCFBF1' : 'transparent'}
                       />
                     )
                   })}

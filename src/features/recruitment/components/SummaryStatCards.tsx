@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
@@ -10,6 +11,7 @@ export type SummaryStat = {
   value: number | string
   icon: LucideIcon
   accent?: string
+  to?: string
 }
 
 export function SummaryStatCards({ stats }: { stats: SummaryStat[] }) {
@@ -17,8 +19,12 @@ export function SummaryStatCards({ stats }: { stats: SummaryStat[] }) {
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {stats.map((stat) => {
         const Icon = stat.icon
-        return (
-          <Card key={stat.label} className={cn(RECRUITMENT_CARD, 'shadow-none')}>
+        const card = (
+          <Card className={cn(
+            RECRUITMENT_CARD,
+            'shadow-none',
+            stat.to && 'transition-shadow hover:shadow-md',
+          )}>
             <CardContent className="flex items-center gap-4 p-5">
               <div
                 className={cn(
@@ -36,6 +42,18 @@ export function SummaryStatCards({ stats }: { stats: SummaryStat[] }) {
               </div>
             </CardContent>
           </Card>
+        )
+        return stat.to ? (
+          <Link
+            key={stat.label}
+            to={stat.to}
+            aria-label={`${stat.label}: ${stat.value}. Open related section`}
+            className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:ring-offset-2"
+          >
+            {card}
+          </Link>
+        ) : (
+          <div key={stat.label}>{card}</div>
         )
       })}
     </div>

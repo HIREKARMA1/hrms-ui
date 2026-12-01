@@ -22,6 +22,7 @@ export const API_TAGS = [
   'RecruitmentCandidate',
   'RecruitmentApplication',
   'RecruitmentInterview',
+  'RecruitmentReferral',
   'RecruitmentOffer',
   'RecruitmentAnalytics',
   'OrganisationOnboarding',

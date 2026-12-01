@@ -1,8 +1,7 @@
-import { ArrowLeft, CalendarDays, Search, Users } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Loader2, Search, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 
-import { Feature } from '@/features/rbac/components/Feature'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -21,110 +20,101 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { getApiErrorMessage } from '@/services/api/errors'
 
-import { JobHiringCandidateDialog } from '../components/hiringDesk/JobHiringCandidateDialog'
-import { InterviewScheduleDialog } from '../components/InterviewScheduleDialog'
-import {
-  InterviewStatusBadge,
-  JobStatusBadge,
-  RecruitmentPageShell,
-  StageBadge,
-} from '../components'
+import { useListApplicationsQuery } from '../api/applicationsApi'
+import type { ApplicationStatus, BackendApplication } from '../api/applicationsApi.types'
+import { useGetJobQuery } from '../api/jobsApi'
+import { RecruitmentPageShell, StageBadge } from '../components'
+import { ApiJobStatusBadge } from '../components/jobs/ApiJobStatusBadge'
 import { RECRUITMENT_FILTER_BAR, RECRUITMENT_TABLE_SHELL } from '../components/shared/recruitmentUi'
-import { useRecruitment } from '../hooks/useRecruitment'
-import type { Candidate, Interview, PipelineStage } from '../types/recruitment'
-import { getSuggestedRounds } from '../utils/expectedRounds'
-import {
-  interviewsForCandidateOnJob,
-  nextScheduledInterview,
-} from '../utils/hiringDeskUtils'
-import {
-  emptyInterviewForm,
-  interviewToForm,
-  type InterviewFormState,
-} from '../utils/interviewForm'
+import type { PipelineStage } from '../types/recruitment'
+import { formatEmploymentType } from '../utils/jobFormat'
 import { recruitmentRoutePrefix } from '../utils/recruitmentRoutes'
 import { PIPELINE_STAGES } from '../utils/pipeline'
 
+const STATUS_TO_STAGE: Record<ApplicationStatus, PipelineStage> = {
+  APPLIED: 'Applied',
+  SCREENING: 'Screening',
+  SHORTLISTED: 'Shortlisted',
+  INTERVIEW: 'Interview',
+  SELECTED: 'Selected',
+  OFFER_RELEASED: 'Offer Released',
+  JOINED: 'Joined',
+  REJECTED: 'Rejected',
+  WITHDRAWN: 'Rejected',
+}
+
+function applicationStage(status: ApplicationStatus): PipelineStage {
+  return STATUS_TO_STAGE[status] ?? 'Applied'
+}
+
+function applicantName(application: BackendApplication): string {
+  return application.candidate?.fullName?.trim() || application.candidate?.email || 'Candidate'
+}
+
+function applicantEmail(application: BackendApplication): string {
+  return application.candidate?.email?.trim() || '—'
+}
+
 export function JobHiringDeskPage() {
-  const { jobId } = useParams<{ jobId: string }>()
+  const { jobId = '' } = useParams<{ jobId: string }>()
   const location = useLocation()
   const prefix = recruitmentRoutePrefix(location.pathname)
-  const { jobs, candidates, interviews, upsertInterview } = useRecruitment()
 
-  const job = jobs.find((j) => j.id === jobId)
   const [search, setSearch] = useState('')
   const [stageFilter, setStageFilter] = useState<string>('All')
-  const [sheetCandidate, setSheetCandidate] = useState<Candidate | null>(null)
-  const [formOpen, setFormOpen] = useState(false)
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [form, setForm] = useState<InterviewFormState>(emptyInterviewForm)
 
-  const jobCandidates = useMemo(
-    () => candidates.filter((c) => c.appliedJobId === jobId),
-    [candidates, jobId],
+  const jobQuery = useGetJobQuery(jobId, { skip: !jobId })
+  const applicationsQuery = useListApplicationsQuery(
+    { jobPostingId: jobId, limit: 100, page: 1, sortBy: 'appliedAt', sortOrder: 'desc' },
+    { skip: !jobId },
   )
+
+  const job = jobQuery.data
+  const applications = applicationsQuery.data?.items ?? []
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return jobCandidates.filter((c) => {
-      if (stageFilter !== 'All' && c.stage !== stageFilter) return false
+    return applications.filter((application) => {
+      const stage = applicationStage(application.status)
+      if (stageFilter !== 'All' && stage !== stageFilter) return false
       if (!q) return true
-      return (
-        c.fullName.toLowerCase().includes(q) ||
-        c.email.toLowerCase().includes(q)
-      )
+      const name = applicantName(application).toLowerCase()
+      const email = applicantEmail(application).toLowerCase()
+      return name.includes(q) || email.includes(q)
     })
-  }, [jobCandidates, search, stageFilter])
+  }, [applications, search, stageFilter])
 
-  const jobInterviews = useMemo(
-    () => interviews.filter((i) => i.jobId === jobId),
-    [interviews, jobId],
-  )
-
-  const suggested = job ? getSuggestedRounds(job.employmentType) : []
-
-  const inInterviewCount = jobCandidates.filter((c) =>
-    ['Interview', 'Selected', 'Offer Released'].includes(c.stage),
+  const inInterviewCount = applications.filter((application) =>
+    ['INTERVIEW', 'SELECTED', 'OFFER_RELEASED'].includes(application.status),
   ).length
 
-  const openSchedule = (candidate: Candidate, seedRound?: string) => {
-    setEditingId(null)
-    setForm({
-      ...emptyInterviewForm,
-      candidateId: candidate.id,
-      jobId: jobId ?? '',
-      round: seedRound ?? 'Technical Round 1',
-    })
-    setFormOpen(true)
-  }
-
-  const openEdit = (interview: Interview) => {
-    setEditingId(interview.id)
-    setForm(interviewToForm(interview))
-    setFormOpen(true)
-  }
-
-  const saveInterview = () => {
-    upsertInterview(editingId, form)
-    setFormOpen(false)
-  }
-
   if (!jobId) return <Navigate to={`/${prefix}/recruitment/jobs`} replace />
-  if (!job) {
+
+  if (jobQuery.isLoading || applicationsQuery.isLoading) {
     return (
       <RecruitmentPageShell activeSection="Hiring desk">
-        <p className="text-sm text-[#667085]">Job not found.</p>
+        <p className="inline-flex items-center gap-2 text-sm text-[#667085]">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Loading hiring desk…
+        </p>
+      </RecruitmentPageShell>
+    )
+  }
+
+  if (jobQuery.isError || !job) {
+    return (
+      <RecruitmentPageShell activeSection="Hiring desk">
+        <p role="alert" className="text-sm text-red-600">
+          {getApiErrorMessage(jobQuery.error, 'Job not found.')}
+        </p>
         <Button type="button" variant="outline" asChild>
           <Link to={`/${prefix}/recruitment/jobs`}>Back to Job Postings</Link>
         </Button>
       </RecruitmentPageShell>
     )
   }
-
-  const sheetRounds = sheetCandidate
-    ? interviewsForCandidateOnJob(interviews, jobId, sheetCandidate.id)
-    : []
 
   return (
     <RecruitmentPageShell
@@ -143,10 +133,11 @@ export function JobHiringDeskPage() {
           <div>
             <h2 className="text-xl font-bold text-[#17213A]">{job.title}</h2>
             <p className="mt-1 text-sm text-[#667085]">
-              {job.department} · {job.location} · {job.employmentType}
+              {job.department?.name ?? 'Department TBA'} · {job.location} ·{' '}
+              {formatEmploymentType(job.employmentType)}
             </p>
           </div>
-          <JobStatusBadge status={job.status} />
+          <ApiJobStatusBadge status={job.status} />
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-[#E2E6EF] bg-[#F7F8FC] px-4 py-3">
@@ -154,7 +145,7 @@ export function JobHiringDeskPage() {
               <Users className="h-3.5 w-3.5" />
               Applicants
             </p>
-            <p className="text-2xl font-bold text-[#17213A]">{jobCandidates.length}</p>
+            <p className="text-2xl font-bold text-[#17213A]">{applications.length}</p>
           </div>
           <div className="rounded-xl border border-[#E2E6EF] bg-[#F7F8FC] px-4 py-3">
             <p className="text-xs font-medium text-[#667085]">In interview loop</p>
@@ -163,29 +154,9 @@ export function JobHiringDeskPage() {
           <div className="rounded-xl border border-[#E2E6EF] bg-[#F7F8FC] px-4 py-3">
             <p className="flex items-center gap-2 text-xs font-medium text-[#667085]">
               <CalendarDays className="h-3.5 w-3.5" />
-              Interviews (this job)
+              Application count
             </p>
-            <p className="text-2xl font-bold text-[#17213A]">{jobInterviews.length}</p>
-          </div>
-        </div>
-        <div className="mt-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[#667085]">
-            Suggested path (soft)
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {suggested.map((step, index) => (
-              <span
-                key={step.label}
-                className="inline-flex items-center gap-1 text-sm text-[#17213A]"
-              >
-                {index > 0 ? (
-                  <span className="text-[#667085]" aria-hidden>
-                    →
-                  </span>
-                ) : null}
-                <Badge variant="secondary">{step.label}</Badge>
-              </span>
-            ))}
+            <p className="text-2xl font-bold text-[#17213A]">{job.applicationCount}</p>
           </div>
         </div>
       </div>
@@ -220,100 +191,70 @@ export function JobHiringDeskPage() {
         </Button>
       </div>
 
-      <div className={RECRUITMENT_TABLE_SHELL}>
-        <Table>
-          <TableHeader>
-            <TableRow className="border-[#E2E6EF] bg-[#FAFBFD]">
-              <TableHead>Candidate</TableHead>
-              <TableHead>Stage</TableHead>
-              <TableHead>Rounds</TableHead>
-              <TableHead>Next interview</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filtered.map((c) => {
-              const rounds = interviewsForCandidateOnJob(interviews, jobId, c.id)
-              const next = nextScheduledInterview(rounds)
-              return (
-                <TableRow key={c.id}>
-                  <TableCell>
-                    <p className="font-medium text-[#17213A]">{c.fullName}</p>
-                    <p className="text-xs text-[#667085]">{c.email}</p>
-                  </TableCell>
-                  <TableCell>
-                    <StageBadge stage={c.stage as PipelineStage} />
-                  </TableCell>
-                  <TableCell className="tabular-nums">
-                    {rounds.length}
-                    <span className="text-[#667085]"> / {suggested.length} suggested</span>
-                  </TableCell>
-                  <TableCell>
-                    {next ? (
-                      <div className="text-sm">
-                        <p className="font-medium text-[#17213A]">{next.round}</p>
-                        <p className="text-xs text-[#667085]">
-                          {next.date} · {next.startTime}
-                        </p>
-                        <InterviewStatusBadge status={next.status} />
-                      </div>
-                    ) : (
-                      <span className="text-sm text-[#667085]">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Feature name="recruitment.manage">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          setSheetCandidate(c)
-                        }}
-                      >
-                        Manage rounds
+      {applicationsQuery.isError ? (
+        <div className="space-y-3 rounded-2xl border border-red-200 bg-white p-6">
+          <p role="alert" className="text-sm text-red-600">
+            {getApiErrorMessage(applicationsQuery.error, 'Could not load applicants.')}
+          </p>
+          <Button type="button" variant="outline" onClick={() => void applicationsQuery.refetch()}>
+            Retry
+          </Button>
+        </div>
+      ) : (
+        <div className={RECRUITMENT_TABLE_SHELL}>
+          <Table>
+            <TableHeader>
+              <TableRow className="border-[#E2E6EF] bg-[#FAFBFD]">
+                <TableHead>Candidate</TableHead>
+                <TableHead>Source</TableHead>
+                <TableHead>Stage</TableHead>
+                <TableHead>Applied</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.map((application) => {
+                const stage = applicationStage(application.status)
+                return (
+                  <TableRow key={application.id}>
+                    <TableCell>
+                      <p className="font-medium text-[#17213A]">{applicantName(application)}</p>
+                      <p className="text-xs text-[#667085]">{applicantEmail(application)}</p>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">{application.source.replaceAll('_', ' ')}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <StageBadge stage={stage} />
+                    </TableCell>
+                    <TableCell className="text-sm text-[#667085]">
+                      {application.appliedAt
+                        ? new Date(application.appliedAt).toLocaleDateString()
+                        : '—'}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button type="button" size="sm" variant="outline" asChild>
+                        <Link
+                          to={`/${prefix}/recruitment/interviews?jobId=${encodeURIComponent(jobId)}&applicationId=${encodeURIComponent(application.id)}`}
+                        >
+                          Schedule interview
+                        </Link>
                       </Button>
-                    </Feature>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+              {filtered.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="py-10 text-center text-[#667085]">
+                    No applicants match your filters.
                   </TableCell>
                 </TableRow>
-              )
-            })}
-            {filtered.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} className="py-10 text-center text-[#667085]">
-                  No applicants match your filters.
-                </TableCell>
-              </TableRow>
-            ) : null}
-          </TableBody>
-        </Table>
-      </div>
-
-      <JobHiringCandidateDialog
-        open={Boolean(sheetCandidate)}
-        onOpenChange={(open) => !open && setSheetCandidate(null)}
-        candidate={sheetCandidate}
-        jobTitle={job.title}
-        rounds={sheetRounds}
-        suggestedRounds={suggested}
-        onSchedule={() => {
-          if (sheetCandidate) openSchedule(sheetCandidate)
-        }}
-        onEdit={(item) => openEdit(item)}
-      />
-
-      <InterviewScheduleDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        form={form}
-        setForm={setForm}
-        editingId={editingId}
-        candidates={jobCandidates}
-        jobs={[job]}
-        lockJobId={jobId}
-        lockCandidateId={form.candidateId || undefined}
-        onSave={saveInterview}
-      />
+              ) : null}
+            </TableBody>
+          </Table>
+        </div>
+      )}
     </RecruitmentPageShell>
   )
 }

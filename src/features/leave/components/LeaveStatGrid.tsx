@@ -24,7 +24,7 @@ export type LeaveStatItem = {
 
 const toneTile: Record<LeaveStatTone, string> = {
   neutral: 'bg-[#EEF0F6] text-[#667085]',
-  primary: 'bg-[#F0EDFF] text-[#5938DB]',
+  primary: 'bg-[#CCFBF1] text-[#0F766E]',
   warning: 'bg-[#F59E0B1F] text-[#F59E0B]',
   success: 'bg-[#16A34A1A] text-[#16A34A]',
   danger: 'bg-hrms-danger/10 text-hrms-danger',

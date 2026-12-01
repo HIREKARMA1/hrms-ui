@@ -1,5 +1,6 @@
 import { RefreshCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 
 import { cn } from '@/lib/utils'
 import { Feature } from '@/features/rbac/components/Feature'
@@ -26,7 +27,7 @@ import {
   useListApplicationsQuery,
   useUpdateApplicationStatusMutation,
 } from '../api/applicationsApi'
-import type { ApplicationStatus, BackendApplication } from '../api/applicationsApi.types'
+import { APPLICATION_STATUSES, type ApplicationStatus, type BackendApplication } from '../api/applicationsApi.types'
 import { JOBS_PAGE_SIZE, useListJobsQuery } from '../api/jobsApi'
 import { ApplicationStatusBadge, RecruitmentPageShell } from '../components'
 import { RECRUITMENT_FILTER_BAR } from '../components/shared/recruitmentUi'
@@ -35,6 +36,11 @@ import { getAllowedNextStatuses, PIPELINE_STAGES } from '../utils/pipeline'
 import { PIPELINE_STAGE_STYLES } from '../utils/pipelineStageStyle'
 
 export function ApplicationPipelinePage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedStatus = searchParams.get('status')?.toUpperCase() ?? '__all__'
+  const statusFilter = APPLICATION_STATUSES.includes(requestedStatus as ApplicationStatus)
+    ? requestedStatus as ApplicationStatus
+    : '__all__'
   const [jobFilter, setJobFilter] = useState('__all__')
   const [dateFrom, setDateFrom] = useState('')
   const [selected, setSelected] = useState<BackendApplication | null>(null)
@@ -52,10 +58,11 @@ export function ApplicationPipelinePage() {
 
   const filtered = useMemo(() => {
     return (list.data?.items ?? []).filter((app) => {
+      if (statusFilter !== '__all__' && app.status !== statusFilter) return false
       if (dateFrom && app.appliedAt && app.appliedAt.slice(0, 10) < dateFrom) return false
       return true
     })
-  }, [list.data, dateFrom])
+  }, [list.data, dateFrom, statusFilter])
 
   const byStage = useMemo(() => {
     const map = Object.fromEntries(
@@ -112,6 +119,27 @@ export function ApplicationPipelinePage() {
             {(jobsQuery.data?.items ?? []).map((job) => (
               <SelectItem key={job.id} value={job.id}>
                 {job.title}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
+          value={statusFilter}
+          onValueChange={(value) => {
+            const next = new URLSearchParams(searchParams)
+            if (value === '__all__') next.delete('status')
+            else next.set('status', value)
+            setSearchParams(next)
+          }}
+        >
+          <SelectTrigger className="w-full lg:w-56">
+            <SelectValue placeholder="Application status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="__all__">All statuses</SelectItem>
+            {APPLICATION_STATUSES.map((status) => (
+              <SelectItem key={status} value={status}>
+                {formatApplicationStatus(status)}
               </SelectItem>
             ))}
           </SelectContent>

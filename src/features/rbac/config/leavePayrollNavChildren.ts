@@ -27,7 +27,8 @@ export function leaveNavChildrenForRbac(
   routePrefix: string,
 ): RoleNavChild[] {
   const role = roleCode as UserRole
-  return toLeaveNavChildren(leaveNavChildrenForRole(role, `${routePrefix}/leave`))
+  const children = leaveNavChildrenForRole(role, `${routePrefix}/leave`)
+  return toLeaveNavChildren(roleCode === 'SUPER_ADMIN' ? children.filter(({ title }) => title !== 'My Leave') : children)
 }
 
 const PAYROLL_TAB_FEATURE: Record<string, RoleNavChild['feature']> = {
