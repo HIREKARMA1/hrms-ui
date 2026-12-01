@@ -24,6 +24,7 @@ export function usePayrollFilters({ employees }: UsePayrollFiltersOptions) {
       const matchesSearch =
         query.length === 0 ||
         employee.name.toLowerCase().includes(query) ||
+        employee.employeeCode.toLowerCase().includes(query) ||
         employee.id.toLowerCase().includes(query)
       const matchesDepartment =
         department === 'all' || employee.department === department

@@ -5,6 +5,7 @@
 
 import type { ReactNode } from 'react'
 
+import { DatePicker } from '@/components/ui/date-picker'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
@@ -64,9 +65,19 @@ function ExitFields({
         ))}
       </select>
       <Label htmlFor="fs-resign">Resignation date</Label>
-      <Input id="fs-resign" type="date" value={draft.resignationDate} onChange={(e) => onPatch({ resignationDate: e.target.value })} />
+      <DatePicker
+        id="fs-resign"
+        value={draft.resignationDate}
+        onChange={(next) => onPatch({ resignationDate: next })}
+        placeholder="Resignation date"
+      />
       <Label htmlFor="fs-lwd">Last working day</Label>
-      <Input id="fs-lwd" type="date" value={draft.lastWorkingDay} onChange={(e) => onPatch({ lastWorkingDay: e.target.value })} />
+      <DatePicker
+        id="fs-lwd"
+        value={draft.lastWorkingDay}
+        onChange={(next) => onPatch({ lastWorkingDay: next })}
+        placeholder="Last working day"
+      />
       <Label htmlFor="fs-notice-req">Notice days required</Label>
       <Input
         id="fs-notice-req"

@@ -13,6 +13,7 @@ import { useState } from 'react'
 
 
 import { Input } from '@/components/ui/input'
+import { MonthPicker } from '@/components/ui/month-picker'
 
 
 
@@ -187,15 +188,15 @@ export function PrepareBonusRunDialog({ open, onOpenChange, onPrepared }: Prepar
 
                 <PayrollDialogField label="Payout month" htmlFor="br-payout">
 
-                  <Input
+                  <MonthPicker
 
                     id="br-payout"
 
-                    type="month"
-
                     value={payoutMonth}
 
-                    onChange={(e) => setPayoutMonth(e.target.value)}
+                    onChange={setPayoutMonth}
+
+                    placeholder="Payout month"
 
                   />
 

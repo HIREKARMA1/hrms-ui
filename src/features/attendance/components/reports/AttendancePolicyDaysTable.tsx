@@ -38,7 +38,7 @@ function durationCell(minutes?: number): { text: string; muted: boolean } {
 
 function issueCodes(day: AttendanceDayRecord): string[] {
   const codes = day.issues?.length ? day.issues : day.flags ?? []
-  return codes.filter((code) => !/^LUNCH_/i.test(code))
+  return codes.filter((code) => !/^(LUNCH_|TEA_BREAK_)/i.test(code))
 }
 
 function IssueTags({ codes, regularisedCodes = [] }: { codes: string[]; regularisedCodes?: string[] }) {
@@ -73,25 +73,15 @@ function PunchChips({ day }: { day: AttendanceDayRecord }) {
   if (punches.length === 0) return <span className={policyMutedText}>—</span>
   return (
     <div className="flex max-w-[300px] flex-wrap gap-1.5">
-      {punches.map((p, i) => {
-        const type = (p.punchType ?? 'PUNCH').toUpperCase()
-        const isIn = type === 'IN'
-        const isOut = type === 'OUT'
-        const labelClass = isIn
-          ? 'text-[#16A34A]'
-          : isOut
-            ? 'text-[#7055EB]'
-            : 'text-[#17213A]'
-        return (
-          <span
-            key={`${p.punchTime}-${i}`}
-            className="rounded-md bg-[#EEF0F6] px-2 py-1 text-xs text-[#17213A]"
-          >
-            <span className={cn('text-[11px] font-bold', labelClass)}>{type}</span>{' '}
-            {formatAttendanceTime(p.punchTime)}
-          </span>
-        )
-      })}
+      {punches.map((p, i) => (
+        <span
+          key={`${p.punchTime}-${i}`}
+          className="rounded-md bg-[#EEF0F6] px-2 py-1 text-xs text-[#17213A]"
+        >
+          <span className="text-[11px] font-bold text-[#0F766E]">PUNCH</span>{' '}
+          {formatAttendanceTime(p.punchTime)}
+        </span>
+      ))}
     </div>
   )
 }
@@ -122,7 +112,7 @@ export function AttendancePolicyDaysTable({ days, onDaySelect }: AttendancePolic
               <th className={thClass}>OT</th>
               <th className={thClass}>Context</th>
               <th className={thClass}>Issues</th>
-              <th className={thClass}>Punches</th>
+              <th className={thClass}>Punch INs</th>
               <th className={cn(thClass, 'text-right')}>Action</th>
             </tr>
           </thead>
