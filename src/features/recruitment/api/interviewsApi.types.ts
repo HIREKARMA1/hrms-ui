@@ -20,6 +20,7 @@ export type BackendInterview = {
   notes: string | null
   createdAt: string | null
   updatedAt: string | null
+  responseMessage?: string
 }
 
 export type InterviewsPagination = {
@@ -47,25 +48,28 @@ export type ListInterviewsArgs = {
 }
 
 export type CreateInterviewBody = {
-  applicationId?: string
-  candidateId?: string
-  jobPostingId?: string
-  round?: string
+  applicationId: string
+  roundNumber?: number
+  type?: 'HR' | 'TECHNICAL' | 'MANAGERIAL' | 'CULTURAL_FIT' | 'OTHER'
+  mode: 'ONLINE' | 'ONSITE'
   scheduledAt: string
-  endAt?: string
+  durationMinutes?: number
   location?: string
   meetingLink?: string
   notes?: string
+  interviewerEmployeeIds?: string[]
 }
 
 export type UpdateInterviewBody = {
-  round?: string
+  type?: 'HR' | 'TECHNICAL' | 'MANAGERIAL' | 'CULTURAL_FIT' | 'OTHER'
+  mode?: 'ONLINE' | 'ONSITE'
   scheduledAt?: string
-  endAt?: string
-  location?: string
-  meetingLink?: string
-  status?: string
-  notes?: string
+  durationMinutes?: number
+  location?: string | null
+  meetingLink?: string | null
+  status?: 'COMPLETED' | 'CANCELLED' | 'RESCHEDULED'
+  notes?: string | null
+  reason?: string
 }
 
 export type AssignInterviewersBody = {
@@ -86,9 +90,11 @@ export type InterviewFeedbackItem = {
 
 export type CreateInterviewFeedbackBody = {
   recommendation: InterviewRecommendation
+  overallRating: number
+  strengths: string
+  weaknesses: string
   comments?: string
   technicalRating?: number
   communicationRating?: number
   problemSolvingRating?: number
-  overallRating?: number
 }
