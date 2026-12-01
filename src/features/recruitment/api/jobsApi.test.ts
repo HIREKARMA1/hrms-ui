@@ -305,6 +305,40 @@ describe('get / update / description / delete', () => {
     expect(job.title).toBe('Frontend Engineer')
   })
 
+  it('loads safe public job details by the actual posting ID', async () => {
+    const calls = stubFetch(() =>
+      jsonResponse(
+        200,
+        envelope({
+          id: 'job-1',
+          title: 'Frontend Engineer',
+          department: 'Engineering',
+          employmentType: 'FULL_TIME',
+          location: 'Hyderabad',
+          workMode: 'HYBRID',
+          openings: 2,
+          minExperienceYears: '2',
+          maxExperienceYears: '5',
+          salaryMin: '800000',
+          salaryMax: '1200000',
+          salaryCurrency: 'INR',
+          description: 'Build HRMS UI',
+          requirements: 'React',
+          skills: ['React'],
+          applicationDeadline: '2026-12-31',
+        }),
+      ),
+    )
+    const store = makeStore()
+    const job = await store
+      .dispatch(jobsApi.endpoints.getPublicJob.initiate('job-1'))
+      .unwrap()
+    expect(pathOf(calls[0])).toBe('/recruitment/public/jobs/job-1')
+    expect(job).toMatchObject({ id: 'job-1', department: 'Engineering', title: 'Frontend Engineer' })
+    expect(job).not.toHaveProperty('applicationCount')
+    expect(job).not.toHaveProperty('createdByUser')
+  })
+
   it('patches only changed update fields and invalidates caches', async () => {
     const updated = { ...JOB, title: 'Senior Frontend Engineer' }
     const calls = stubFetch(() => jsonResponse(200, envelope(updated)))

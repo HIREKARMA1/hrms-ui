@@ -370,8 +370,7 @@ function ServerProfileEditor({
             <CardHeader>
               <CardTitle>Employee documents</CardTitle>
               <CardDescription>
-                Documents uploaded at registration. Adding or replacing documents later is not
-                supported by the server yet.
+                Documents uploaded at registration or later by HR from the Employee Documents page.
               </CardDescription>
             </CardHeader>
             <CardContent>

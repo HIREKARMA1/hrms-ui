@@ -37,13 +37,13 @@ function durationCell(minutes?: number): { text: string; muted: boolean } {
 }
 
 function issueCodes(day: AttendanceDayRecord): string[] {
-  if (day.issues?.length) return day.issues
-  if (day.flags?.length) return day.flags
-  return []
+  const codes = day.issues?.length ? day.issues : day.flags ?? []
+  return codes.filter((code) => !/^LUNCH_/i.test(code))
 }
 
-function IssueTags({ codes }: { codes: string[] }) {
+function IssueTags({ codes, regularisedCodes = [] }: { codes: string[]; regularisedCodes?: string[] }) {
   if (codes.length === 0) return <span className={policyMutedText}>—</span>
+  const regularised = new Set(regularisedCodes)
   return (
     <div className="flex max-w-md flex-wrap gap-1.5">
       {codes.map((code) => {
@@ -53,10 +53,14 @@ function IssueTags({ codes }: { codes: string[] }) {
             key={code}
             className={cn(
               'rounded-md px-[7px] py-[5px] font-mono text-[11px] font-medium',
-              isMissedOut ? 'bg-[#FDEAEA] text-[#EF4444]' : 'bg-[#FEF3DC] text-[#B45309]',
+              regularised.has(code)
+                ? 'bg-emerald-100 text-emerald-800'
+                : isMissedOut
+                  ? 'bg-[#FDEAEA] text-[#EF4444]'
+                  : 'bg-[#FEF3DC] text-[#B45309]',
             )}
           >
-            {code}
+            {regularised.has(code) ? `${code} · regularised` : code}
           </span>
         )
       })}
@@ -124,10 +128,15 @@ export function AttendancePolicyDaysTable({ days, onDaySelect }: AttendancePolic
           </thead>
           <tbody>
             {days.map((day, index) => {
-              const worked = durationCell(day.workingMinutes)
+              const worked = durationCell(day.grossMinutes ?? day.workingMinutes)
               const late = durationCell(day.lateMinutes ?? day.lateAfterGraceMinutes)
               const ot = durationCell(day.overtimeMinutes)
-              const stateText = day.displayState?.trim() ? day.displayState : '—'
+              const stateText =
+                day.displayState === 'VIOLATION' && day.isRegularised
+                  ? 'PARTIALLY REGULARISED'
+                  : day.displayState?.trim()
+                    ? day.displayState
+                    : '—'
               const contextText = day.dayContext?.trim() ? day.dayContext : '—'
 
               return (
@@ -162,7 +171,7 @@ export function AttendancePolicyDaysTable({ days, onDaySelect }: AttendancePolic
                     {contextText}
                   </td>
                   <td className={tdClass}>
-                    <IssueTags codes={issueCodes(day)} />
+                    <IssueTags codes={issueCodes(day)} regularisedCodes={day.regularisedIssues} />
                   </td>
                   <td className={tdClass}>
                     <PunchChips day={day} />

@@ -6,10 +6,12 @@ import { unwrapData, type ApiResponse } from '@/services/api/types'
 import type {
   BackendDeleteEmployeeResult,
   BackendEmployee,
+  BackendEmployeeDocument,
   BackendEmployeeWithSync,
   DeviceSyncOutcome,
   EmployeePage,
   EmployeeSummary,
+  BackendDocumentType,
   UpdateEmployeeBody,
 } from './employeeApi.types'
 import { mapEmployee, mapEmployeePage, type EmployeeRecord } from './employeeMappers'
@@ -154,16 +156,22 @@ export const employeesApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _error, { id }) => [{ type: 'Employee', id }, LIST_TAG, SUMMARY_TAG],
     }),
 
-    /** PATCH /employees/me — self-service profile update. */
-    updateMyEmployeeProfile: build.mutation<EmployeeMutationResult, UpdateMyEmployeeProfileBody>({
-      query: (body) => ({ url: '/employees/me', method: 'PATCH', body }),
-      transformResponse: (response: BackendEmployee) => ({
-        record: mapEmployee(response, env.apiBaseUrl),
-        deviceSync: null,
-      }),
-      invalidatesTags: (result) => result ? [
-        { type: 'Employee' as const, id: result.record.server.id }, LIST_TAG,
-      ] : [],
+    /** POST /employees/:id/documents (employees:update), scoped to one employee and type. */
+    uploadEmployeeDocument: build.mutation<
+      BackendEmployeeDocument,
+      { id: string; type: BackendDocumentType; file: File }
+    >({
+      query: ({ id, type, file }) => {
+        const body = new FormData()
+        body.append('type', type)
+        body.append('file', file, file.name)
+        return {
+          url: `/employees/${encodeURIComponent(id)}/documents`,
+          method: 'POST',
+          body,
+        }
+      },
+      invalidatesTags: (_result, _error, { id }) => [{ type: 'Employee', id }, LIST_TAG],
     }),
 
     /**
@@ -221,7 +229,7 @@ export const {
   useGetMyEmployeeProfileQuery,
   useCreateEmployeeMutation,
   useUpdateEmployeeMutation,
-  useUpdateMyEmployeeProfileMutation,
+  useUploadEmployeeDocumentMutation,
   useDeleteEmployeeMutation,
   useSyncEmployeeDeviceMutation,
   useGetEmployeeSummaryQuery,

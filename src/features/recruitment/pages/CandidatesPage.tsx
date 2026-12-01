@@ -1,4 +1,4 @@
-import { Eye, Pencil, Plus, RefreshCw, Search, Upload } from 'lucide-react'
+import { Download, Eye, Pencil, Plus, RefreshCw, Search, Upload } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { Feature } from '@/features/rbac/components/Feature'
@@ -47,6 +47,7 @@ import type { BackendCandidate, CandidateSource } from '../api/candidatesApi.typ
 import { RecruitmentPageShell } from '../components'
 import { ApplicationStatusBadge } from '../components'
 import { RECRUITMENT_FILTER_BAR } from '../components/shared/recruitmentUi'
+import { useDownloadReferralResumeMutation, useListReferralsQuery } from '../api/referralsApi'
 import {
   formatCandidateSource,
   formatExperienceYears,
@@ -150,6 +151,9 @@ export function CandidatesPage() {
     sortBy: 'createdAt',
     sortOrder: 'desc',
   })
+  const referrals = useListReferralsQuery({ page: 1, limit: 50 })
+  const [downloadReferralResume, resumeDownload] = useDownloadReferralResumeMutation()
+  const [referralError, setReferralError] = useState<string | null>(null)
 
   const statusQuery = useGetCandidateStatusQuery(profileId ?? '', { skip: !profileId })
   const [createCandidate] = useCreateCandidateMutation()
@@ -222,6 +226,21 @@ export function CandidatesPage() {
     }
   }
 
+  const downloadResume = async (id: string, filename: string) => {
+    setReferralError(null)
+    try {
+      const blob = await downloadReferralResume(id).unwrap()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename
+      link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (error) {
+      setReferralError(getApiErrorMessage(error, 'Could not download the referral resume.'))
+    }
+  }
+
   return (
     <RecruitmentPageShell
       activeSection="Candidates"
@@ -230,10 +249,13 @@ export function CandidatesPage() {
           <Button
             type="button"
             variant="outline"
-            onClick={() => void list.refetch()}
-            disabled={list.isFetching}
+            onClick={() => {
+              void list.refetch()
+              void referrals.refetch()
+            }}
+            disabled={list.isFetching || referrals.isFetching}
           >
-            <RefreshCw className={`h-4 w-4 ${list.isFetching ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-4 w-4 ${list.isFetching || referrals.isFetching ? 'animate-spin' : ''}`} />
             Refresh
           </Button>
           <Feature name="recruitment.manage">
@@ -245,6 +267,82 @@ export function CandidatesPage() {
         </div>
       }
     >
+      <section className="space-y-4 rounded-2xl border border-border-soft bg-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-navy">Employee Referrals</h2>
+            <p className="text-sm text-text-secondary">Candidates referred by employees for published jobs.</p>
+          </div>
+          <Button type="button" variant="outline" onClick={() => void referrals.refetch()} disabled={referrals.isFetching}>
+            <RefreshCw className={`h-4 w-4 ${referrals.isFetching ? 'animate-spin' : ''}`} /> Refresh referrals
+          </Button>
+        </div>
+        {referralError ? <p role="alert" className="text-sm text-red-600">{referralError}</p> : null}
+        {referrals.isLoading ? (
+          <div className="space-y-3"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>
+        ) : referrals.isError ? (
+          <div className="space-y-2">
+            <p role="alert" className="text-sm text-red-600">{getApiErrorMessage(referrals.error, 'Could not load employee referrals.')}</p>
+            <Button type="button" variant="outline" size="sm" onClick={() => void referrals.refetch()}>Retry</Button>
+          </div>
+        ) : (referrals.data?.items.length ?? 0) === 0 ? (
+          <p className="rounded-xl bg-muted-bg/50 px-4 py-6 text-center text-sm text-text-secondary">No employee referrals have been submitted yet.</p>
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-border-soft">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Candidate</TableHead>
+                  <TableHead>Job</TableHead>
+                  <TableHead>Referred by</TableHead>
+                  <TableHead>Relationship / Reference</TableHead>
+                  <TableHead>Resume</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Submitted</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {referrals.data?.items.map((referral) => (
+                  <TableRow key={referral.id}>
+                    <TableCell className="min-w-52">
+                      <p className="font-medium text-navy">{referral.candidateName}</p>
+                      <p className="break-all text-xs text-text-secondary">{referral.candidateEmail}</p>
+                      <p className="text-xs text-text-secondary">{referral.candidatePhone}</p>
+                      <p className="text-xs text-text-secondary">
+                        {[referral.location, referral.experienceYears ? `${referral.experienceYears} yrs` : null, referral.currentCompany, referral.currentDesignation].filter(Boolean).join(' · ') || '—'}
+                      </p>
+                    </TableCell>
+                    <TableCell className="min-w-36">{referral.jobPosting.title}</TableCell>
+                    <TableCell className="min-w-40">
+                      <p>{referral.employee.firstName} {referral.employee.lastName}</p>
+                      <p className="text-xs text-text-secondary">{referral.employee.employeeCode}</p>
+                    </TableCell>
+                    <TableCell className="min-w-44">
+                      <p>{referral.relationship}</p>
+                      {referral.referenceEmail ? <p className="break-all text-xs text-text-secondary">{referral.referenceEmail}</p> : null}
+                    </TableCell>
+                    <TableCell className="min-w-48">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={resumeDownload.isLoading}
+                        onClick={() => void downloadResume(referral.id, referral.resume.originalName)}
+                      >
+                        <Download className="h-4 w-4" />
+                        {resumeDownload.isLoading && resumeDownload.originalArgs === referral.id ? 'Downloading…' : referral.resume.originalName}
+                      </Button>
+                    </TableCell>
+                    <TableCell><Badge variant="secondary">{referral.status.replaceAll('_', ' ')}</Badge></TableCell>
+                    <TableCell className="whitespace-nowrap">{new Date(referral.createdAt).toLocaleDateString()}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </section>
+
       <div className={RECRUITMENT_FILTER_BAR}>
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-secondary" />

@@ -56,6 +56,28 @@ function mapStringList(raw: unknown): string[] {
     .filter((item): item is string => Boolean(item))
 }
 
+function mapIssueCodes(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .map((issue) => {
+      if (typeof issue === 'string') return issue.trim()
+      const record = unwrapRecord(issue)
+      return firstString(record, ['code', 'type', 'issueCode']) ?? ''
+    })
+    .filter(Boolean)
+}
+
+function mapRegularisedIssueCodes(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .map((issue) => {
+      const record = unwrapRecord(issue)
+      if (firstString(record, ['state', 'status'])?.toUpperCase() !== 'REGULARISED') return ''
+      return firstString(record, ['code', 'type', 'issueCode']) ?? ''
+    })
+    .filter(Boolean)
+}
+
 export function mapAttendanceReportDay(raw: unknown): AttendanceDayRecord | null {
   const o = unwrapRecord(raw)
   const date =
@@ -74,7 +96,8 @@ export function mapAttendanceReportDay(raw: unknown): AttendanceDayRecord | null
     displayState: firstString(o, ['displayState', 'state', 'regularizationDisplayState']),
     isRegularised: o.isRegularised === true,
     flags: mapStringList(o.flags),
-    issues: mapStringList(o.issues),
+    issues: mapIssueCodes(o.issues),
+    regularisedIssues: mapRegularisedIssueCodes(o.issues),
     checkIn:
       firstString(o, ['firstIn', 'checkIn', 'checkInTime', 'inTime', 'firstInTime', 'in']) ?? null,
     checkOut:
