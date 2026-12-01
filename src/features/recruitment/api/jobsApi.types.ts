@@ -73,6 +73,26 @@ export type BackendJob = {
   history: BackendJobHistoryEntry[]
 }
 
+/** Safe public projection returned by GET /recruitment/public/jobs/:jobPostingId. */
+export type PublicJobDetails = Pick<
+  BackendJob,
+  | 'id'
+  | 'title'
+  | 'employmentType'
+  | 'location'
+  | 'workMode'
+  | 'openings'
+  | 'minExperienceYears'
+  | 'maxExperienceYears'
+  | 'salaryMin'
+  | 'salaryMax'
+  | 'salaryCurrency'
+  | 'description'
+  | 'requirements'
+  | 'skills'
+  | 'applicationDeadline'
+> & { department: string | null }
+
 export type JobsPagination = {
   page: number
   limit: number
