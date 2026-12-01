@@ -1,11 +1,11 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
 import { AdminDashboardPage } from '@/features/admin/pages/AdminDashboardPage'
-import { AttendanceCorrectionsPage } from '@/features/attendance/pages/AttendanceCorrectionsPage'
+// import { AttendanceCorrectionsPage } from '@/features/attendance/pages/AttendanceCorrectionsPage'
 import { AttendanceOverviewPage } from '@/features/attendance/pages/AttendanceOverviewPage'
 import { AttendanceReportsPage } from '@/features/attendance/pages/AttendanceReportsPage'
 import { AttendanceSettingsPage } from '@/features/attendance/pages/AttendanceSettingsPage'
-import { CheckInPage } from '@/features/attendance/pages/CheckInPage'
+// import { CheckInPage } from '@/features/attendance/pages/CheckInPage'
 import { DailyAttendancePage } from '@/features/attendance/pages/DailyAttendancePage'
 import { HolidayPage } from '@/features/attendance/pages/HolidayPage'
 import { MyAttendancePage } from '@/features/attendance/pages/MyAttendancePage'
@@ -106,6 +106,7 @@ function App() {
               </RequireAccess>
             }
           />
+          {/* Hidden for now — Check-in / Check-out and Attendance Corrections.
           <Route
             path="/attendance/check-in"
             element={
@@ -122,6 +123,7 @@ function App() {
               </RequireAccess>
             }
           />
+          */}
           <Route
             path="/attendance/regularization"
             element={
@@ -291,6 +293,7 @@ function App() {
               </RequireAccess>
             }
           />
+          {/* Hidden for now — Check-in / Check-out and Attendance Corrections.
           <Route
             path="/employee/check-in"
             element={
@@ -313,6 +316,7 @@ function App() {
               </RequireAccess>
             }
           />
+          */}
           <Route
             path="/employee/attendance/regularization"
             element={

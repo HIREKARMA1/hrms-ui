@@ -5,6 +5,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import { store } from '@/app/store'
+
+import { payrollApi } from '../api/payrollApi'
 import { PAYROLL_STAGES } from '../constants/payrollStages'
 import { companyDefaultSettings } from '../services/companyDefaults'
 import {
@@ -17,7 +20,7 @@ import type { EmployeeMonthlyInputsPatch } from '../services/payrollService'
 import type { FinalSettlement } from '../types/finalSettlement'
 import type { PayrollEmployee, PayrollStage } from '../types/payroll'
 import type { PayrollSettings } from '../types/payrollSettings'
-import type { SalaryStructure } from '../types/salaryStructure'
+import type { SalaryRevision, SalaryStructure } from '../types/salaryStructure'
 import type { BonusRun, IncentiveEntry, OvertimeEntry } from '../types/variablePay'
 import { buildAlerts } from '../utils/buildAlerts'
 import { enrichEmployees } from '../utils/calculatePayroll'
@@ -26,7 +29,12 @@ import { filterEmployeesForPayrollMonth } from '../utils/employeeExit'
 import { summarizePayroll } from '../utils/summarizePayroll'
 import { applyStatusChange } from './payrollActions'
 import { loadPayrollBundle } from './loadPayrollBundle'
+import { fetchRevisionsLive, saveSalaryStructureLive } from './saveSalaryStructureLive'
 import { usePayrollVariablePayActions } from './usePayrollVariablePayActions'
+
+function hasToken() {
+  return Boolean(store.getState().auth.accessToken)
+}
 
 export function usePayrollProviderState() {
   const [rawEmployees, setRawEmployees] = useState<PayrollEmployee[]>([])
@@ -39,6 +47,7 @@ export function usePayrollProviderState() {
   const [payrollMonth, setPayrollMonth] = useState(defaultPayrollMonth)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [warning, setWarning] = useState<string | null>(null)
   const [payrollStage, setPayrollStage] = useState<PayrollStage>('Approved')
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null)
   const [runDialogOpen, setRunDialogOpen] = useState(false)
@@ -53,6 +62,7 @@ export function usePayrollProviderState() {
   const load = useCallback(() => {
     setLoading(true)
     setError(null)
+    setWarning(null)
     loadPayrollBundle()
       .then((bundle) => {
         setRawEmployees(bundle.employees)
@@ -62,6 +72,7 @@ export function usePayrollProviderState() {
         setIncentives(bundle.incentives)
         setBonusRuns(bundle.bonusRuns)
         setSettlements(bundle.settlements)
+        setWarning(bundle.apiError)
         setLoading(false)
       })
       .catch((cause: Error) => {
@@ -101,6 +112,47 @@ export function usePayrollProviderState() {
     setRawEmployees((current) => applyStatusChange(current, id, status))
   }, [])
 
+  const findPayslipIdForEmployee = useCallback(
+    async (employeeId: string) => {
+      const [yearStr, monthStr] = payrollMonth.split('-')
+      const year = Number(yearStr)
+      const month = Number(monthStr)
+      const result = await store.dispatch(
+        payrollApi.endpoints.listPayslips.initiate({
+          employeeId,
+          year,
+          month,
+          page: 1,
+          limit: 10,
+        }),
+      )
+      if (!('data' in result) || !result.data?.items?.length) return null
+      const items = result.data.items as Array<{ id: string }>
+      return items[0]?.id ?? null
+    },
+    [payrollMonth],
+  )
+
+  const markAsPaid = useCallback(
+    async (id: string) => {
+      if (hasToken()) {
+        const payslipId = await findPayslipIdForEmployee(id)
+        if (payslipId) {
+          await store
+            .dispatch(
+              payrollApi.endpoints.updatePayslipStatus.initiate({
+                id: payslipId,
+                salaryPaymentStatus: 'SENT',
+              }),
+            )
+            .unwrap()
+        }
+      }
+      updateStatus(id, 'Paid')
+    },
+    [findPayslipIdForEmployee, updateStatus],
+  )
+
   const advancePayrollStage = useCallback(() => {
     const index = PAYROLL_STAGES.indexOf(payrollStage)
     if (index < PAYROLL_STAGES.length - 1) {
@@ -114,12 +166,33 @@ export function usePayrollProviderState() {
 
   const handleSaveStructure = useCallback(
     async (structure: SalaryStructure, reason: string) => {
+      if (hasToken()) {
+        const saved = await saveSalaryStructureLive(structure, reason)
+        setStructures((current) => {
+          const withoutEmployee = current.filter((item) => item.employeeId !== saved.employeeId)
+          return [saved, ...withoutEmployee]
+        })
+        load()
+        return
+      }
       const saved = await saveSalaryStructure(structure, reason)
       setStructures((current) =>
         current.map((item) => (item.id === saved.id ? saved : item)),
       )
     },
-    [],
+    [load],
+  )
+
+  const handleFetchRevisions = useCallback(
+    async (employeeId: string): Promise<SalaryRevision[]> => {
+      if (hasToken()) {
+        const structure = structures.find((item) => item.employeeId === employeeId)
+        if (!structure) return []
+        return fetchRevisionsLive(structure.id, employeeId)
+      }
+      return getRevisions(employeeId)
+    },
+    [structures],
   )
 
   const handleUpdateEmployeeMonthlyInputs = useCallback(
@@ -147,17 +220,20 @@ export function usePayrollProviderState() {
     alerts,
     loading,
     error,
+    warning,
     reload: load,
     saveSettings: handleSaveSettings,
     saveSalaryStructure: handleSaveStructure,
     updateEmployeeMonthlyInputs: handleUpdateEmployeeMonthlyInputs,
-    fetchRevisions: getRevisions,
+    fetchRevisions: handleFetchRevisions,
     payrollStage,
     setPayrollStage,
     advancePayrollStage,
     selectedEmployeeId,
     setSelectedEmployeeId,
-    markAsPaid: (id: string) => updateStatus(id, 'Paid'),
+    markAsPaid: (id: string) => {
+      void markAsPaid(id)
+    },
     holdSalary: (id: string) => updateStatus(id, 'On Hold'),
     retryPayment: (id: string) => updateStatus(id, 'Pending'),
     releaseSalary: (id: string) => updateStatus(id, 'Pending'),

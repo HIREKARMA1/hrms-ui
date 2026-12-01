@@ -26,6 +26,8 @@ export const API_TAGS = [
   'RecruitmentOffer',
   'RecruitmentAnalytics',
   'OrganisationOnboarding',
+  'Payroll',
+  'Finance',
 ] as const
 
 export type ApiTag = (typeof API_TAGS)[number]

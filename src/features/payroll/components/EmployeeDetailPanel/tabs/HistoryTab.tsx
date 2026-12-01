@@ -1,50 +1,64 @@
 /**
- * Prior-month payroll history list for one employee.
- * Used inside EmployeeDetailPanel.
+ * Prior payslips for one employee from GET /payroll/payslips.
  */
 
-import { usePayroll } from '../../../hooks/usePayroll'
+import { useListPayslipsQuery } from '../../../api/payrollApi'
 import type { EmployeeWithComputed } from '../../../types/payroll'
-import { buildPayrollHistory } from '../../../utils/buildHistory'
-import { isEmployeeExitedForMonth } from '../../../utils/employeeExit'
 import { formatCurrency } from '../../../utils/formatCurrency'
 import { formatDate } from '../../../utils/formatDate'
-import { StatusPill } from '../../StatusPill'
+import type { PayslipApiRow } from '../../../hooks/useEmployeeMonthPayslip'
 
 type HistoryTabProps = {
   employee: EmployeeWithComputed
 }
 
 export function HistoryTab({ employee }: HistoryTabProps) {
-  const { settlements, payrollMonth } = usePayroll()
-  const history = buildPayrollHistory(employee)
-  const exited = isEmployeeExitedForMonth(employee.id, settlements, payrollMonth)
+  const query = useListPayslipsQuery({
+    employeeId: employee.id,
+    page: 1,
+    limit: 24,
+  })
+  const items = (query.data?.items as PayslipApiRow[] | undefined) ?? []
+
+  if (query.isLoading) {
+    return <p className="text-sm text-hrms-text-secondary">Loading history…</p>
+  }
+
+  if (query.isError) {
+    return <p className="text-sm text-rose-600">Could not load payslip history.</p>
+  }
+
+  if (items.length === 0) {
+    return (
+      <p className="rounded-lg bg-hrms-muted-bg px-3 py-2 text-sm text-hrms-text-secondary">
+        No salary slips on record for this employee yet.
+      </p>
+    )
+  }
 
   return (
-    <div className="space-y-3 text-sm">
-      {exited ? (
-        <p className="rounded-lg bg-hrms-muted-bg px-3 py-2 text-xs text-hrms-text-secondary">
-          Exited — last working day before {payrollMonth}; excluded from this month&apos;s payroll run.
-        </p>
-      ) : null}
-      <ul className="space-y-5">
-        {history.map((item) => (
-          <li key={item.monthLabel} className="rounded-xl border border-hrms-border px-4 py-3">
-            <div className="flex min-w-0 items-center justify-between gap-3">
-              <span className="min-w-0 font-semibold text-hrms-navy">{item.monthLabel}</span>
-              <StatusPill status={item.status} className="shrink-0" />
-            </div>
-            <p className="mt-2 break-words text-hrms-text-secondary">
-              <span className="tabular-nums">{formatCurrency(item.amount)}</span>
-              {' · '}
-              {formatDate(item.paidOn)}
-            </p>
-            {item.isLate ? (
-              <p className="mt-1 text-xs text-hrms-warning">Paid late due to leave adjustment</p>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ul className="space-y-3 text-sm">
+      {items.map((item) => (
+        <li key={item.id} className="rounded-xl border border-hrms-border px-4 py-3">
+          <div className="flex min-w-0 items-center justify-between gap-3">
+            <span className="min-w-0 font-semibold text-hrms-navy">
+              {String(item.month).padStart(2, '0')}/{item.year} · Cycle {item.cycleDay}
+            </span>
+            <span className="shrink-0 text-xs font-medium uppercase tracking-wide text-hrms-text-secondary">
+              {item.salaryPaymentStatus}
+            </span>
+          </div>
+          <p className="mt-2 break-words text-hrms-text-secondary">
+            <span className="tabular-nums">{formatCurrency(Number(item.net))}</span>
+            {item.salarySentAt
+              ? ` · Paid ${formatDate(String(item.salarySentAt).slice(0, 10))}`
+              : ' · Not marked paid'}
+          </p>
+          <p className="mt-1 text-xs text-hrms-text-muted">
+            EPF {item.epfStatus} · ESI {item.esiStatus}
+          </p>
+        </li>
+      ))}
+    </ul>
   )
 }

@@ -65,7 +65,7 @@ export function EmployeeDetailPanel({ returnFocusRef }: EmployeeDetailPanelProps
           <div ref={dialogRef} tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <PayrollDialogHeader
               title={employee.name}
-              description={`${employee.id} · ${employee.department}`}
+              description={`${employee.employeeCode || employee.id} · ${employee.department}`}
             >
               <DetailPanelHeader employee={employee} />
             </PayrollDialogHeader>

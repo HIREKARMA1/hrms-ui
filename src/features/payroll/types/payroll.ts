@@ -49,6 +49,9 @@ export type PayrollEmployee = {
 
   id: string
 
+  /** Business employee code (e.g. HK001). Prefer this for display over `id`. */
+  employeeCode: string
+
   name: string
 
   department: Department
