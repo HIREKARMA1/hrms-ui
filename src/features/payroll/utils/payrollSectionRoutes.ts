@@ -11,10 +11,12 @@ import { payrollBaseFromPathname } from './payrollModuleBasePath'
 
 const SLUG_BY_TAB: Record<PayrollPageTabId, string> = {
   Overview: '',
+  'Employee Payroll': 'employees',
   'Salary Structures': 'structures',
   'Variable Pay': 'variable-pay',
   'Final Settlement': 'settlement',
-  'Payroll Settings': 'settings',
+  Invoices: 'invoices',
+  'Invoice History': 'invoice-history',
   'My Payslips': 'my-payslips',
 }
 

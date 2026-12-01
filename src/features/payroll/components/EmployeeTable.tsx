@@ -85,7 +85,7 @@ export function EmployeeTable({
         <table className="w-full min-w-[920px] table-fixed text-left text-sm">
           <thead className={payrollTheadClass}>
             <tr>
-              {['ID', 'Name', 'Department', 'Gross', 'PF', 'Tax', 'Net pay', 'Paid on', 'Status'].map(
+              {['Employee Code', 'Name', 'Department', 'Gross', 'PF', 'Tax', 'Net pay', 'Paid on', 'Status'].map(
                 (heading) => (
                   <th
                     key={heading}

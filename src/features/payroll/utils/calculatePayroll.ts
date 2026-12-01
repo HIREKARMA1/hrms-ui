@@ -121,12 +121,34 @@ export function enrichEmployees(
     incentives,
   )
   return employees.map((employee) => {
-    const structure = byEmployee.get(employee.id)
-    if (!structure) {
-      throw new Error(`Missing structure for ${employee.id}`)
-    }
+    const structure =
+      byEmployee.get(employee.id) ?? placeholderStructureForEmployee(employee)
     return enrichEmployee(employee, settings, structure, payrollMonth, variablePayMap)
   })
+}
+
+/** Zeroed structure so Overview can list employees before HR configures pay. */
+function placeholderStructureForEmployee(employee: PayrollEmployee): SalaryStructure {
+  return {
+    id: `pending-${employee.id}`,
+    employeeId: employee.id,
+    employeeName: employee.name,
+    department: employee.department,
+    componentValues: {
+      basic: 0,
+      hra: 0,
+      conveyance: 0,
+      special: 0,
+      other: 0,
+    },
+    flags: {
+      pfApplicable: true,
+      esiApplicable: true,
+      professionalTaxApplicable: true,
+    },
+    effectiveFrom: employee.joiningDate || new Date().toISOString().slice(0, 10),
+    revisionCount: 0,
+  }
 }
 
 export { computePayrollFieldsWithOptions } from './computePayrollWithOptions'
