@@ -35,10 +35,21 @@ export type EmployeeDeleteResult = {
   deviceSync: DeviceSyncOutcome
 }
 
-/** Fields surfaced by the employee self-service profile form. */
+/**
+ * PATCH /employees/me body. My Profile (employee) sends `photoUrl` only; other fields
+ * are HR/admin concerns via PATCH /employees/:id.
+ */
 export type UpdateMyEmployeeProfileBody = Pick<
   UpdateEmployeeBody,
-  'firstName' | 'lastName' | 'phone' | 'bloodGroup' | 'dateOfBirth' | 'gender' | 'maritalStatus' | 'nationality'
+  | 'firstName'
+  | 'lastName'
+  | 'phone'
+  | 'bloodGroup'
+  | 'dateOfBirth'
+  | 'gender'
+  | 'maritalStatus'
+  | 'nationality'
+  | 'photoUrl'
 >
 
 function clampTake(take: number | undefined) {
@@ -54,18 +65,58 @@ function isWithSync(value: unknown): value is BackendEmployeeWithSync {
   )
 }
 
+function isApiEnvelope(value: unknown): value is ApiResponse<unknown> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'success' in value &&
+    'data' in value
+  )
+}
+
+/** Bare employee, `{ employee }`, or standard `{ success, data }` envelope (and nested). */
+export function coerceBackendEmployee(response: unknown): BackendEmployee {
+  let current: unknown = response
+  for (let depth = 0; depth < 4; depth += 1) {
+    if (isWithSync(current)) {
+      return current.employee
+    }
+    if (isApiEnvelope(current)) {
+      current = current.data
+      continue
+    }
+    if (
+      typeof current === 'object' &&
+      current !== null &&
+      'employee' in current &&
+      typeof (current as { employee: unknown }).employee === 'object' &&
+      (current as { employee: unknown }).employee !== null
+    ) {
+      current = (current as { employee: unknown }).employee
+      continue
+    }
+    break
+  }
+  return current as BackendEmployee
+}
+
 /** PATCH returns a bare employee, or `{ employee, sync }` when device fields changed. */
 export function normaliseEmployeeMutation(
-  response: BackendEmployee | BackendEmployeeWithSync,
+  response: BackendEmployee | BackendEmployeeWithSync | unknown,
   apiBaseUrl = env.apiBaseUrl,
 ): EmployeeMutationResult {
+  const resolveWithSync = (value: BackendEmployeeWithSync): EmployeeMutationResult => ({
+    record: mapEmployee(value.employee, apiBaseUrl),
+    deviceSync: value.sync?.device ?? null,
+  })
   if (isWithSync(response)) {
-    return {
-      record: mapEmployee(response.employee, apiBaseUrl),
-      deviceSync: response.sync?.device ?? null,
-    }
+    return resolveWithSync(response)
   }
-  return { record: mapEmployee(response, apiBaseUrl), deviceSync: null }
+  if (isApiEnvelope(response)) {
+    const inner = response.data
+    if (isWithSync(inner)) return resolveWithSync(inner)
+  }
+  return { record: mapEmployee(coerceBackendEmployee(response), apiBaseUrl), deviceSync: null }
 }
 
 const CONFLICT_FIELD_LABELS: Record<string, string> = {
@@ -126,14 +177,15 @@ export const employeesApi = baseApi.injectEndpoints({
     /** GET /employees/:id (employees:read). */
     getEmployee: build.query<EmployeeRecord, string>({
       query: (id) => `/employees/${encodeURIComponent(id)}`,
-      transformResponse: (response: BackendEmployee) => mapEmployee(response, env.apiBaseUrl),
+      transformResponse: (response: unknown) => mapEmployee(coerceBackendEmployee(response), env.apiBaseUrl),
       providesTags: (_result, _error, id) => [{ type: 'Employee', id }],
     }),
 
     /** GET /employees/me — signed-in employee self-service profile. */
     getMyEmployeeProfile: build.query<EmployeeRecord, void>({
       query: () => '/employees/me',
-      transformResponse: (response: BackendEmployee) => mapEmployee(response, env.apiBaseUrl),
+      transformResponse: (response: unknown) =>
+        mapEmployee(coerceBackendEmployee(response), env.apiBaseUrl),
       providesTags: (result) => result ? [{ type: 'Employee' as const, id: result.server.id }] : [],
     }),
 
@@ -154,6 +206,15 @@ export const employeesApi = baseApi.injectEndpoints({
       transformResponse: (response: BackendEmployee | BackendEmployeeWithSync) =>
         normaliseEmployeeMutation(response),
       invalidatesTags: (_result, _error, { id }) => [{ type: 'Employee', id }, LIST_TAG, SUMMARY_TAG],
+    }),
+
+    /** PATCH /employees/me — signed-in employee self-service profile update. */
+    updateMyEmployeeProfile: build.mutation<EmployeeMutationResult, UpdateMyEmployeeProfileBody>({
+      query: (body) => ({ url: '/employees/me', method: 'PATCH', body }),
+      transformResponse: (response: unknown) => normaliseEmployeeMutation(response),
+      invalidatesTags: (result) => result
+        ? [{ type: 'Employee' as const, id: result.record.server.id }, LIST_TAG]
+        : [],
     }),
 
     /** POST /employees/:id/documents (employees:update), scoped to one employee and type. */
@@ -229,6 +290,7 @@ export const {
   useGetMyEmployeeProfileQuery,
   useCreateEmployeeMutation,
   useUpdateEmployeeMutation,
+  useUpdateMyEmployeeProfileMutation,
   useUploadEmployeeDocumentMutation,
   useDeleteEmployeeMutation,
   useSyncEmployeeDeviceMutation,

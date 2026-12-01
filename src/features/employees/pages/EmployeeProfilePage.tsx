@@ -1,17 +1,13 @@
-import { ExternalLink, RefreshCw, UserRound } from 'lucide-react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { ExternalLink, RefreshCw } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 
 import { ToastBanner, useToast } from '@/hooks/useToast'
-
 import { Feature } from '@/features/rbac/components/Feature'
 import { useOptionalFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess'
 import { useOptionalRbacSession } from '@/features/rbac/hooks/useRbacSession'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { DatePicker } from '@/components/ui/date-picker'
 import {
   Card,
   CardContent,
@@ -33,11 +29,8 @@ import {
 } from '../api/employeeMappers'
 import {
   getEmployeeErrorMessage,
-  type UpdateMyEmployeeProfileBody,
   useGetEmployeeQuery,
-  useGetMyEmployeeProfileQuery,
   useSyncEmployeeDeviceMutation,
-  useUpdateMyEmployeeProfileMutation,
   useUpdateEmployeeMutation,
 } from '../api/employeesApi'
 import type { DeviceSyncOutcome } from '../api/employeeApi.types'
@@ -45,11 +38,14 @@ import { CreateEmployeeLoginPanel } from '../components/CreateEmployeeLoginPanel
 import { EmployeeBiometricAttendanceCard } from '../components/EmployeeBiometricAttendanceCard'
 import { EmployeeBiometricLinkEditor } from '../components/EmployeeBiometricLinkEditor'
 import { EmployeeNotice } from '../components/EmployeeNotice'
+import { OwnEmployeeAccountProfileView } from '../components/OwnEmployeeAccountProfileView'
+import { OwnEmployeeFullProfileView } from '../components/OwnEmployeeFullProfileView'
 import { EmployeeProfileForm } from '../components/EmployeeProfileForm'
 import type {
   EmployeeActivityItem,
   EmployeeProfileFormState,
 } from '../types/employeeProfile.types'
+import { useOwnEmployeeProfile } from '../hooks/useOwnEmployeeProfile'
 import { isNotFoundError } from '../utils/queryViewState'
 import { validateEmployeeUpdate } from '../validation/employeeForm.schema'
 
@@ -75,13 +71,6 @@ function deviceSyncText(sync: DeviceSyncOutcome | null): string {
   return sync.status === 'failed'
     ? ` Biometric device sync failed: ${sync.message}`
     : ` Biometric device: ${sync.message}`
-}
-
-function getOwnProfileLoadError(error: unknown): string {
-  if (typeof error === 'object' && error !== null && 'status' in error && error.status === 403) {
-    return 'The server denied access to your self-service profile. Ask your HR or system administrator to enable employee access to /employees/me and confirm your login is linked to an employee record.'
-  }
-  return getEmployeeErrorMessage(error, 'Could not load your profile.')
 }
 
 export function EmployeeProfilePage({
@@ -507,141 +496,47 @@ function ActivityList({ items }: { items: EmployeeActivityItem[] }) {
 // ---------------------------------------------------------------------------
 
 function OwnEmployeeProfile() {
-  const { canAccess } = useOptionalFeatureAccess()
-  const { data: record, isLoading, isFetching, isError, error, refetch } = useGetMyEmployeeProfileQuery()
-  const [updateMyProfile, updateState] = useUpdateMyEmployeeProfileMutation()
-  const { message, tone, toast } = useToast(6000)
-  const [form, setForm] = useState<EmployeeProfileFormState | null>(null)
-  const [notice, setNotice] = useState<Notice | null>(null)
-  const canEdit = canAccess('employee.profile.own')
+  const profile = useOwnEmployeeProfile()
 
-  useEffect(() => {
-    if (record) setForm(toFormState(record.profile))
-  }, [record])
-
-  const save = async () => {
-    if (!canEdit || !record || !form) return
-    const original = toFormState(record.profile)
-    const body: UpdateMyEmployeeProfileBody = {}
-    const text = (key: keyof EmployeeProfileFormState) => String(form[key] ?? '').trim()
-    if (text('firstName') !== original.firstName) body.firstName = text('firstName')
-    if (text('lastName') !== original.lastName) body.lastName = text('lastName')
-    if (text('personalMobile') !== original.personalMobile) {
-      if (text('personalMobile').length < 8) {
-        toast('Mobile number must have at least 8 characters.', 'error')
-        return
-      }
-      body.phone = text('personalMobile')
-    }
-    if (text('bloodGroup') !== original.bloodGroup) {
-      if (!text('bloodGroup')) {
-        toast('Blood group cannot be cleared from this profile.', 'error')
-        return
-      }
-      body.bloodGroup = text('bloodGroup')
-    }
-    if (text('dateOfBirth') !== original.dateOfBirth) {
-      if (!text('dateOfBirth')) {
-        toast('Date of birth cannot be cleared from this profile.', 'error')
-        return
-      }
-      body.dateOfBirth = text('dateOfBirth')
-    }
-    if (text('gender') !== original.gender) body.gender = text('gender') || undefined
-    if (text('maritalStatus') !== original.maritalStatus) body.maritalStatus = text('maritalStatus') || undefined
-    if (text('nationality') !== original.nationality) body.nationality = text('nationality') || undefined
-    if (!text('firstName') || !text('lastName')) {
-      toast('First name and last name are required.', 'error')
-      return
-    }
-    if (Object.keys(body).length === 0) {
-      setNotice({ tone: 'success', text: 'Your profile is up to date.' })
-      return
-    }
-    setNotice(null)
-    try {
-      await updateMyProfile(body).unwrap()
-      setNotice({ tone: 'success', text: 'Your profile has been saved.' })
-      toast('Your profile has been saved.', 'success')
-    } catch (saveError) {
-      const message = getEmployeeErrorMessage(saveError, 'Could not save your profile.')
-      setNotice({ tone: 'warning', text: message })
-      toast(message, 'error')
-    }
+  if (profile.record) {
+    return (
+      <OwnEmployeeFullProfileView
+        record={profile.record}
+        isFetching={profile.isRefreshing}
+        onRefresh={profile.refresh}
+        allowSelfSave={profile.allowSelfSave}
+      />
+    )
   }
 
-  if (!record && isLoading) {
-    return <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-6" aria-busy="true">
-      <Skeleton className="h-8 w-56" /><Skeleton className="h-4 w-72" /><Skeleton className="h-[420px] w-full rounded-2xl" />
-    </div>
+  if (profile.isLoading) {
+    return (
+      <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-6" aria-busy="true">
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-4 w-72" />
+        <Skeleton className="h-[420px] w-full rounded-2xl" />
+      </div>
+    )
   }
-  if (!record && isError) {
-    return <div className="mx-auto flex w-full max-w-[1100px] flex-col items-start gap-4">
-      <EmployeeNotice tone="error">{getOwnProfileLoadError(error)}</EmployeeNotice>
-      <Button type="button" variant="outline" className="gap-2" disabled={isFetching} onClick={() => void refetch()}>
-        <RefreshCw className="h-4 w-4" />Try again
-      </Button>
-    </div>
-  }
-  if (!record || !form) return null
 
-  const profile = record.profile
-  const initials = `${profile.firstName[0] ?? ''}${profile.lastName[0] ?? ''}`.toUpperCase()
-  const set = (key: keyof EmployeeProfileFormState, value: string) => setForm((prev) => prev ? { ...prev, [key]: value } : prev)
+  if (profile.useAccountFallback || profile.authUser) {
+    return (
+      <OwnEmployeeAccountProfileView
+        authUser={profile.authUser}
+        user={profile.user}
+        userDetailSkipped={profile.userDetailSkipped}
+        userLoadFailed={profile.userLoadFailed}
+        employeeProfileIncomplete={profile.employeeProfileIncomplete}
+        isRefreshing={profile.isRefreshing}
+        onRefresh={profile.refresh}
+        employeeProfileDenied={profile.employeeProfileDenied}
+      />
+    )
+  }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-6">
-      <ToastBanner message={message} tone={tone} />
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-teal-100 text-xl font-semibold text-teal-800">
-          {profile.profilePictureUrl ? <img className="h-full w-full object-cover" src={profile.profilePictureUrl} alt="Profile" /> : initials || <UserRound />}
-        </div>
-        <div className="flex-1">
-          <div className="mb-1 flex flex-wrap items-center gap-2"><Badge variant="secondary">{profile.employmentStatus}</Badge></div>
-          <h1 className="text-2xl font-bold tracking-tight text-navy">My Profile</h1>
-          <p className="mt-1 text-sm text-text-secondary">{profile.firstName} {profile.lastName} · {profile.employeeCode}{profile.department ? ` · ${profile.department}` : ''}</p>
-        </div>
-        <Button type="button" variant="outline" className="gap-2" disabled={isFetching} onClick={() => void refetch()}>
-          <RefreshCw className="h-4 w-4" />Refresh
-        </Button>
-      </div>
-
-      {notice ? <EmployeeNotice tone={notice.tone}>{notice.text}</EmployeeNotice> : null}
-      <Card className="border-border-soft shadow-sm">
-        <CardHeader className="border-b border-border-soft bg-slate-50/70">
-          <CardTitle>Personal information</CardTitle>
-          <CardDescription>{canEdit ? 'Keep your contact and personal details current. Changes are saved to your employee profile.' : 'Your profile details. Editing is disabled for your account.'}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-7 p-5 sm:p-7">
-          <section className="space-y-4">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-text-secondary">Basic details</h2>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="space-y-2"><Label htmlFor="own-first-name">First name</Label><Input id="own-first-name" value={form.firstName} onChange={(e) => set('firstName', e.target.value)} disabled={!canEdit || updateState.isLoading} /></div>
-              <div className="space-y-2"><Label htmlFor="own-last-name">Last name</Label><Input id="own-last-name" value={form.lastName} onChange={(e) => set('lastName', e.target.value)} disabled={!canEdit || updateState.isLoading} /></div>
-              <div className="space-y-2"><Label htmlFor="own-employee-code">Employee code</Label><Input id="own-employee-code" value={profile.employeeCode} disabled /></div>
-              <div className="space-y-2"><Label htmlFor="own-dob">Date of birth</Label><DatePicker id="own-dob" value={form.dateOfBirth} onChange={(v) => set('dateOfBirth', v)} disabled={!canEdit || updateState.isLoading} maxDate={new Date().toISOString().slice(0, 10)} /></div>
-              <div className="space-y-2"><Label htmlFor="own-gender">Gender</Label><Input id="own-gender" value={form.gender} onChange={(e) => set('gender', e.target.value)} disabled={!canEdit || updateState.isLoading} placeholder="Add gender" /></div>
-              <div className="space-y-2"><Label htmlFor="own-marital">Marital status</Label><Input id="own-marital" value={form.maritalStatus} onChange={(e) => set('maritalStatus', e.target.value)} disabled={!canEdit || updateState.isLoading} placeholder="Add marital status" /></div>
-            </div>
-          </section>
-          <section className="space-y-4 border-t border-border-soft pt-6">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-text-secondary">Contact and other details</h2>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="space-y-2"><Label htmlFor="own-phone">Mobile number</Label><Input id="own-phone" type="tel" value={form.personalMobile} onChange={(e) => set('personalMobile', e.target.value)} disabled={!canEdit || updateState.isLoading} placeholder="Add mobile number" /></div>
-              <div className="space-y-2"><Label htmlFor="own-work-email">Work email</Label><Input id="own-work-email" value={profile.workEmail || 'Not provided'} disabled /></div>
-              <div className="space-y-2"><Label htmlFor="own-blood">Blood group</Label><Input id="own-blood" value={form.bloodGroup} onChange={(e) => set('bloodGroup', e.target.value)} disabled={!canEdit || updateState.isLoading} placeholder="e.g. O+" /></div>
-              <div className="space-y-2"><Label htmlFor="own-nationality">Nationality</Label><Input id="own-nationality" value={form.nationality} onChange={(e) => set('nationality', e.target.value)} disabled={!canEdit || updateState.isLoading} placeholder="Add nationality" /></div>
-              <div className="space-y-2"><Label htmlFor="own-department">Department</Label><Input id="own-department" value={profile.department || 'Not assigned'} disabled /></div>
-              <div className="space-y-2"><Label htmlFor="own-designation">Designation</Label><Input id="own-designation" value={profile.designation || 'Not provided'} disabled /></div>
-            </div>
-          </section>
-          {canEdit ? <div className="flex flex-wrap items-center gap-3 border-t border-border-soft pt-5">
-            <Button type="button" disabled={updateState.isLoading} onClick={() => void save()}>{updateState.isLoading ? 'Saving…' : 'Save changes'}</Button>
-            <Button type="button" variant="outline" disabled={updateState.isLoading} onClick={() => setForm(toFormState(record.profile))}>Discard changes</Button>
-            <span className="text-xs text-text-secondary">Your employee code and job details are managed by HR.</span>
-          </div> : <Feature name="employee.registration.view"><p className="text-sm text-text-secondary">Editing is disabled for your role.</p></Feature>}
-        </CardContent>
-      </Card>
+    <div className="mx-auto flex w-full max-w-[1100px] flex-col items-start gap-4">
+      <EmployeeNotice tone="error">Sign in to view your profile.</EmployeeNotice>
     </div>
   )
 }
