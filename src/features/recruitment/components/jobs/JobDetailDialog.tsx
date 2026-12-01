@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -51,7 +50,6 @@ export function JobDetailDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Job details</DialogTitle>
-          <DialogDescription>Loaded from the recruitment jobs API for this id.</DialogDescription>
         </DialogHeader>
 
         {!jobId ? null : detail.isLoading || (detail.isFetching && !job) ? (
@@ -92,7 +90,6 @@ export function JobDetailDialog({
 
             <div>
               <h3 className="text-lg font-semibold text-navy">{job.title}</h3>
-              <p className="text-xs text-slate-500 break-all">{job.id}</p>
             </div>
 
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
@@ -157,19 +154,6 @@ export function JobDetailDialog({
               </div>
             ) : null}
 
-            {job.history.length ? (
-              <div>
-                <p className="mb-2 text-xs uppercase tracking-wide text-slate-400">Recent history</p>
-                <ul className="space-y-1 text-sm text-slate-600">
-                  {job.history.slice(0, 8).map((entry, index) => (
-                    <li key={entry.id ?? `${entry.action}-${index}`}>
-                      {entry.action ?? 'Event'}
-                      {entry.createdAt ? ` · ${formatPostedDate(entry.createdAt)}` : ''}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
 
             <DialogFooter className="gap-2 sm:justify-between">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

@@ -16,6 +16,7 @@ import type {
   JobsPage,
   JobsPagination,
   ListJobsArgs,
+  PublicJobDetails,
   UpdateJobBody,
   UpdateJobDescriptionBody,
 } from './jobsApi.types'
@@ -125,6 +126,51 @@ function normalizeSkills(raw: unknown): string[] {
     .map((item) => (typeof item === 'string' ? item.trim() : ''))
     .filter(Boolean)
     .slice(0, 50)
+}
+
+export function normalizePublicJobEnvelope(raw: unknown): PublicJobDetails {
+  const root = asRecord(raw)
+  const row = asRecord(root?.data ?? raw)
+  const departmentValue = row?.department
+  const departmentRecord = asRecord(departmentValue)
+  const department =
+    readString(departmentValue) ?? readString(departmentRecord?.name)
+  const id = readString(row?.id)
+  const title = readString(row?.title)
+  const location = readString(row?.location)
+  const description = readString(row?.description)
+  const employmentType = readString(row?.employmentType)
+  const workMode = readString(row?.workMode)
+  if (
+    !id ||
+    !title ||
+    !location ||
+    !description ||
+    !employmentType ||
+    !EMPLOYMENT_TYPES.has(employmentType as JobEmploymentType) ||
+    !workMode ||
+    !WORK_MODES.has(workMode as JobWorkMode)
+  ) {
+    throw new Error('Invalid public job response from server.')
+  }
+  return {
+    id,
+    title,
+    department,
+    employmentType: employmentType as JobEmploymentType,
+    location,
+    workMode: workMode as JobWorkMode,
+    openings: readNumber(row?.openings) ?? 0,
+    minExperienceYears: readNumber(row?.minExperienceYears),
+    maxExperienceYears: readNumber(row?.maxExperienceYears),
+    salaryMin: readNumber(row?.salaryMin),
+    salaryMax: readNumber(row?.salaryMax),
+    salaryCurrency: readString(row?.salaryCurrency) ?? 'INR',
+    description,
+    requirements: readString(row?.requirements),
+    skills: normalizeSkills(row?.skills),
+    applicationDeadline: readString(row?.applicationDeadline),
+  }
 }
 
 export function normalizeJob(raw: unknown): BackendJob | null {
@@ -286,6 +332,13 @@ export const jobsApi = baseApi.injectEndpoints({
       providesTags: (_result, _error, id) => [{ type: 'RecruitmentJob', id }],
     }),
 
+    /** GET /recruitment/public/jobs/:jobPostingId (safe projection, no auth required). */
+    getPublicJob: build.query<PublicJobDetails, string>({
+      query: (id) => `/recruitment/public/jobs/${encodeURIComponent(id)}`,
+      transformResponse: (response: unknown) => normalizePublicJobEnvelope(response),
+      providesTags: (_result, _error, id) => [{ type: 'RecruitmentJob', id }],
+    }),
+
     /** POST /recruitment/jobs */
     createJob: build.mutation<BackendJob, CreateJobBody>({
       query: (body) => ({
@@ -353,6 +406,7 @@ export const jobsApi = baseApi.injectEndpoints({
 export const {
   useListJobsQuery,
   useGetJobQuery,
+  useGetPublicJobQuery,
   useCreateJobMutation,
   useUpdateJobMutation,
   useDeleteJobMutation,
