@@ -93,7 +93,10 @@ export function ReferCandidatePage() {
         </Button>
         <div>
           <h1 className="text-2xl font-semibold text-[#17213A]">Refer a Candidate</h1>
-          <p className="mt-1 text-sm text-[#667085]">Share a candidate for an open internal role.</p>
+          <p className="mt-1 text-sm text-[#667085]">
+            Share a candidate for an open internal role. The same candidate (name, email, or phone)
+            cannot be referred more than once for this job.
+          </p>
         </div>
 
         {job.isLoading ? (

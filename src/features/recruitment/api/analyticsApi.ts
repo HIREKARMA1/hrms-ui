@@ -40,15 +40,39 @@ function readMetric(row: Record<string, unknown>, keys: string[], fallback = 0):
 
 export function normalizeAnalyticsSummary(raw: unknown): RecruitmentAnalyticsSummary {
   const row = asRecord(unwrapRecruitmentData(raw)) ?? {}
+  const kpis = Array.isArray(row.kpis) ? row.kpis : []
+  const kpi = (key: string) =>
+    asRecord(kpis.find((item) => asRecord(item)?.key === key))
+  const details = (key: string) => asRecord(kpi(key)?.details) ?? {}
+  const pipelineChart = asRecord(asRecord(row.charts)?.pipelineDistribution)
+  const pipelineStages = Array.isArray(pipelineChart?.stages)
+    ? pipelineChart.stages
+    : []
+  const shortlisted = asRecord(
+    pipelineStages.find((item) => asRecord(item)?.status === 'SHORTLISTED'),
+  )
+  const kpiValue = (key: string) => readNumber(kpi(key)?.value)
   return {
-    openJobs: readMetric(row, ['openJobs', 'totalOpenJobs', 'publishedJobs']),
-    totalCandidates: readMetric(row, ['totalCandidates', 'candidates']),
-    totalApplications: readMetric(row, ['totalApplications', 'applications']),
-    shortlisted: readMetric(row, ['shortlisted', 'candidatesShortlisted']),
-    interviewsScheduled: readMetric(row, ['interviewsScheduled', 'scheduledInterviews']),
-    offersReleased: readMetric(row, ['offersReleased', 'releasedOffers']),
-    joined: readMetric(row, ['joined', 'candidatesJoined']),
-    pendingOffers: readMetric(row, ['pendingOffers', 'offersPending']),
+    openJobs:
+      readNumber(details('jobs').openNow) ??
+      readMetric(row, ['openJobs', 'totalOpenJobs', 'publishedJobs']),
+    totalCandidates:
+      kpiValue('candidates') ?? readMetric(row, ['totalCandidates', 'candidates']),
+    totalApplications:
+      kpiValue('applications') ?? readMetric(row, ['totalApplications', 'applications']),
+    shortlisted:
+      readNumber(shortlisted?.candidates) ??
+      readMetric(row, ['shortlisted', 'candidatesShortlisted']),
+    interviewsScheduled:
+      readNumber(details('interviews').upcoming) ??
+      readMetric(row, ['interviewsScheduled', 'scheduledInterviews']),
+    offersReleased:
+      readNumber(details('offers').released) ??
+      readMetric(row, ['offersReleased', 'releasedOffers']),
+    joined: kpiValue('hires') ?? readMetric(row, ['joined', 'candidatesJoined']),
+    pendingOffers:
+      readNumber(details('offers').awaitingResponse) ??
+      readMetric(row, ['pendingOffers', 'offersPending']),
     conversionRate:
       row.conversionRate === undefined
         ? readNumber(row.conversion)
@@ -73,7 +97,7 @@ export function normalizePipeline(raw: unknown): RecruitmentPipeline {
       if (!status) continue
       stages.push({
         status,
-        count: readNumber(e.count) ?? 0,
+        count: readNumber(e.candidates) ?? readNumber(e.count) ?? readNumber(e.applications) ?? 0,
         label: readString(e.label) ?? formatStatusLabel(status),
       })
     }

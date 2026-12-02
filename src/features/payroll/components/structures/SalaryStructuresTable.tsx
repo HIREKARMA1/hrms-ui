@@ -96,7 +96,7 @@ export function SalaryStructuresTable({
 
           searchLabel="Search structures"
 
-          searchPlaceholder="Name or structure ID"
+          searchPlaceholder="Name or employee code"
 
           searchValue={filters.searchQuery}
 
@@ -136,7 +136,7 @@ export function SalaryStructuresTable({
 
             <tr>
 
-              <th className={payrollThClass('text')}>ID</th>
+              <th className={payrollThClass('text')}>Employee Code</th>
 
               <th className={payrollThClass('text')}>Name</th>
 
@@ -200,7 +200,9 @@ export function SalaryStructuresTable({
 
                 >
 
-                  <td className={payrollTdClass('text', false, 'secondary')}>{structure.id}</td>
+                  <td className={payrollTdClass('text', false, 'secondary')}>
+                    {structure.employeeCode || structure.employeeId}
+                  </td>
 
                   <td className={payrollTdClass('text', true, 'name')} title={structure.employeeName}>
 

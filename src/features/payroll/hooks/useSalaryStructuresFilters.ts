@@ -36,6 +36,8 @@ export function useSalaryStructuresFilters({ structures, settings, payrollMonth 
       const matchesSearch =
         query.length === 0 ||
         structure.employeeName.toLowerCase().includes(query) ||
+        (structure.employeeCode ?? '').toLowerCase().includes(query) ||
+        structure.employeeId.toLowerCase().includes(query) ||
         structure.id.toLowerCase().includes(query)
       const matchesDepartment = department === 'all' || structure.department === department
       return matchesSearch && matchesDepartment

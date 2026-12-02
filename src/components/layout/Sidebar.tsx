@@ -110,8 +110,8 @@ function SidebarLabel({
   return (
     <span
       className={cn(
-        'overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-300 ease-in-out',
-        collapsed ? 'ml-0 max-w-0 opacity-0' : 'max-w-[160px] opacity-100',
+        'min-w-0 overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-300 ease-in-out',
+        collapsed ? 'ml-0 max-w-0 opacity-0' : 'max-w-[176px] flex-1 opacity-100',
         className,
       )}
       aria-hidden={collapsed}

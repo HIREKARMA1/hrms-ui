@@ -47,7 +47,7 @@ function downloadMonthReport(days: AttendanceDayRecord[], month: Date, employeeN
     day.overtimeMinutes ?? '',
     day.status === 'WEEKLY_OFF' || day.status === 'WORKED_ON_WEEKLY_OFF' ? day.dayContext || 'Weekly off' : day.dayContext ?? '',
     day.isRegularised ? 'Yes' : 'No',
-    (day.punches ?? []).map((punch) => `${punch.punchType ?? 'PUNCH'} ${punch.punchTime}`).join('; '),
+    (day.punches ?? []).map((punch) => `PUNCH ${punch.punchTime}`).join('; '),
     [...(day.issues ?? []), ...(day.flags ?? [])].join('; '),
   ])
   const content = [columns, ...rows].map((row) => row.map(csv).join(',')).join('\r\n')
@@ -74,7 +74,7 @@ function AttendanceDayCell({ day, dayNumber, inMonth }: { day?: AttendanceDayRec
           <div className="font-semibold text-navy">{dayStatus(day)}</div>
           {weekOff ? <div className="font-medium text-slate-700">Week off · {day.dayContext || 'Office week off'}</div> : null}
           {day.dayContext && !weekOff ? <div>{day.dayContext}</div> : null}
-          <div>IN {formatAttendanceTime(day.checkIn)} · OUT {formatAttendanceTime(day.checkOut)}</div>
+          <div>First {formatAttendanceTime(day.checkIn)} · Checkout {formatAttendanceTime(day.checkOut)}</div>
           <div>Worked {day.grossMinutes ?? day.workingMinutes ?? 0}m</div>
           {(day.lateMinutes ?? 0) > 0 || day.status === 'LATE' ? <div className="text-amber-700">Late {day.lateMinutes ?? 0}m</div> : null}
           {(day.overtimeMinutes ?? 0) > 0 ? <div className="text-indigo-700">Overtime {day.overtimeMinutes}m</div> : null}

@@ -22,9 +22,12 @@ export const API_TAGS = [
   'RecruitmentCandidate',
   'RecruitmentApplication',
   'RecruitmentInterview',
+  'RecruitmentReferral',
   'RecruitmentOffer',
   'RecruitmentAnalytics',
   'OrganisationOnboarding',
+  'Payroll',
+  'Finance',
 ] as const
 
 export type ApiTag = (typeof API_TAGS)[number]

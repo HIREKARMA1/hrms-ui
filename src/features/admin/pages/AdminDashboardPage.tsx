@@ -27,6 +27,8 @@ import { Button } from '@/components/ui/button'
 import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
 import { getUserDisplayName } from '@/features/auth/utils/authUser'
 import { useGetDashboardSummaryQuery } from '@/features/dashboard/api/dashboardApi'
+import { useGetPayrollDashboardQuery } from '@/features/payroll/api/payrollApi'
+import { useOptionalFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess'
 import {
   DashboardChartCard,
   DashboardEmptyState,
@@ -318,15 +320,7 @@ export function AdminDashboardPage() {
         </DashboardChartCard>
       </div>
 
-      <DashboardChartCard
-        title="Payroll Overview"
-        description="Payroll RTK Query endpoints are not available in this frontend."
-      >
-        <DashboardEmptyState
-          title="Payroll data unavailable"
-          description="No production payroll API client is wired. Do not display fabricated payroll metrics."
-        />
-      </DashboardChartCard>
+      <PayrollDashboardCard />
 
       <div>
         <h2 className="mb-3 text-base font-semibold text-[#17213A]">Quick actions</h2>
@@ -344,6 +338,79 @@ export function AdminDashboardPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+function PayrollDashboardCard() {
+  const { canAccess } = useOptionalFeatureAccess()
+  const canPayroll = canAccess('payroll.dashboard')
+  const dash = useGetPayrollDashboardQuery(undefined, { skip: !canPayroll })
+
+  if (!canPayroll) {
+    return (
+      <DashboardChartCard title="Payroll Overview" description="Requires payroll dashboard access.">
+        <DashboardEmptyState title="Payroll not available for this role" />
+      </DashboardChartCard>
+    )
+  }
+
+  if (dash.isError) {
+    return (
+      <DashboardChartCard title="Payroll Overview" description="Live payroll cycle status.">
+        <DashboardEmptyState title="Payroll dashboard unavailable" />
+      </DashboardChartCard>
+    )
+  }
+
+  const data = dash.data
+  const counts = data?.counts
+
+  return (
+    <DashboardChartCard
+      title="Payroll Overview"
+      description={
+        data
+          ? `Next cycle ${data.nextCycle.date} (day ${data.nextCycle.cycleDay})`
+          : 'Loading payroll cycle…'
+      }
+    >
+      {!data || dash.isLoading ? (
+        <DashboardEmptyState title="Loading payroll…" />
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="rounded-xl border border-border-soft p-3 text-sm">
+            <p className="text-text-secondary">Salary pending</p>
+            <p className="mt-1 text-lg font-semibold text-navy">{counts?.salaryPending ?? 0}</p>
+          </div>
+          <div className="rounded-xl border border-border-soft p-3 text-sm">
+            <p className="text-text-secondary">Salary sent</p>
+            <p className="mt-1 text-lg font-semibold text-navy">{counts?.salarySent ?? 0}</p>
+          </div>
+          <div className="rounded-xl border border-border-soft p-3 text-sm">
+            <p className="text-text-secondary">EPF pending (after sent)</p>
+            <p className="mt-1 text-lg font-semibold text-navy">
+              {counts?.epfPendingAfterSalarySent ?? 0}
+            </p>
+          </div>
+          <div className="rounded-xl border border-border-soft p-3 text-sm">
+            <p className="text-text-secondary">ESI pending (after sent)</p>
+            <p className="mt-1 text-lg font-semibold text-navy">
+              {counts?.esiPendingAfterSalarySent ?? 0}
+            </p>
+          </div>
+          <div className="rounded-xl border border-border-soft p-3 text-sm">
+            <p className="text-text-secondary">Missing structures</p>
+            <p className="mt-1 text-lg font-semibold text-navy">{counts?.missingStructures ?? 0}</p>
+          </div>
+          <div className="rounded-xl border border-border-soft p-3 text-sm">
+            <p className="text-text-secondary">Variable awaiting approval</p>
+            <p className="mt-1 text-lg font-semibold text-navy">
+              {counts?.variablePendingApproval ?? 0}
+            </p>
+          </div>
+        </div>
+      )}
+    </DashboardChartCard>
   )
 }
 

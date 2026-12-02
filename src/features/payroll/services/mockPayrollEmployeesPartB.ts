@@ -8,6 +8,7 @@ import type { PayrollEmployee } from '../types/payroll'
 export const mockPayrollEmployeesPartB: PayrollEmployee[] = [
   {
     id: 'EMP-1007',
+    employeeCode: 'EMP-1007',
     name: 'Meera Iyer',
     department: 'Product',
     structureId: 'STR-1007',
@@ -22,6 +23,7 @@ export const mockPayrollEmployeesPartB: PayrollEmployee[] = [
   },
   {
     id: 'EMP-1008',
+    employeeCode: 'EMP-1008',
     name: 'Karan Patel',
     department: 'Finance',
     structureId: 'STR-1008',
@@ -34,6 +36,7 @@ export const mockPayrollEmployeesPartB: PayrollEmployee[] = [
   },
   {
     id: 'EMP-1009',
+    employeeCode: 'EMP-1009',
     name: 'Divya Rao',
     department: 'HR',
     structureId: 'STR-1009',
@@ -48,6 +51,7 @@ export const mockPayrollEmployeesPartB: PayrollEmployee[] = [
   },
   {
     id: 'EMP-1010',
+    employeeCode: 'EMP-1010',
     name: 'Nikhil Verma',
     department: 'Sales & Marketing',
     structureId: 'STR-1010',
@@ -60,6 +64,7 @@ export const mockPayrollEmployeesPartB: PayrollEmployee[] = [
   },
   {
     id: 'EMP-1011',
+    employeeCode: 'EMP-1011',
     name: 'Pooja Kulkarni',
     department: 'Engineering',
     structureId: 'STR-1011',
@@ -74,6 +79,7 @@ export const mockPayrollEmployeesPartB: PayrollEmployee[] = [
   },
   {
     id: 'EMP-1012',
+    employeeCode: 'EMP-1012',
     name: 'Aditya Ghosh',
     department: 'Product',
     structureId: 'STR-1012',

@@ -59,26 +59,47 @@ export function normalizeInterview(raw: unknown): BackendInterview | null {
   const id = readString(row.id)
   if (!id) return null
 
-  const candidate = asRecord(row.candidate)
-  const job = asRecord(row.jobPosting) ?? asRecord(row.job)
+  const application = asRecord(row.application)
+  const candidate = asRecord(row.candidate) ?? asRecord(application?.candidate)
+  const job = asRecord(row.jobPosting) ?? asRecord(row.job) ?? asRecord(application?.jobPosting)
+  const interviewerRows = Array.isArray(row.interviewers) ? row.interviewers : []
+  const interviewerIds = interviewerRows.map((entry) => {
+    const interviewer = asRecord(entry)
+    const employee = asRecord(interviewer?.employee) ?? interviewer
+    return readString(employee?.id) ?? ''
+  }).filter(Boolean)
+  const interviewerNames = interviewerRows.map((entry) => {
+    if (typeof entry === 'string') return entry
+    const interviewer = asRecord(entry)
+    const employee = asRecord(interviewer?.employee) ?? interviewer
+    const fullName = [readString(employee?.firstName), readString(employee?.lastName)]
+      .filter(Boolean)
+      .join(' ')
+    return fullName || readString(employee?.email) || ''
+  }).filter(Boolean)
 
   return {
     id,
-    applicationId: readString(row.applicationId),
+    applicationId: readString(row.applicationId) ?? readString(application?.id),
     candidateId: readString(row.candidateId) ?? readString(candidate?.id),
     jobPostingId: readString(row.jobPostingId) ?? readString(job?.id),
     candidateName:
       readString(row.candidateName) ?? readString(candidate?.fullName) ?? null,
     jobTitle: readString(row.jobTitle) ?? readString(job?.title) ?? null,
-    round: readString(row.round) ?? readString(row.interviewRound),
+    round: readString(row.round) ?? readString(row.interviewRound) ??
+      (typeof row.roundNumber === 'number' ? `Round ${row.roundNumber}` : null),
     scheduledAt:
       readString(row.scheduledAt) ?? readString(row.startAt) ?? readString(row.date),
-    endAt: readString(row.endAt) ?? readString(row.endTime),
+    endAt: readString(row.endAt) ?? readString(row.endsAt) ?? readString(row.endTime),
     location: row.location === null ? null : readString(row.location),
     meetingLink: row.meetingLink === null ? null : readString(row.meetingLink),
     status: readString(row.status),
-    interviewerIds: readStringArray(row.interviewerIds ?? row.employeeIds),
-    interviewerNames: readStringArray(row.interviewerNames ?? row.interviewers),
+    interviewerIds: readStringArray(row.interviewerIds ?? row.employeeIds).length
+      ? readStringArray(row.interviewerIds ?? row.employeeIds)
+      : interviewerIds,
+    interviewerNames: readStringArray(row.interviewerNames).length
+      ? readStringArray(row.interviewerNames)
+      : interviewerNames,
     notes: row.notes === null ? null : readString(row.notes),
     createdAt: readString(row.createdAt),
     updatedAt: readString(row.updatedAt),
@@ -102,7 +123,7 @@ export function normalizeInterviewsPage(raw: unknown): InterviewsPage {
 function normalizeInterviewEnvelope(raw: unknown): BackendInterview {
   const interview = normalizeInterview(unwrapRecruitmentData(raw))
   if (!interview) throw new Error('Invalid interview response from server.')
-  return interview
+  return { ...interview, responseMessage: readString(asRecord(raw)?.message) ?? undefined }
 }
 
 function normalizeFeedbackItem(raw: unknown): InterviewFeedbackItem | null {

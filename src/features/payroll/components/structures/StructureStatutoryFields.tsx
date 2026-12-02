@@ -5,12 +5,10 @@
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
+import { INDIAN_STATES } from '../../constants/indianStates'
 import type { PayrollSettings } from '../../types/payrollSettings'
 import type { SalaryStructure, StructureStatutoryOverrides } from '../../types/salaryStructure'
-import {
-  DEFAULT_STRUCTURE_STATUTORY_OVERRIDES,
-  listConfiguredProfessionalTaxStates,
-} from '../../utils/structureStatutory'
+import { DEFAULT_STRUCTURE_STATUTORY_OVERRIDES } from '../../utils/structureStatutory'
 
 type StructureStatutoryFieldsProps = {
   draft: SalaryStructure
@@ -20,7 +18,7 @@ type StructureStatutoryFieldsProps = {
 
 export function StructureStatutoryFields({ draft, settings, onChange }: StructureStatutoryFieldsProps) {
   const overrides = draft.statutoryOverrides ?? DEFAULT_STRUCTURE_STATUTORY_OVERRIDES
-  const ptStates = listConfiguredProfessionalTaxStates(settings)
+  const ptStates = INDIAN_STATES
 
   function patchOverrides(patch: Partial<StructureStatutoryOverrides>) {
     onChange({
@@ -33,7 +31,7 @@ export function StructureStatutoryFields({ draft, settings, onChange }: Structur
     <div className="space-y-4 rounded-xl border border-hrms-border bg-hrms-page p-4">
       <p className="font-semibold text-hrms-navy">Statutory overrides</p>
       <p className="text-xs text-hrms-text-muted">
-        Leave blank to use company defaults from Payroll Settings (
+        Leave blank to use company calculation defaults (
         {settings.pfEmployeeRate}% / {settings.pfEmployerRate}% PF, {settings.professionalTaxState}{' '}
         PT).
       </p>

@@ -38,6 +38,8 @@ export function PayrollSettingsIntroCard({ onNavigateTab }: PayrollSettingsIntro
 
         Assign pay amounts per employee on <span className="font-medium text-hrms-navy">Salary Structures</span>.
 
+        Company defaults are stored locally until a settings API is available.
+
         Enter monthly overtime, bonuses, and incentives on <span className="font-medium text-hrms-navy">Variable Pay</span>.
 
       </p>
