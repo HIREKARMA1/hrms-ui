@@ -1,10 +1,11 @@
 /**
  * Filter grid for Attendance Reports (policy) — presentational layout only.
  */
-import { Calendar, ChevronDown, Search } from 'lucide-react'
+import { ChevronDown, Search } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { DatePicker } from '@/components/ui/date-picker'
 import { SmoothRefreshButton, useSmoothRefresh } from '@/components/ui/smooth-refresh'
 import { Input } from '@/components/ui/input'
 import {

@@ -2,10 +2,6 @@
  * From / to / source filters and refresh for live attendance report cards.
  */
 import { SmoothRefreshButton, useSmoothRefresh } from '@/components/ui/smooth-refresh'
-import { Input } from '@/components/ui/input'
-import { RefreshCw } from 'lucide-react'
-
-import { Button } from '@/components/ui/button'
 import { DatePicker } from '@/components/ui/date-picker'
 import { Label } from '@/components/ui/label'
 import {
