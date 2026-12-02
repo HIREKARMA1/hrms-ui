@@ -4,13 +4,17 @@
  * GET /recruitment/candidates/me (jobs:read — no ATS candidates:read required).
  * No status-management controls (PATCH status is for authorized ATS roles).
  */
-import { RefreshCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  SmoothRefreshButton,
+  SmoothRefreshFrame,
+  useSmoothRefresh,
+} from '@/components/ui/smooth-refresh'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -85,6 +89,11 @@ export function MyApplicationsPage() {
   const pagination = list.data?.pagination
   const totalPages = pagination?.totalPages ?? 0
   const candidateLookupFailed = candidateResolution.status === 'error'
+  const refresh = useSmoothRefresh({
+    isFetching:
+      (list.isFetching && Boolean(list.data)) ||
+      (myCandidate.isFetching && Boolean(myCandidate.data)),
+  })
 
   return (
     <RecruitmentPageShell
@@ -94,18 +103,15 @@ export function MyApplicationsPage() {
           <Button type="button" variant="outline" asChild>
             <Link to={internalJobsPath(prefix)}>Browse jobs</Link>
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={list.isFetching}
-            onClick={() => {
-              void myCandidate.refetch()
-              void list.refetch()
-            }}
-          >
-            <RefreshCw className={`h-4 w-4 ${list.isFetching ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
+          <SmoothRefreshButton
+            isRefreshing={refresh.isRefreshing}
+            disabled={list.isLoading}
+            onRefresh={() =>
+              void refresh.run(async () => {
+                await Promise.all([myCandidate.refetch(), list.refetch()])
+              })
+            }
+          />
         </div>
       }
     >
@@ -157,7 +163,10 @@ export function MyApplicationsPage() {
           </Button>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm">
+        <SmoothRefreshFrame
+          refreshing={refresh.isRefreshing}
+          className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm"
+        >
           <Table>
             <TableHeader>
               <TableRow>
@@ -185,7 +194,7 @@ export function MyApplicationsPage() {
               ))}
             </TableBody>
           </Table>
-        </div>
+        </SmoothRefreshFrame>
       )}
 
       {candidateId && pagination && totalPages > 0 ? (

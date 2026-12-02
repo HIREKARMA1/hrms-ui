@@ -7,7 +7,6 @@ import {
   FileText,
   Pencil,
   Plus,
-  RefreshCw,
   Search,
   Send,
   Trash2,
@@ -21,6 +20,11 @@ import { createSubmitGuard } from '@/features/auth/utils/passwordReset'
 import { useListDepartmentsQuery } from '@/features/organization/api/departmentsApi'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  SmoothRefreshButton,
+  SmoothRefreshFrame,
+  useSmoothRefresh,
+} from '@/components/ui/smooth-refresh'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -150,6 +154,9 @@ export function JobPostingsPage() {
   const items = list.data?.items ?? []
   const pagination = list.data?.pagination
   const totalPages = pagination?.totalPages ?? 0
+  const refresh = useSmoothRefresh({
+    isFetching: list.isFetching && Boolean(list.data),
+  })
 
   const openCreate = () => {
     if (!canManage) return
@@ -193,15 +200,11 @@ export function JobPostingsPage() {
       activeSection="Job Postings"
       trailing={
         <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void list.refetch()}
-            disabled={list.isFetching}
-          >
-            <RefreshCw className={`h-4 w-4 ${list.isFetching ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
+          <SmoothRefreshButton
+            isRefreshing={refresh.isRefreshing}
+            disabled={list.isLoading}
+            onRefresh={() => void refresh.run(() => list.refetch())}
+          />
           <Feature name="recruitment.manage">
             <Button type="button" className="gap-2" onClick={openCreate}>
               <Plus className="h-4 w-4" />
@@ -328,7 +331,10 @@ export function JobPostingsPage() {
         </Select>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm">
+      <SmoothRefreshFrame
+        refreshing={refresh.isRefreshing}
+        className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm"
+      >
         {list.isLoading ? (
           <div className="space-y-3 p-4">
             <Skeleton className="h-10 w-full" />
@@ -456,7 +462,7 @@ export function JobPostingsPage() {
             </TableBody>
           </Table>
         )}
-      </div>
+      </SmoothRefreshFrame>
 
       {pagination && totalPages > 0 ? (
         <TablePagination

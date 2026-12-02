@@ -1,8 +1,12 @@
-import { AlertCircle, Loader2, RefreshCw } from 'lucide-react'
+import { AlertCircle, Loader2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import {
+  SmoothRefreshButton,
+  SmoothRefreshFrame,
+  useSmoothRefresh,
+} from '@/components/ui/smooth-refresh'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -50,6 +54,9 @@ export function EmployeeBiometricAttendanceCard({
 
   const attendance = useBiometricAttendanceByEmployeeId(query, {
     skip: Boolean(rangeError),
+  })
+  const refresh = useSmoothRefresh({
+    isFetching: attendance.isFetching && Boolean(attendance.data),
   })
 
   const punches = useMemo(
@@ -116,17 +123,13 @@ export function EmployeeBiometricAttendanceCard({
               </SelectContent>
             </Select>
           </div>
-          <Button
-            type="button"
-            variant="outline"
+          <SmoothRefreshButton
             size="sm"
             className="gap-1"
-            disabled={attendance.isFetching}
-            onClick={() => void attendance.refetch()}
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${attendance.isFetching ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
+            isRefreshing={refresh.isRefreshing}
+            disabled={attendance.isLoading}
+            onRefresh={() => void refresh.run(() => attendance.refetch())}
+          />
         </div>
 
         {rangeError ? <p className="text-sm text-amber-700">{rangeError}</p> : null}
@@ -147,6 +150,7 @@ export function EmployeeBiometricAttendanceCard({
           </div>
         ) : null}
 
+        <SmoothRefreshFrame refreshing={refresh.isRefreshing}>
         {!attendance.isError && !rangeError && attendance.data ? (
           <>
             <div className="flex flex-wrap gap-2 text-xs">
@@ -172,6 +176,7 @@ export function EmployeeBiometricAttendanceCard({
             </div>
           </>
         ) : null}
+        </SmoothRefreshFrame>
       </CardContent>
     </Card>
   )

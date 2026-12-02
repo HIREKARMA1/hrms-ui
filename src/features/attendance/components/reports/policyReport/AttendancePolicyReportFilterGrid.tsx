@@ -1,11 +1,12 @@
 /**
  * Filter grid for Attendance Reports (policy) — presentational layout only.
  */
-import { ChevronDown, RefreshCw, Search } from 'lucide-react'
+import { ChevronDown, Search } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { DatePicker } from '@/components/ui/date-picker'
+import { SmoothRefreshButton, useSmoothRefresh } from '@/components/ui/smooth-refresh'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -73,6 +74,7 @@ export function AttendancePolicyReportFilterGrid({
   refreshDisabled = false,
   isFetching = false,
 }: AttendancePolicyReportFilterGridProps) {
+  const refresh = useSmoothRefresh({ isFetching })
   return (
     <div className={policyFilterGridClass}>
       <div>
@@ -164,15 +166,12 @@ export function AttendancePolicyReportFilterGrid({
         </Select>
       </div>
       <div>
-        <Button
-          type="button"
+        <SmoothRefreshButton
           className={policySecondaryButtonClass}
           disabled={refreshDisabled}
-          onClick={onRefresh}
-        >
-          <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} aria-hidden />
-          Refresh
-        </Button>
+          isRefreshing={refresh.isRefreshing}
+          onRefresh={() => void refresh.run(() => onRefresh())}
+        />
       </div>
     </div>
   )
