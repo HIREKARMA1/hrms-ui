@@ -38,6 +38,11 @@ function isForbiddenError(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'status' in error && error.status === 403
 }
 
+/** RTK Query `isFetched` equivalent (typed on all hook result variants). */
+function isQueryFinished(query: { isUninitialized: boolean; isSuccess: boolean; isError: boolean }) {
+  return !query.isUninitialized && (query.isSuccess || query.isError)
+}
+
 export function useOwnEmployeeProfile(): OwnEmployeeProfileState {
   const authUser = useAppSelector(selectCurrentUser)
   const linkedId = authUser?.employeeId?.trim() ?? ''
@@ -60,7 +65,7 @@ export function useOwnEmployeeProfile(): OwnEmployeeProfileState {
   const source: OwnEmployeeProfileSource = meFull ? 'me' : linkedFull ? 'linked' : null
   const allowSelfSave = source === 'me'
 
-  const useAccountFallback = !record && (meQuery.isFetched || linkedQuery.isFetched)
+  const useAccountFallback = !record && (isQueryFinished(meQuery) || isQueryFinished(linkedQuery))
   const canFetchUser = canFetchUserProfileFromApi(authUser)
   const shouldFetchUser = useAccountFallback && canFetchUser && Boolean(authUser?.id)
   const userQuery = useGetUserQuery(authUser?.id ?? '', { skip: !shouldFetchUser })
@@ -69,7 +74,7 @@ export function useOwnEmployeeProfile(): OwnEmployeeProfileState {
     canFetchLinked &&
     !meFull &&
     Boolean(linkedId) &&
-    !linkedQuery.isFetched &&
+    !isQueryFinished(linkedQuery) &&
     !linkedQuery.isError
 
   const isLoading =
@@ -92,7 +97,7 @@ export function useOwnEmployeeProfile(): OwnEmployeeProfileState {
   const meDenied = isForbiddenError(meQuery.error)
   const linkedDenied = isForbiddenError(linkedQuery.error)
   const employeeProfileDenied =
-    !record && (meDenied || (canFetchLinked && linkedDenied && meQuery.isFetched))
+    !record && (meDenied || (canFetchLinked && linkedDenied && isQueryFinished(meQuery)))
 
   const employeeProfileIncomplete = Boolean(
     (meQuery.data && !meFull) || (linkedQuery.data && !linkedFull),
