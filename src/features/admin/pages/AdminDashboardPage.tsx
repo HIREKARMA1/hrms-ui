@@ -53,22 +53,16 @@ import {
   useGetUpcomingAnniversariesQuery,
   useGetUpcomingBirthdaysQuery,
 } from '@/features/employees/api/employeeDashboardApi'
+import { dashboardPeriodRange } from '@/features/employees/utils/dashboardDateRange'
 import { useGetDashboardOverviewQuery } from '@/features/recruitment/api/analyticsApi'
 import { getApiErrorMessage } from '@/services/api/errors'
-
-function monthRange() {
-  const now = new Date()
-  const start = new Date(now.getFullYear(), now.getMonth(), 1)
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 0)
-  const iso = (d: Date) => d.toISOString().slice(0, 10)
-  return { startDate: iso(start), endDate: iso(end) }
-}
 
 export function AdminDashboardPage() {
   const { user } = useAuthenticatedUser()
   const displayName = user ? getUserDisplayName(user) : 'HR Admin'
   const shouldFetchSummary = useShouldFetchDashboardSummary()
-  const range = monthRange()
+  // Month-to-date only — attendance/leave analytics reject future endDates.
+  const range = dashboardPeriodRange('this-month')
 
   const summary = useGetDashboardSummaryQuery(undefined, { skip: !shouldFetchSummary })
   const present = useGetPresentTodayQuery({ page: 1, limit: 1 })
@@ -153,7 +147,7 @@ export function AdminDashboardPage() {
       <div className="grid gap-4 xl:grid-cols-2">
         <DashboardChartCard
           title="Attendance Analytics"
-          description="Daily present / absent / late from GET /dashboard/analytics/attendance."
+          description="Daily present, absent, and late trends for this month."
         >
           {attendanceAnalytics.isError ? (
             <DashboardEmptyState
@@ -181,7 +175,7 @@ export function AdminDashboardPage() {
 
         <DashboardChartCard
           title="Employee Distribution"
-          description="Department headcount from GET /dashboard/employees/by-department."
+          description="Headcount breakdown by department."
         >
           {byDept.isError ? (
             <DashboardEmptyState
