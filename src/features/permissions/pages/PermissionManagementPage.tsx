@@ -2,8 +2,12 @@ import { RefreshCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import {
+  SmoothRefreshButton,
+  SmoothRefreshFrame,
+  useSmoothRefresh,
+} from '@/components/ui/smooth-refresh'
 import { ToastBanner, useToast } from '@/hooks/useToast'
-import { cn } from '@/lib/utils'
 import { getApiErrorMessage } from '@/services/api/errors'
 
 import {
@@ -100,9 +104,11 @@ export function PermissionManagementPage() {
     ? getApiErrorMessage(listQuery.error, 'Could not load permissions.')
     : null
 
-  const isRefreshing =
-    (listQuery.isFetching && !listQuery.isLoading) ||
-    (catalogQuery.isFetching && !catalogQuery.isLoading)
+  const refresh = useSmoothRefresh({
+    isFetching:
+      (listQuery.isFetching && Boolean(listQuery.data)) ||
+      (catalogQuery.isFetching && Boolean(catalogQuery.data)),
+  })
 
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6">
@@ -120,17 +126,13 @@ export function PermissionManagementPage() {
             View and manage all system permissions across modules and roles.
           </p>
         </div>
-        <Button
-          type="button"
-          className="w-full shrink-0 gap-2 sm:w-auto"
-          disabled={isRefreshing || listQuery.isLoading}
-          onClick={() => void handleRefresh()}
-        >
-          <RefreshCw
-            className={cn('h-4 w-4', isRefreshing && 'animate-spin')}
-          />
-          {isRefreshing ? 'Refreshing…' : 'Refresh'}
-        </Button>
+        <SmoothRefreshButton
+          className="w-full shrink-0 sm:w-auto"
+          variant="default"
+          isRefreshing={refresh.isRefreshing}
+          disabled={listQuery.isLoading}
+          onRefresh={() => void refresh.run(() => handleRefresh())}
+        />
       </div>
 
       <PermissionSummaryCards
@@ -139,7 +141,7 @@ export function PermissionManagementPage() {
         unusedPermissions={summary.unused}
       />
 
-      <div className="space-y-4">
+      <SmoothRefreshFrame refreshing={refresh.isRefreshing} className="space-y-4">
         <PermissionsFilterBar
           search={draftSearch}
           onSearchChange={setDraftSearch}
@@ -176,7 +178,7 @@ export function PermissionManagementPage() {
             onView={setSelectedPermission}
           />
         )}
-      </div>
+      </SmoothRefreshFrame>
 
       <PermissionDetailsDrawer
         permission={selectedPermission}

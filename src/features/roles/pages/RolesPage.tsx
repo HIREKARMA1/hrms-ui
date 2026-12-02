@@ -2,12 +2,17 @@
  * Role Management: list / create / update / delete via production `/roles` APIs.
  * Authenticated only — no mock roles are shown.
  */
-import { Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { Feature } from '@/features/rbac/components/Feature'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  SmoothRefreshButton,
+  SmoothRefreshFrame,
+  useSmoothRefresh,
+} from '@/components/ui/smooth-refresh'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -69,6 +74,9 @@ export function RolesPage() {
   const items = list.data?.items ?? []
   const pagination = list.data?.pagination
   const totalPages = pagination?.totalPages ?? 0
+  const refresh = useSmoothRefresh({
+    isFetching: list.isFetching && Boolean(list.data),
+  })
 
   return (
     <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-6">
@@ -81,15 +89,11 @@ export function RolesPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void list.refetch()}
-            disabled={list.isFetching}
-          >
-            <RefreshCw className={`mr-2 h-4 w-4 ${list.isFetching ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
+          <SmoothRefreshButton
+            isRefreshing={refresh.isRefreshing}
+            disabled={list.isLoading}
+            onRefresh={() => void refresh.run(() => list.refetch())}
+          />
           <Feature name="roles.create">
             <Button type="button" onClick={() => setCreateOpen(true)}>
               <Plus className="mr-2 h-4 w-4" />
@@ -163,7 +167,10 @@ export function RolesPage() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm">
+      <SmoothRefreshFrame
+        refreshing={refresh.isRefreshing}
+        className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm"
+      >
         {list.isLoading ? (
           <div className="space-y-3 p-4">
             <Skeleton className="h-10 w-full" />
@@ -257,7 +264,7 @@ export function RolesPage() {
             </TableBody>
           </Table>
         )}
-      </div>
+      </SmoothRefreshFrame>
 
       {pagination && totalPages > 0 ? (
         <TablePagination

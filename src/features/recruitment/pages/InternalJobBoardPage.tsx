@@ -5,7 +5,6 @@ import {
   Copy,
   Loader2,
   MapPin,
-  RefreshCw,
   Search,
   UserPlus,
 } from 'lucide-react'
@@ -17,6 +16,11 @@ import { useListDepartmentsQuery } from '@/features/organization/api/departments
 import { useOptionalFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  SmoothRefreshButton,
+  SmoothRefreshFrame,
+  useSmoothRefresh,
+} from '@/components/ui/smooth-refresh'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -204,6 +208,11 @@ export function InternalJobBoardPage() {
 
   const pagination = list.data?.pagination
   const totalPages = pagination?.totalPages ?? 0
+  const refresh = useSmoothRefresh({
+    isFetching:
+      (list.isFetching && Boolean(list.data)) ||
+      (!employeeView && myCandidate.isFetching && Boolean(myCandidate.data)),
+  })
 
   const handleApply = async (job: BackendJob) => {
     setNotice(null)
@@ -282,23 +291,19 @@ export function InternalJobBoardPage() {
           <Button type="button" variant="outline" asChild>
             <Link to={internalApplicationsPath(prefix)}>My applications</Link>
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              void list.refetch()
-              if (!employeeView) {
-                void myCandidate.refetch()
-                void myApplications.refetch()
-              }
-            }}
-            disabled={list.isFetching || (!employeeView && myCandidate.isFetching)}
-          >
-            <RefreshCw
-              className={`h-4 w-4 ${list.isFetching || (!employeeView && myCandidate.isFetching) ? 'animate-spin' : ''}`}
-            />
-            Refresh
-          </Button>
+          <SmoothRefreshButton
+            isRefreshing={refresh.isRefreshing}
+            disabled={list.isLoading}
+            onRefresh={() =>
+              void refresh.run(async () => {
+                const tasks: Array<Promise<unknown>> = [list.refetch()]
+                if (!employeeView) {
+                  tasks.push(myCandidate.refetch(), myApplications.refetch())
+                }
+                await Promise.all(tasks)
+              })
+            }
+          />
         </div>
       }
     >
@@ -381,6 +386,7 @@ export function InternalJobBoardPage() {
         </Select>
       </div>
 
+      <SmoothRefreshFrame refreshing={refresh.isRefreshing}>
       {list.isLoading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Skeleton className="h-56 w-full" />
@@ -510,6 +516,7 @@ export function InternalJobBoardPage() {
           ))}
         </div>
       )}
+      </SmoothRefreshFrame>
 
       {pagination && totalPages > 0 ? (
         <TablePagination className="mt-2" page={page} totalPages={totalPages} total={pagination.total} itemLabel="jobs" disabled={list.isFetching} onPageChange={setPage} />

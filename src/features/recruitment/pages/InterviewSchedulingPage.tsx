@@ -1,10 +1,15 @@
-import { ChevronsUpDown, Pencil, Plus, RefreshCw } from 'lucide-react'
+import { ChevronsUpDown, Pencil, Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { Feature } from '@/features/rbac/components/Feature'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  SmoothRefreshButton,
+  SmoothRefreshFrame,
+  useSmoothRefresh,
+} from '@/components/ui/smooth-refresh'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
@@ -273,6 +278,9 @@ export function InterviewSchedulingPage() {
   const [assignInterviewers] = useAssignInterviewersMutation()
 
   const filtered = list.data?.items ?? []
+  const refresh = useSmoothRefresh({
+    isFetching: list.isFetching && Boolean(list.data),
+  })
   const activeJob = (jobsQuery.data?.items ?? []).find((j) => j.id === jobFilter)
   const referrals = referralsQuery.data?.items ?? []
   const applications = applicationsQuery.data?.items ?? []
@@ -500,14 +508,11 @@ export function InterviewSchedulingPage() {
       activeSection="Interview Scheduling"
       trailing={
         <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void list.refetch()}
-            disabled={list.isFetching}
-          >
-            <RefreshCw className={`h-4 w-4 ${list.isFetching ? 'animate-spin' : ''}`} />
-          </Button>
+          <SmoothRefreshButton
+            isRefreshing={refresh.isRefreshing}
+            disabled={list.isLoading}
+            onRefresh={() => void refresh.run(() => list.refetch())}
+          />
           <Feature name="recruitment.manage">
             <Button type="button" className="gap-2" onClick={openCreate}>
               <Plus className="h-4 w-4" />
@@ -578,9 +583,12 @@ export function InterviewSchedulingPage() {
         />
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm">
+      <SmoothRefreshFrame
+        refreshing={refresh.isRefreshing}
+        className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm"
+      >
         {renderBody()}
-      </div>
+      </SmoothRefreshFrame>
 
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent className="max-h-[90dvh] w-[calc(100vw-1.5rem)] max-w-2xl overflow-y-auto p-4 sm:p-6">

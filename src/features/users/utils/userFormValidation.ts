@@ -21,6 +21,14 @@ export type UpdateUserFormErrors = {
   form?: string
 }
 
+export type AdminUpdateUserFormErrors = {
+  employee?: string
+  newEmail?: string
+  password?: string
+  confirmPassword?: string
+  form?: string
+}
+
 export function validateCreateUserForm(input: {
   email: string
   password: string
@@ -64,6 +72,64 @@ export function validateUpdateUserForm(input: {
 
   if (!emailChanged && !employeeChanged) {
     errors.form = 'Change the email or employee link before saving.'
+  }
+
+  return errors
+}
+
+/**
+ * Validation for the Admin Update User modal: optional new email and/or
+ * password, plus optional role assignment handled separately by the submitter.
+ */
+export function validateAdminUpdateUserForm(input: {
+  hasLinkedUser: boolean
+  newEmail: string
+  password: string
+  confirmPassword: string
+  roleChanging: boolean
+}): AdminUpdateUserFormErrors {
+  const errors: AdminUpdateUserFormErrors = {}
+
+  if (!input.hasLinkedUser) {
+    errors.employee = 'Select an employee that already has a linked user account.'
+    return errors
+  }
+
+  const newEmail = input.newEmail.trim()
+  if (newEmail && !EMAIL_PATTERN.test(newEmail)) {
+    errors.newEmail = 'Enter a valid email address.'
+  }
+
+  const hasPassword = Boolean(input.password)
+  const hasConfirm = Boolean(input.confirmPassword)
+
+  if (hasPassword || hasConfirm) {
+    if (!input.password) {
+      errors.password = 'Enter a new password, or leave both password fields blank.'
+    } else if (input.password.length < PASSWORD_MIN_LENGTH) {
+      errors.password = `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`
+    } else if (input.password.length > PASSWORD_MAX_LENGTH) {
+      errors.password = `Password must be at most ${PASSWORD_MAX_LENGTH} characters.`
+    }
+
+    if (!input.confirmPassword) {
+      errors.confirmPassword = 'Please confirm the new password.'
+    } else if (input.password && input.confirmPassword !== input.password) {
+      errors.confirmPassword = 'Passwords do not match.'
+    }
+  }
+
+  if (
+    !newEmail &&
+    !hasPassword &&
+    !hasConfirm &&
+    !input.roleChanging &&
+    !errors.employee &&
+    !errors.newEmail &&
+    !errors.password &&
+    !errors.confirmPassword
+  ) {
+    errors.form = 'Provide a new email, a new password, or a role change before saving.'
   }
 
   return errors

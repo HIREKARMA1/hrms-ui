@@ -1,8 +1,13 @@
-import { Download, RefreshCw } from 'lucide-react'
+import { Download } from 'lucide-react'
 import { useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  SmoothRefreshButton,
+  SmoothRefreshFrame,
+  useSmoothRefresh,
+} from '@/components/ui/smooth-refresh'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -22,6 +27,9 @@ export function CandidatesPage() {
   const [downloadReferralResume, resumeDownload] = useDownloadReferralResumeMutation()
   const [downloadError, setDownloadError] = useState<string | null>(null)
   const referralItems = referrals.data?.items ?? []
+  const refresh = useSmoothRefresh({
+    isFetching: referrals.isFetching && Boolean(referrals.data),
+  })
 
   const downloadResume = async (id: string, filename: string) => {
     setDownloadError(null)
@@ -42,18 +50,18 @@ export function CandidatesPage() {
     <RecruitmentPageShell
       activeSection="Candidates"
       trailing={
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => void referrals.refetch()}
-          disabled={referrals.isFetching}
-        >
-          <RefreshCw className={`h-4 w-4 ${referrals.isFetching ? 'animate-spin' : ''}`} />
-          Refresh referrals
-        </Button>
+        <SmoothRefreshButton
+          label="Refresh referrals"
+          isRefreshing={refresh.isRefreshing}
+          disabled={referrals.isLoading}
+          onRefresh={() => void refresh.run(() => referrals.refetch())}
+        />
       }
     >
-      <section className="space-y-4 rounded-2xl border border-border-soft bg-white p-4 shadow-sm sm:p-5">
+      <SmoothRefreshFrame
+        refreshing={refresh.isRefreshing}
+        className="space-y-4 rounded-2xl border border-border-soft bg-white p-4 shadow-sm sm:p-5"
+      >
         <div>
           <h2 className="text-lg font-semibold text-navy">Employee Referrals</h2>
           <p className="text-sm text-text-secondary">
@@ -171,7 +179,7 @@ export function CandidatesPage() {
             </div>
           </>
         )}
-      </section>
+      </SmoothRefreshFrame>
     </RecruitmentPageShell>
   )
 }

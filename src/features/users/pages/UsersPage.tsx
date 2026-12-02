@@ -1,10 +1,13 @@
 /**
- * User Management: list, register, view, update, deactivate via `/users` APIs.
+ * User Management: list, view, update, deactivate via `/users` APIs.
  * Authenticated only — no mock users are shown.
  */
-import { Eye, Plus, RefreshCw, Search, UserX } from 'lucide-react'
+import { Eye, Pencil, Search, UserX } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
+import { useAppDispatch } from '@/app/store/hooks'
+import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
+import { patchCurrentUser } from '@/features/auth/store/authSlice'
 import { Feature } from '@/features/rbac/components/Feature'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -18,6 +21,11 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
+  SmoothRefreshButton,
+  SmoothRefreshFrame,
+  useSmoothRefresh,
+} from '@/components/ui/smooth-refresh'
+import {
   Table,
   TableBody,
   TableCell,
@@ -30,8 +38,8 @@ import { getApiErrorMessage } from '@/services/api/errors'
 
 import { USERS_PAGE_SIZE, useListUsersQuery } from '../api/usersApi'
 import type { BackendUser, BackendUserRole } from '../api/usersApi.types'
-import { CreateUserDialog } from '../components/CreateUserDialog'
 import { DeactivateUserDialog } from '../components/DeactivateUserDialog'
+import { UpdateUserDialog } from '../components/UpdateUserDialog'
 import { UserDetailDialog } from '../components/UserDetailDialog'
 import { formatUserDisplayName } from '../utils/userDisplayName'
 
@@ -43,16 +51,37 @@ type Notice = { tone: 'success' | 'error'; text: string }
 const LEGACY_ROLES: BackendUserRole[] = ['SUPER_ADMIN', 'HR_ADMIN', 'MANAGER', 'EMPLOYEE']
 
 export function UsersPage() {
+  const dispatch = useAppDispatch()
+  const { user: actor } = useAuthenticatedUser()
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [role, setRole] = useState<string>(ALL)
   const [isActive, setIsActive] = useState<string>(ALL)
   const [roleCode, setRoleCode] = useState('')
-  const [createOpen, setCreateOpen] = useState(false)
+  const [updateOpen, setUpdateOpen] = useState(false)
+  const [updateUserId, setUpdateUserId] = useState<string | null>(null)
+  /** Remount Update dialog after each close so the next open is always blank. */
+  const [updateDialogKey, setUpdateDialogKey] = useState(0)
   const [detailId, setDetailId] = useState<string | null>(null)
   const [deactivateTarget, setDeactivateTarget] = useState<BackendUser | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
+
+  const openUpdateDialog = (userId?: string) => {
+    setUpdateUserId(userId ?? null)
+    setUpdateOpen(true)
+  }
+
+  const handleUserUpdated = (user: BackendUser, detail?: string) => {
+    setNotice({
+      tone: 'success',
+      text: detail ? `${detail} (${user.email})` : `Updated ${user.email}.`,
+    })
+    // Keep the signed-in session email in sync when admins update their own account.
+    if (actor?.id === user.id && actor.email !== user.email) {
+      dispatch(patchCurrentUser({ id: user.id, email: user.email }))
+    }
+  }
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -74,6 +103,20 @@ export function UsersPage() {
   const items = list.data?.items ?? []
   const pagination = list.data?.pagination
   const totalPages = pagination?.totalPages ?? 0
+  const hasListData = Boolean(list.data)
+  const isInitialLoad = list.isLoading && !hasListData
+  const refresh = useSmoothRefresh({ isFetching: list.isFetching && hasListData })
+
+  const handleRefresh = () =>
+    void refresh.run(async () => {
+      const result = await list.refetch()
+      if (result.error) {
+        setNotice({
+          tone: 'error',
+          text: getApiErrorMessage(result.error, 'Could not refresh users.'),
+        })
+      }
+    })
 
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6 pb-8">
@@ -81,24 +124,19 @@ export function UsersPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-navy">User Management</h1>
           <p className="mt-1 text-sm text-text-secondary">
-            Accounts from the HRMS API. New users start as EMPLOYEE; Admin/HR roles are assigned
-            separately when permitted.
+            Accounts from the HRMS API. Update email, password, and roles when permitted.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void list.refetch()}
-            disabled={list.isFetching}
-          >
-            <RefreshCw className={`mr-2 h-4 w-4 ${list.isFetching ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-          <Feature name="users.create">
-            <Button type="button" onClick={() => setCreateOpen(true)}>
-              <Plus className="mr-2 h-4 w-4" />
-              Register user
+          <SmoothRefreshButton
+            isRefreshing={refresh.isRefreshing}
+            disabled={isInitialLoad}
+            onRefresh={handleRefresh}
+          />
+          <Feature name="users.update">
+            <Button type="button" onClick={() => openUpdateDialog()}>
+              <Pencil className="mr-2 h-4 w-4" />
+              Update user
             </Button>
           </Feature>
         </div>
@@ -184,19 +222,22 @@ export function UsersPage() {
         </label>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm">
-        {list.isLoading ? (
+      <SmoothRefreshFrame
+        refreshing={refresh.isRefreshing && !isInitialLoad}
+        className="rounded-2xl border border-border-soft bg-white shadow-sm"
+      >
+        {isInitialLoad ? (
           <div className="space-y-3 p-4">
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
           </div>
-        ) : list.isError ? (
+        ) : list.isError && !hasListData ? (
           <div className="space-y-3 p-6">
             <p role="alert" className="text-sm text-red-600">
               {getApiErrorMessage(list.error, 'Could not load users.')}
             </p>
-            <Button type="button" variant="outline" onClick={() => void list.refetch()}>
+            <Button type="button" variant="outline" onClick={handleRefresh}>
               Retry
             </Button>
           </div>
@@ -251,6 +292,17 @@ export function UsersPage() {
                       >
                         <Eye className="h-4 w-4" />
                       </Button>
+                      <Feature name="users.update">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Update ${row.email}`}
+                          onClick={() => openUpdateDialog(row.id)}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                      </Feature>
                       <Feature name="users.deactivate">
                         <Button
                           type="button"
@@ -269,7 +321,7 @@ export function UsersPage() {
             </TableBody>
           </Table>
         )}
-      </div>
+      </SmoothRefreshFrame>
 
       {pagination && totalPages > 0 ? (
         <TablePagination
@@ -282,13 +334,18 @@ export function UsersPage() {
         />
       ) : null}
 
-      <CreateUserDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        onCreated={(user, detail) => {
-          setNotice({ tone: 'success', text: `${detail} (${user.email})` })
-          setDetailId(user.id)
+      <UpdateUserDialog
+        key={updateDialogKey}
+        open={updateOpen}
+        initialUserId={updateUserId}
+        onOpenChange={(open) => {
+          setUpdateOpen(open)
+          if (!open) {
+            setUpdateUserId(null)
+            setUpdateDialogKey((key) => key + 1)
+          }
         }}
+        onUpdated={(user, detail) => handleUserUpdated(user, detail)}
       />
 
       <UserDetailDialog
@@ -296,9 +353,7 @@ export function UsersPage() {
         onOpenChange={(open) => {
           if (!open) setDetailId(null)
         }}
-        onUpdated={(user) => {
-          setNotice({ tone: 'success', text: `Updated ${user.email}.` })
-        }}
+        onUpdated={(user) => handleUserUpdated(user)}
         onRequestDeactivate={(user) => setDeactivateTarget(user)}
       />
 

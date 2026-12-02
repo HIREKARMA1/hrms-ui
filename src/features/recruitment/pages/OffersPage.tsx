@@ -1,8 +1,13 @@
-import { Plus, RefreshCw, Upload } from 'lucide-react'
+import { Plus, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { Feature } from '@/features/rbac/components/Feature'
 import { Button } from '@/components/ui/button'
+import {
+  SmoothRefreshButton,
+  SmoothRefreshFrame,
+  useSmoothRefresh,
+} from '@/components/ui/smooth-refresh'
 import {
   Dialog,
   DialogContent,
@@ -82,6 +87,9 @@ export function OffersPage() {
   const [uploadLetter] = useUploadOfferLetterMutation()
 
   const items = list.data?.items ?? []
+  const refresh = useSmoothRefresh({
+    isFetching: list.isFetching && Boolean(list.data),
+  })
 
   const openCreate = () => {
     const candidate = candidatesQuery.data?.items?.[0]
@@ -131,14 +139,11 @@ export function OffersPage() {
       activeSection="Offers"
       trailing={
         <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void list.refetch()}
-            disabled={list.isFetching}
-          >
-            <RefreshCw className={`h-4 w-4 ${list.isFetching ? 'animate-spin' : ''}`} />
-          </Button>
+          <SmoothRefreshButton
+            isRefreshing={refresh.isRefreshing}
+            disabled={list.isLoading}
+            onRefresh={() => void refresh.run(() => list.refetch())}
+          />
           <Feature name="recruitment.manage">
             <Button type="button" className="gap-2" onClick={openCreate}>
               <Plus className="h-4 w-4" />
@@ -162,7 +167,10 @@ export function OffersPage() {
         </SelectContent>
       </Select>
 
-      <div className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm">
+      <SmoothRefreshFrame
+        refreshing={refresh.isRefreshing}
+        className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm"
+      >
         {list.isLoading ? (
           <Skeleton className="m-4 h-32 w-full" />
         ) : list.isError ? (
@@ -248,7 +256,7 @@ export function OffersPage() {
             </TableBody>
           </Table>
         )}
-      </div>
+      </SmoothRefreshFrame>
 
       <input
         ref={fileInputRef}
