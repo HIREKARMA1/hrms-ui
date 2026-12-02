@@ -35,6 +35,7 @@ import {
 import {
   EMPLOYEE_MAX_TAKE,
   employeesApi,
+  coerceBackendEmployee,
   getEmployeeErrorMessage,
   normaliseEmployeeMutation,
 } from './employeesApi'
@@ -248,6 +249,16 @@ describe('read mapping', () => {
       },
     ])
     expect(resolveServerFileUrl('https://files.test/x.pdf', API_BASE)).toBe('https://files.test/x.pdf')
+  })
+
+  it('resolves relative profile photo URLs against the API origin', () => {
+    const { profile } = mapEmployee(
+      backendEmployee({ photoUrl: '/uploads/employees/photos/x.jpg' }),
+      API_BASE,
+    )
+    expect(profile.profilePictureUrl).toBe(
+      'https://api.example.test/uploads/employees/photos/x.jpg',
+    )
   })
 
   it('handles missing optional fields', () => {
@@ -484,6 +495,18 @@ describe('update payload (PATCH /employees/:id)', () => {
     const normalised = normaliseEmployeeMutation(withSync, API_BASE)
     expect(normalised.record.profile.firstName).toBe('Asha M')
     expect(normalised.deviceSync).toEqual({ status: 'failed', message: 'Device offline' })
+  })
+})
+
+describe('coerceBackendEmployee', () => {
+  it('unwraps api envelope and nested employee payloads', () => {
+    const employee = backendEmployee()
+    expect(coerceBackendEmployee(employee).employeeCode).toBe('EMP001')
+    expect(coerceBackendEmployee({ success: true, message: 'ok', data: employee }).employeeCode).toBe('EMP001')
+    expect(coerceBackendEmployee({ employee }).employeeCode).toBe('EMP001')
+    expect(
+      coerceBackendEmployee({ success: true, message: 'ok', data: { employee } }).employeeCode,
+    ).toBe('EMP001')
   })
 })
 
