@@ -15,7 +15,9 @@ import {
   createSubmitGuard,
   submitRegisterUser,
 } from '../utils/registerUser'
+import { submitUpdateUser } from '../utils/updateUser'
 import {
+  validateAdminUpdateUserForm,
   validateCreateUserForm,
   validateUpdateUserForm,
 } from '../utils/userFormValidation'
@@ -411,6 +413,116 @@ describe('update user', () => {
         originalEmployeeId: null,
       }).form,
     ).toBeTruthy()
+  })
+
+  it('validates optional admin update email and password fields', () => {
+    expect(
+      validateAdminUpdateUserForm({
+        hasLinkedUser: false,
+        newEmail: '',
+        password: '',
+        confirmPassword: '',
+        roleChanging: false,
+      }).employee,
+    ).toBeTruthy()
+
+    expect(
+      validateAdminUpdateUserForm({
+        hasLinkedUser: true,
+        newEmail: 'bad-email',
+        password: '',
+        confirmPassword: '',
+        roleChanging: false,
+      }).newEmail,
+    ).toBeTruthy()
+
+    expect(
+      validateAdminUpdateUserForm({
+        hasLinkedUser: true,
+        newEmail: '',
+        password: 'short',
+        confirmPassword: 'short',
+        roleChanging: false,
+      }).password,
+    ).toBeTruthy()
+
+    expect(
+      validateAdminUpdateUserForm({
+        hasLinkedUser: true,
+        newEmail: '',
+        password: 'CorrectHorse1',
+        confirmPassword: 'CorrectHorse2',
+        roleChanging: false,
+      }).confirmPassword,
+    ).toBeTruthy()
+
+    expect(
+      validateAdminUpdateUserForm({
+        hasLinkedUser: true,
+        newEmail: '',
+        password: '',
+        confirmPassword: '',
+        roleChanging: false,
+      }).form,
+    ).toBeTruthy()
+
+    expect(
+      validateAdminUpdateUserForm({
+        hasLinkedUser: true,
+        newEmail: 'fresh@example.test',
+        password: '',
+        confirmPassword: '',
+        roleChanging: false,
+      }),
+    ).toEqual({})
+  })
+
+  it('PATCHes password without sending empty email', async () => {
+    const calls = stubFetch(() => jsonResponse(200, envelope(USER, 'User updated')))
+    await makeStore()
+      .dispatch(
+        usersApi.endpoints.updateUser.initiate({
+          id: 'user-1',
+          body: { password: 'CorrectHorse2', email: '  ' },
+        }),
+      )
+      .unwrap()
+    expect(await calls[0].json()).toEqual({ password: 'CorrectHorse2' })
+  })
+
+  it('submitUpdateUser updates email and assigns a role', async () => {
+    const updated = { ...USER, email: 'fresh@example.test' }
+    const elevated = {
+      ...updated,
+      roles: [...USER.roles, { id: 'role-hr', code: 'HR_ADMIN', name: 'HR Admin', isSystem: true, isActive: true }],
+    }
+    const update = vi.fn().mockReturnValue({ unwrap: async () => updated })
+    const assignRoles = vi.fn().mockReturnValue({ unwrap: async () => elevated })
+
+    const outcome = await submitUpdateUser({
+      userId: 'user-1',
+      currentEmail: USER.email,
+      newEmail: 'fresh@example.test',
+      password: '',
+      confirmPassword: '',
+      roleId: 'role-hr',
+      guard: createSubmitGuard(),
+      send: { update, assignRoles },
+    })
+
+    expect(outcome).toEqual({
+      status: 'success',
+      user: elevated,
+      detail: 'Updated email, role.',
+    })
+    expect(update).toHaveBeenCalledWith({
+      id: 'user-1',
+      body: { email: 'fresh@example.test' },
+    })
+    expect(assignRoles).toHaveBeenCalledWith({
+      id: 'user-1',
+      body: { roleIds: ['role-hr'] },
+    })
   })
 
   it('surfaces unauthorized updates', async () => {

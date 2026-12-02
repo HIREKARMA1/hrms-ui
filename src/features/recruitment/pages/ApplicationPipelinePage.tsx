@@ -1,10 +1,14 @@
-import { RefreshCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { cn } from '@/lib/utils'
 import { Feature } from '@/features/rbac/components/Feature'
 import { Button } from '@/components/ui/button'
+import {
+  SmoothRefreshButton,
+  SmoothRefreshFrame,
+  useSmoothRefresh,
+} from '@/components/ui/smooth-refresh'
 import {
   Dialog,
   DialogContent,
@@ -74,6 +78,10 @@ export function ApplicationPipelinePage() {
     return map
   }, [filtered])
 
+  const refresh = useSmoothRefresh({
+    isFetching: list.isFetching && Boolean(list.data),
+  })
+
   const changeStatus = async (applicationId: string, next: ApplicationStatus) => {
     setError(null)
     try {
@@ -92,15 +100,11 @@ export function ApplicationPipelinePage() {
       activeSection="Application Pipeline"
       wide
       trailing={
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => void list.refetch()}
-          disabled={list.isFetching}
-        >
-          <RefreshCw className={`h-4 w-4 ${list.isFetching ? 'animate-spin' : ''}`} />
-          Refresh
-        </Button>
+        <SmoothRefreshButton
+          isRefreshing={refresh.isRefreshing}
+          disabled={list.isLoading}
+          onRefresh={() => void refresh.run(() => list.refetch())}
+        />
       }
     >
       {error ? (
@@ -153,6 +157,7 @@ export function ApplicationPipelinePage() {
         />
       </div>
 
+      <SmoothRefreshFrame refreshing={refresh.isRefreshing}>
       {list.isLoading ? (
         <Skeleton className="h-64 w-full" />
       ) : list.isError ? (
@@ -247,6 +252,7 @@ export function ApplicationPipelinePage() {
           ))}
         </div>
       )}
+      </SmoothRefreshFrame>
 
       <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
         <DialogContent className="max-w-lg">

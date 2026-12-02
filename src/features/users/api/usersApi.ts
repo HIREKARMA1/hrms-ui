@@ -42,6 +42,25 @@ function normaliseCreateBody(body: CreateUserBody): CreateUserBody {
   }
 }
 
+/** Drop empty/omitted fields so PATCH never overwrites with blanks. */
+function normaliseUpdateBody(body: UpdateUserBody): UpdateUserBody {
+  const next: UpdateUserBody = {}
+  if (typeof body.email === 'string') {
+    const email = body.email.trim()
+    if (email) next.email = email
+  }
+  if (body.employeeId === null) {
+    next.employeeId = null
+  } else if (typeof body.employeeId === 'string') {
+    const employeeId = body.employeeId.trim()
+    if (employeeId) next.employeeId = employeeId
+  }
+  if (typeof body.password === 'string' && body.password.length > 0) {
+    next.password = body.password
+  }
+  return next
+}
+
 export const usersApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     listUsers: build.query<UsersPage, ListUsersArgs | void>({
@@ -85,13 +104,16 @@ export const usersApi = baseApi.injectEndpoints({
       query: ({ id, body }) => ({
         url: `/users/${encodeURIComponent(id)}`,
         method: 'PATCH',
-        body,
+        body: normaliseUpdateBody(body),
       }),
       transformResponse: (response: ApiResponse<BackendUser>) => unwrapData(response),
-      invalidatesTags: (_result, _error, { id }) => [
+      invalidatesTags: (result, _error, { id }) => [
         { type: 'User', id },
         { type: 'User', id: 'LIST' },
         'Employee',
+        ...(result?.employeeId
+          ? [{ type: 'Employee' as const, id: result.employeeId }]
+          : []),
       ],
     }),
 

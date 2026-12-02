@@ -3,7 +3,6 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 
 import { ToastBanner, useToast } from '@/hooks/useToast'
-
 import { Feature } from '@/features/rbac/components/Feature'
 import { useOptionalFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess'
 import { useOptionalRbacSession } from '@/features/rbac/hooks/useRbacSession'
@@ -39,13 +38,14 @@ import { CreateEmployeeLoginPanel } from '../components/CreateEmployeeLoginPanel
 import { EmployeeBiometricAttendanceCard } from '../components/EmployeeBiometricAttendanceCard'
 import { EmployeeBiometricLinkEditor } from '../components/EmployeeBiometricLinkEditor'
 import { EmployeeNotice } from '../components/EmployeeNotice'
+import { OwnEmployeeAccountProfileView } from '../components/OwnEmployeeAccountProfileView'
+import { OwnEmployeeFullProfileView } from '../components/OwnEmployeeFullProfileView'
 import { EmployeeProfileForm } from '../components/EmployeeProfileForm'
-import { employeeDirectoryMock } from '../mocks/employeeDirectory.mock'
 import type {
   EmployeeActivityItem,
-  EmployeeProfile,
   EmployeeProfileFormState,
 } from '../types/employeeProfile.types'
+import { useOwnEmployeeProfile } from '../hooks/useOwnEmployeeProfile'
 import { isNotFoundError } from '../utils/queryViewState'
 import { validateEmployeeUpdate } from '../validation/employeeForm.schema'
 
@@ -79,7 +79,7 @@ export function EmployeeProfilePage({
 }: EmployeeProfilePageProps) {
   const { employeeId: routeId } = useParams()
   const id = employeeIdParam ?? routeId
-  if (ownProfile) return <SampleOwnProfile />
+  if (ownProfile) return <OwnEmployeeProfile />
   return <ServerEmployeeProfile id={id ?? ''} />
 }
 
@@ -492,85 +492,51 @@ function ActivityList({ items }: { items: EmployeeActivityItem[] }) {
 }
 
 // ---------------------------------------------------------------------------
-// Self-service: no /employees/me endpoint, so this stays on sample data.
+// Employee self-service: GET/PATCH /employees/me.
 // ---------------------------------------------------------------------------
 
-function SampleOwnProfile() {
-  const { canAccess } = useOptionalFeatureAccess()
-  const initial = useMemo(() => structuredClone(employeeDirectoryMock[0]), [])
-  const [profile, setProfile] = useState<EmployeeProfile>(initial)
-  const [form, setForm] = useState<EmployeeProfileFormState>(() => toFormState(initial))
-  const [note, setNote] = useState<string | null>(null)
-  const canEdit = canAccess('employee.profile.own')
+function OwnEmployeeProfile() {
+  const profile = useOwnEmployeeProfile()
 
-  const save = () => {
-    if (!canEdit) return
-    setProfile((prev) => ({
-      ...prev,
-      ...form,
-      activityHistory: [sessionActivity('Profile saved (UI session)', 'Employee'), ...prev.activityHistory],
-    }))
-    setNote('Profile updated in UI session only. No self-service profile API is available yet.')
+  if (profile.record) {
+    return (
+      <OwnEmployeeFullProfileView
+        record={profile.record}
+        isFetching={profile.isRefreshing}
+        onRefresh={profile.refresh}
+        allowSelfSave={profile.allowSelfSave}
+      />
+    )
+  }
+
+  if (profile.isLoading) {
+    return (
+      <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-6" aria-busy="true">
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-4 w-72" />
+        <Skeleton className="h-[420px] w-full rounded-2xl" />
+      </div>
+    )
+  }
+
+  if (profile.useAccountFallback || profile.authUser) {
+    return (
+      <OwnEmployeeAccountProfileView
+        authUser={profile.authUser}
+        user={profile.user}
+        userDetailSkipped={profile.userDetailSkipped}
+        userLoadFailed={profile.userLoadFailed}
+        employeeProfileIncomplete={profile.employeeProfileIncomplete}
+        isRefreshing={profile.isRefreshing}
+        onRefresh={profile.refresh}
+        employeeProfileDenied={profile.employeeProfileDenied}
+      />
+    )
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-6">
-      <div>
-        <div className="mb-2 flex flex-wrap gap-2">
-          <Badge variant="warning">Sample data</Badge>
-          <Badge variant="secondary">{profile.employmentStatus}</Badge>
-        </div>
-        <h1 className="text-2xl font-bold tracking-tight text-navy">My Profile</h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          {profile.firstName} {profile.lastName} · {profile.employeeId} · {profile.department}
-        </p>
-      </div>
-
-      {note ? <EmployeeNotice tone="warning">{note}</EmployeeNotice> : null}
-
-      <Tabs defaultValue="details">
-        <TabsList>
-          <TabsTrigger value="details">Profile details</TabsTrigger>
-          <TabsTrigger value="activity">Activity history</TabsTrigger>
-        </TabsList>
-        <TabsContent value="details" className="mt-4">
-          <Card className="border-border-soft shadow-sm">
-            <CardHeader>
-              <CardTitle>Profile information</CardTitle>
-              <CardDescription>
-                {canEdit
-                  ? 'Edit and save changes locally until a self-service API is available.'
-                  : 'View-only access for your role.'}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <EmployeeProfileForm value={form} onChange={setForm} readOnly={!canEdit} />
-              {canEdit ? (
-                <Button type="button" onClick={save}>
-                  Save Profile
-                </Button>
-              ) : (
-                <Feature name="employee.registration.view">
-                  <p className="text-sm text-text-secondary">
-                    Editing is disabled for your role.
-                  </p>
-                </Feature>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="activity" className="mt-4">
-          <Card className="border-border-soft shadow-sm">
-            <CardHeader>
-              <CardTitle>Employee activity history</CardTitle>
-              <CardDescription>Status and profile change trail</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ActivityList items={profile.activityHistory} />
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+    <div className="mx-auto flex w-full max-w-[1100px] flex-col items-start gap-4">
+      <EmployeeNotice tone="error">Sign in to view your profile.</EmployeeNotice>
     </div>
   )
 }

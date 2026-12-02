@@ -4,7 +4,6 @@ import {
   FileCheck2,
   Handshake,
   Percent,
-  RefreshCw,
   UserCheck,
   UserMinus,
   Users,
@@ -12,6 +11,11 @@ import {
 
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import {
+  SmoothRefreshButton,
+  SmoothRefreshFrame,
+  useSmoothRefresh,
+} from '@/components/ui/smooth-refresh'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getApiErrorMessage } from '@/services/api/errors'
@@ -38,6 +42,12 @@ export function RecruitmentAnalyticsPage() {
     void pipeline.refetch()
   }
 
+  const refresh = useSmoothRefresh({
+    isFetching:
+      (analytics.isFetching && Boolean(analytics.data)) ||
+      (pipeline.isFetching && Boolean(pipeline.data)),
+  })
+
   const metrics = analytics.data
   const stats = metrics
     ? [
@@ -60,12 +70,18 @@ export function RecruitmentAnalyticsPage() {
     <RecruitmentPageShell
       activeSection="Analytics"
       trailing={
-        <Button type="button" variant="outline" onClick={refetch}>
-          <RefreshCw className="h-4 w-4" />
-          Refresh
-        </Button>
+        <SmoothRefreshButton
+          isRefreshing={refresh.isRefreshing}
+          disabled={analytics.isLoading || pipeline.isLoading}
+          onRefresh={() =>
+            void refresh.run(async () => {
+              await Promise.all([analytics.refetch(), pipeline.refetch()])
+            })
+          }
+        />
       }
     >
+      <SmoothRefreshFrame refreshing={refresh.isRefreshing}>
       {analytics.isError || pipeline.isError ? (
         <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {getApiErrorMessage(analytics.error ?? pipeline.error, 'Could not load analytics.')}
@@ -99,6 +115,7 @@ export function RecruitmentAnalyticsPage() {
           </CardContent>
         </Card>
       </div>
+      </SmoothRefreshFrame>
     </RecruitmentPageShell>
   )
 }
