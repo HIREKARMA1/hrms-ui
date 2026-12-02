@@ -3,6 +3,10 @@
  */
 import { SmoothRefreshButton, useSmoothRefresh } from '@/components/ui/smooth-refresh'
 import { Input } from '@/components/ui/input'
+import { RefreshCw } from 'lucide-react'
+
+import { Button } from '@/components/ui/button'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -39,22 +43,22 @@ export function AttendanceReportRangeControls({
   const refresh = useSmoothRefresh({ isFetching })
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <div className="space-y-1">
+      <div className="w-[180px] space-y-1">
         <Label htmlFor={`${idPrefix}-from`}>From</Label>
-        <Input
+        <DatePicker
           id={`${idPrefix}-from`}
-          type="date"
           value={range.fromDate}
-          onChange={(event) => onRangeChange({ ...range, fromDate: event.target.value })}
+          onChange={(fromDate) => onRangeChange({ ...range, fromDate })}
+          placeholder="From date"
         />
       </div>
-      <div className="space-y-1">
+      <div className="w-[180px] space-y-1">
         <Label htmlFor={`${idPrefix}-to`}>To</Label>
-        <Input
+        <DatePicker
           id={`${idPrefix}-to`}
-          type="date"
           value={range.toDate}
-          onChange={(event) => onRangeChange({ ...range, toDate: event.target.value })}
+          onChange={(toDate) => onRangeChange({ ...range, toDate })}
+          placeholder="To date"
         />
       </div>
       <div className="space-y-1">

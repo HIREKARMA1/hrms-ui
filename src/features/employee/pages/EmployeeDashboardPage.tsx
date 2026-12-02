@@ -10,10 +10,10 @@ import {
   Palmtree,
   UserRound,
 } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import {  Megaphone } from 'lucide-react'
-// import { Link } from 'react-router-dom'
+import { Megaphone } from 'lucide-react'
 
 import {
   ApprovalStatusBadge,
@@ -38,9 +38,15 @@ import {
   QuickActionCard,
   WelcomeSection,
 } from '@/features/dashboard/components/shared'
+import { LeaveToastProvider } from '@/features/leave/components/LeaveToastProvider'
+import { MyLeaveApplyLeaveDialogHost } from '@/features/leave/components/myLeave/MyLeaveApplyLeaveDialogHost'
+import { LeaveProvider } from '@/features/leave/context/LeaveProvider'
 import { useGetHolidaysQuery } from '@/features/leave/api/holidaysApi'
 import { useGetLeaveBalanceQuery, useGetLeaveHistoryQuery } from '@/features/leave/api/leaveApi'
+import { useLeave } from '@/features/leave/hooks/useLeave'
+import { useLeavePermissions } from '@/features/leave/hooks/useLeavePermissions'
 import { JOBS_PAGE_SIZE, useListJobsQuery } from '@/features/recruitment/api/jobsApi'
+import { useListMyPayslipsQuery } from '@/features/payroll/api/payrollApi'
 import { Feature } from '@/features/rbac/components/Feature'
 import { getApiErrorMessage } from '@/services/api/errors'
  import {Table,
@@ -92,6 +98,19 @@ function LeaveStatusBadge({ status }: { status: LeaveRequestStatus }) {
 }
 
 export function EmployeeDashboardPage() {
+  return (
+    <LeaveProvider>
+      <LeaveToastProvider>
+        <EmployeeDashboardPageContent />
+      </LeaveToastProvider>
+    </LeaveProvider>
+  )
+}
+
+function EmployeeDashboardPageContent() {
+  const [applyLeaveOpen, setApplyLeaveOpen] = useState(false)
+  const permissions = useLeavePermissions()
+  const { loading: leaveSnapshotLoading } = useLeave()
   const { user } = useAuthenticatedUser()
   const displayName = user ? getUserDisplayName(user) : 'Employee'
   const employeeId = user?.employeeId?.trim() || ''
@@ -130,6 +149,12 @@ export function EmployeeDashboardPage() {
   const openJobs = jobs.data?.items?.slice(0, 4) ?? []
 
   const data = useEmployeeDashboardData()
+
+  function handleLeaveApplied() {
+    void balance.refetch()
+    void leaveHistory.refetch()
+    data.refetchLeave()
+  }
 
   return (
     <div className={DASH_SHELL}>
@@ -265,9 +290,17 @@ export function EmployeeDashboardPage() {
           <DashboardChartCard
             title="My Leave"
             action={
-              <Button asChild size="sm" className="bg-[#0F766E] hover:bg-[#115E59]">
-                <Link to="/employee/leave">Apply Leave</Link>
-              </Button>
+              employeeId && permissions.canCreate ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  className="bg-[#0F766E] hover:bg-[#115E59]"
+                  disabled={leaveSnapshotLoading}
+                  onClick={() => setApplyLeaveOpen(true)}
+                >
+                  Apply Leave
+                </Button>
+              ) : null
             }
           >
             {!employeeId ? (
@@ -304,6 +337,12 @@ export function EmployeeDashboardPage() {
               </ul>
             )}
           </DashboardChartCard>
+          <MyLeaveApplyLeaveDialogHost
+            open={applyLeaveOpen}
+            onOpenChange={setApplyLeaveOpen}
+            year={String(year)}
+            onApplied={handleLeaveApplied}
+          />
           <Card className="border-border-soft shadow-sm">
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
               <div>
@@ -487,15 +526,9 @@ export function EmployeeDashboardPage() {
         </div>  
 
 
-      <DashboardChartCard
-        title="My Payroll"
-        description="Payslip APIs are not available in the current frontend RTK client."
-      >
-        <DashboardEmptyState
-          title="Payroll data unavailable"
-          description="No production payroll RTK Query endpoints are wired. Use Payroll Management when available."
-        />
-      </DashboardChartCard>
+      <Feature name="payroll.payslips.self">
+        <MyPayslipsDashboardCard />
+      </Feature>
       {data.canAnnouncements ? (
         <Card className="border-border-soft shadow-sm">
           <CardHeader>
@@ -533,6 +566,61 @@ export function EmployeeDashboardPage() {
       ) : null}
     </div>
     </div>
+  )
+}
+
+function MyPayslipsDashboardCard() {
+  const slips = useListMyPayslipsQuery()
+  const items = (slips.data?.items ?? []) as Array<{
+    id: string
+    year: number
+    month: number
+    cycleDay: number
+    net: string | number
+    salaryPaymentStatus: string
+  }>
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = now.getMonth() + 1
+  const currentMonth = items.filter((slip) => slip.year === year && slip.month === month)
+
+  return (
+    <DashboardChartCard
+      title="My Payroll"
+      description="Salary slips generated by HR for your employee record."
+    >
+      {slips.isError ? (
+        <DashboardEmptyState title="Could not load payslips" />
+      ) : slips.isLoading ? (
+        <DashboardEmptyState title="Loading payslips…" />
+      ) : (
+        <div className="space-y-3">
+          {currentMonth.length === 0 ? (
+            <DashboardEmptyState
+              title="Salary slip not generated this month"
+              description="When HR generates your salary slip, it will show here for download."
+            />
+          ) : null}
+          {items.length === 0 ? null : (
+            <ul className="space-y-2">
+              {items.slice(0, 5).map((slip) => (
+                <li key={slip.id} className="flex items-center justify-between text-sm">
+                  <span className="font-medium text-navy">
+                    {slip.month}/{slip.year} · cycle {slip.cycleDay}
+                  </span>
+                  <span className="text-text-secondary">
+                    ₹{Number(slip.net).toLocaleString('en-IN')} · {slip.salaryPaymentStatus}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Button asChild variant="outline" size="sm">
+            <Link to="/employee/payslips">Open My Payslips</Link>
+          </Button>
+        </div>
+      )}
+    </DashboardChartCard>
   )
 }
 

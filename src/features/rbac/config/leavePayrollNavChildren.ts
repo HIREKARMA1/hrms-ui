@@ -12,10 +12,6 @@ import { payrollNavChildrenForRole } from '@/features/payroll/utils/payrollNavCh
 
 import type { BackendRoleCode, RoleNavChild } from '../types/roles'
 
-function toRoleNavChildren(items: { title: string; path: string }[]): RoleNavChild[] {
-  return items.map(({ title, path }) => ({ title, path }))
-}
-
 /** Leave → Calendar hidden from sidebar (use Office Calendar). Route `/leave/calendar` still works. */
 function toLeaveNavChildren(items: { title: string; path: string }[]): RoleNavChild[] {
   return items
@@ -35,12 +31,27 @@ export function leaveNavChildrenForRbac(
   return toLeaveNavChildren(roleCode === 'SUPER_ADMIN' ? children.filter(({ title }) => title !== 'My Leave') : children)
 }
 
+const PAYROLL_TAB_FEATURE: Record<string, RoleNavChild['feature']> = {
+  Overview: 'payroll.overview',
+  'Employee Payroll': 'payroll.overview',
+  'Salary Structures': 'payroll.structures',
+  'Variable Pay': 'payroll.variable',
+  'Final Settlement': 'payroll.settlement',
+  Invoices: 'finance.invoices',
+  'Invoice History': 'finance.invoices',
+  'My Payslips': 'payroll.payslips.self',
+}
+
 export function payrollNavChildrenForRbac(
   roleCode: BackendRoleCode,
   routePrefix: string,
 ): RoleNavChild[] {
   const role = roleCode as UserRole
-  return toRoleNavChildren(payrollNavChildrenForRole(role, `${routePrefix}/payroll`))
+  return payrollNavChildrenForRole(role, `${routePrefix}/payroll`).map(({ title, path }) => ({
+    title,
+    path,
+    feature: PAYROLL_TAB_FEATURE[title],
+  }))
 }
 
 export function employeeLeaveNavChildren(): RoleNavChild[] {
@@ -48,5 +59,9 @@ export function employeeLeaveNavChildren(): RoleNavChild[] {
 }
 
 export function employeePayrollNavChildren(): RoleNavChild[] {
-  return toRoleNavChildren(payrollNavChildrenForRole('EMPLOYEE', '/employee/payslips'))
+  return payrollNavChildrenForRole('EMPLOYEE', '/employee/payslips').map(({ title, path }) => ({
+    title,
+    path,
+    feature: PAYROLL_TAB_FEATURE[title],
+  }))
 }

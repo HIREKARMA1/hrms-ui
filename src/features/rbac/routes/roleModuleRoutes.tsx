@@ -1,11 +1,11 @@
 import type { ReactElement } from 'react'
 import { Route } from 'react-router-dom'
 
-import { AttendanceCorrectionsPage } from '@/features/attendance/pages/AttendanceCorrectionsPage'
+// import { AttendanceCorrectionsPage } from '@/features/attendance/pages/AttendanceCorrectionsPage'
 import { AttendanceOverviewPage } from '@/features/attendance/pages/AttendanceOverviewPage'
 import { AttendanceReportsPage } from '@/features/attendance/pages/AttendanceReportsPage'
 import { AttendanceSettingsPage } from '@/features/attendance/pages/AttendanceSettingsPage'
-import { CheckInPage } from '@/features/attendance/pages/CheckInPage'
+// import { CheckInPage } from '@/features/attendance/pages/CheckInPage'
 import { DailyAttendancePage } from '@/features/attendance/pages/DailyAttendancePage'
 import { HolidayPage } from '@/features/attendance/pages/HolidayPage'
 import { OvertimePage } from '@/features/attendance/pages/OvertimePage'
@@ -208,27 +208,28 @@ export function createOrgRoleModuleRoutes(prefix: RolePrefix): ReactElement[] {
         </RequireAccess>
       }
     />,
-    <Route
-      key={`${prefix}-attendance-check-in`}
-      path={`/${prefix}/attendance/check-in`}
-      element={
-        <RequireAccess feature="attendance.checkIn" featureLabel="Check-in / Check-out">
-          <CheckInPage />
-        </RequireAccess>
-      }
-    />,
-    <Route
-      key={`${prefix}-attendance-corrections`}
-      path={`/${prefix}/attendance/corrections`}
-      element={
-        <RequireAccess
-          feature="attendance.corrections"
-          featureLabel="Attendance Corrections"
-        >
-          <AttendanceCorrectionsPage />
-        </RequireAccess>
-      }
-    />,
+    // Hidden for now — Check-in / Check-out and Attendance Corrections.
+    // <Route
+    //   key={`${prefix}-attendance-check-in`}
+    //   path={`/${prefix}/attendance/check-in`}
+    //   element={
+    //     <RequireAccess feature="attendance.checkIn" featureLabel="Check-in / Check-out">
+    //       <CheckInPage />
+    //     </RequireAccess>
+    //   }
+    // />,
+    // <Route
+    //   key={`${prefix}-attendance-corrections`}
+    //   path={`/${prefix}/attendance/corrections`}
+    //   element={
+    //     <RequireAccess
+    //       feature="attendance.corrections"
+    //       featureLabel="Attendance Corrections"
+    //     >
+    //       <AttendanceCorrectionsPage />
+    //     </RequireAccess>
+    //   }
+    // />,
     <Route
       key={`${prefix}-attendance-regularization`}
       path={`/${prefix}/attendance/regularization`}

@@ -87,16 +87,17 @@ function attendanceChildren(prefix: string): RoleNavItem['children'] {
       path: `${prefix}/attendance/daily`,
       feature: 'attendance.daily',
     },
-    {
-      title: 'Check-in / Check-out',
-      path: `${prefix}/attendance/check-in`,
-      feature: 'attendance.checkIn',
-    },
-    {
-      title: 'Attendance Corrections',
-      path: `${prefix}/attendance/corrections`,
-      feature: 'attendance.corrections',
-    },
+    // Hidden for now — biometric punch-first flow; re-enable when needed.
+    // {
+    //   title: 'Check-in / Check-out',
+    //   path: `${prefix}/attendance/check-in`,
+    //   feature: 'attendance.checkIn',
+    // },
+    // {
+    //   title: 'Attendance Corrections',
+    //   path: `${prefix}/attendance/corrections`,
+    //   feature: 'attendance.corrections',
+    // },
     {
       title: 'Attendance Regularization',
       path: `${prefix}/attendance/regularization`,
@@ -217,6 +218,7 @@ const superAdminNav: RoleNavItem[] = [
     title: 'Payroll Management',
     path: '/superadmin/payroll',
     iconName: 'Wallet',
+    feature: 'payroll.overview',
     children: payrollNavChildrenForRbac('SUPER_ADMIN', '/superadmin'),
   },
   {
@@ -347,6 +349,7 @@ const hrAdminNav: RoleNavItem[] = [
     title: 'Payroll Management',
     path: '/hradmin/payroll',
     iconName: 'Wallet',
+    feature: 'payroll.overview',
     children: payrollNavChildrenForRbac('HR_ADMIN', '/hradmin'),
   },
   {
@@ -437,12 +440,6 @@ const managerNav: RoleNavItem[] = [
     children: leaveNavChildrenForRbac('MANAGER', '/manager'),
   },
   {
-    title: 'Payroll Management',
-    path: '/manager/payroll',
-    iconName: 'Wallet',
-    children: payrollNavChildrenForRbac('MANAGER', '/manager'),
-  },
-  {
     title: 'Onboarding',
     path: '/hr/employees/add',
     iconName: 'UserRoundPlus',
@@ -501,18 +498,19 @@ const employeeNav: RoleNavItem[] = [
     iconName: 'ClipboardList',
     feature: 'attendance.my',
   },
-  {
-    title: 'Check In / Check Out',
-    path: '/employee/check-in',
-    iconName: 'Clock',
-    feature: 'attendance.checkIn',
-  },
-  {
-    title: 'Attendance Corrections',
-    path: '/employee/attendance/corrections',
-    iconName: 'ClipboardList',
-    feature: 'attendance.corrections',
-  },
+  // Hidden for now — biometric punch-first flow; re-enable when needed.
+  // {
+  //   title: 'Check In / Check Out',
+  //   path: '/employee/check-in',
+  //   iconName: 'Clock',
+  //   feature: 'attendance.checkIn',
+  // },
+  // {
+  //   title: 'Attendance Corrections',
+  //   path: '/employee/attendance/corrections',
+  //   iconName: 'ClipboardList',
+  //   feature: 'attendance.corrections',
+  // },
   {
     title: 'My Regularization Requests',
     path: '/employee/attendance/regularization',
@@ -529,6 +527,7 @@ const employeeNav: RoleNavItem[] = [
     title: 'Payroll Management',
     path: '/employee/payslips',
     iconName: 'Wallet',
+    feature: 'payroll.payslips.self',
     children: employeePayrollNavChildren(),
   },
   {

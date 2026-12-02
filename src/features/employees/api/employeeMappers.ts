@@ -166,10 +166,12 @@ export function mapEmployee(employee: BackendEmployee, apiBaseUrl: string): Empl
     id: employee.id,
     employeeId: employee.employeeCode,
     employeeCode: employee.employeeCode,
-    firstName: employee.firstName,
-    lastName: employee.lastName,
+    firstName: employee.firstName ?? '',
+    lastName: employee.lastName ?? '',
     profilePictureName: employee.photoUrl ? employee.photoUrl.split('/').pop() ?? '' : '',
-    profilePictureUrl: employee.photoUrl ?? '',
+    profilePictureUrl: employee.photoUrl
+      ? resolveServerFileUrl(employee.photoUrl, apiBaseUrl)
+      : '',
     dateOfBirth: isoToDateInput(employee.dateOfBirth),
     gender: employee.gender ?? '',
     maritalStatus: employee.maritalStatus ?? '',
