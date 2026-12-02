@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { SmoothRefreshButton, SmoothRefreshFrame, useSmoothRefresh } from '@/components/ui/smooth-refresh'
 import { Textarea } from '@/components/ui/textarea'
 import type { AttendanceRegularizationRequestRecord } from '../../types/api/attendanceRegularization.types'
 import { formatAttendanceDate } from '../../utils/attendanceReportDisplay'
@@ -29,15 +30,25 @@ export function AttendanceRegularizationRequestList({
 }: Props) {
   const [rejectId, setRejectId] = useState<string | null>(null)
   const [rejectReason, setRejectReason] = useState('')
+  const refresh = useSmoothRefresh()
 
   return (
-    <section className="overflow-x-auto rounded-2xl border border-border-soft bg-white shadow-sm">
+    <SmoothRefreshFrame
+      refreshing={refresh.isRefreshing}
+      className="overflow-x-auto rounded-2xl border border-border-soft bg-white shadow-sm"
+    >
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border-soft px-5 py-4">
         <div>
           <h2 className="text-base font-semibold text-navy">{title}</h2>
           {canReview ? <p className="mt-1 text-xs text-text-secondary">Review employee and HR requests before attendance is updated.</p> : null}
         </div>
-        {onRefresh ? <Button type="button" size="sm" variant="outline" onClick={onRefresh}>Refresh</Button> : null}
+        {onRefresh ? (
+          <SmoothRefreshButton
+            size="sm"
+            isRefreshing={refresh.isRefreshing}
+            onRefresh={() => void refresh.run(() => onRefresh())}
+          />
+        ) : null}
       </header>
       {error ? <p className="p-4 text-sm text-rose-700">{error}</p> : null}
       {loading && items.length === 0 ? <p className="p-4 text-sm text-text-secondary">Loading requests…</p> : null}
@@ -122,6 +133,6 @@ export function AttendanceRegularizationRequestList({
           </tbody>
         </table>
       ) : null}
-    </section>
+    </SmoothRefreshFrame>
   )
 }

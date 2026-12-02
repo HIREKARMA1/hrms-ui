@@ -1,10 +1,15 @@
-import { Copy, Eye, Plus, RefreshCw } from 'lucide-react'
+import { Copy, Eye, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 import { Feature } from '@/features/rbac/components/Feature'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  SmoothRefreshButton,
+  SmoothRefreshFrame,
+  useSmoothRefresh,
+} from '@/components/ui/smooth-refresh'
 import {
   Select,
   SelectContent,
@@ -71,6 +76,9 @@ export function OrganisationOnboardingPage() {
 
   const items = list.data?.items ?? []
   const total = list.data?.total ?? 0
+  const refresh = useSmoothRefresh({
+    isFetching: list.isFetching && Boolean(list.data),
+  })
 
   const emptyLabel = useMemo(() => {
     if (status === ALL) return 'No organisation onboardings yet.'
@@ -101,15 +109,11 @@ export function OrganisationOnboardingPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void list.refetch()}
-            disabled={list.isFetching}
-          >
-            <RefreshCw className={`mr-2 h-4 w-4 ${list.isFetching ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
+          <SmoothRefreshButton
+            isRefreshing={refresh.isRefreshing}
+            disabled={list.isLoading}
+            onRefresh={() => void refresh.run(() => list.refetch())}
+          />
           <Feature name="onboarding.create">
             <Button type="button" onClick={() => setCreateOpen(true)}>
               <Plus className="mr-2 h-4 w-4" />
@@ -155,7 +159,10 @@ export function OrganisationOnboardingPage() {
         <p className="text-sm text-slate-500">{total} total</p>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm">
+      <SmoothRefreshFrame
+        refreshing={refresh.isRefreshing}
+        className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm"
+      >
         <Table>
           <TableHeader>
             <TableRow>
@@ -219,7 +226,7 @@ export function OrganisationOnboardingPage() {
             ))}
           </TableBody>
         </Table>
-      </div>
+      </SmoothRefreshFrame>
 
       <CreateOnboardingAccountDialog
         open={createOpen}

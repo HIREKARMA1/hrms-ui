@@ -2,9 +2,11 @@
  * HR Balances: live org-wide overview from employee leave policies (hr-overview).
  */
 
-import { RefreshCw } from 'lucide-react'
-
-import { Button } from '@/components/ui/button'
+import {
+  SmoothRefreshButton,
+  SmoothRefreshFrame,
+  useSmoothRefresh,
+} from '@/components/ui/smooth-refresh'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import {
@@ -39,6 +41,9 @@ export function BalancesHrOverviewLiveSection({
   orgLeaveTypes = [],
 }: BalancesHrOverviewLiveSectionProps) {
   const vm = useBalancesHrOverviewLive(search, onSearchChange, snapshotEmployees, orgLeaveTypes)
+  const refresh = useSmoothRefresh({
+    isFetching: vm.isFetching && vm.rows.length > 0,
+  })
 
   if (!vm.canFetch) return null
 
@@ -83,17 +88,13 @@ export function BalancesHrOverviewLiveSection({
                   </SelectContent>
                 </Select>
               </div>
-              <Button
-                type="button"
-                variant="outline"
+              <SmoothRefreshButton
                 size="sm"
                 className="h-10 gap-1"
-                disabled={vm.isFetching}
-                onClick={() => void vm.refetch()}
-              >
-                <RefreshCw className={`h-4 w-4 ${vm.isFetching ? 'animate-spin' : ''}`} aria-hidden />
-                Refresh
-              </Button>
+                isRefreshing={refresh.isRefreshing}
+                disabled={vm.isFetching && vm.rows.length === 0}
+                onRefresh={() => void refresh.run(() => vm.refetch())}
+              />
             </div>
           </div>
           <div className="px-4 pb-2">
@@ -106,6 +107,7 @@ export function BalancesHrOverviewLiveSection({
               total={vm.total}
             />
           </div>
+          <SmoothRefreshFrame refreshing={refresh.isRefreshing}>
           <HrOverviewBalancesTable
             rows={vm.rows}
             typeCodes={vm.typeCodes}
@@ -120,6 +122,7 @@ export function BalancesHrOverviewLiveSection({
             canGoNext={vm.canGoNext}
             onPageChange={vm.setPage}
           />
+          </SmoothRefreshFrame>
         </CardContent>
       </Card>
     </div>

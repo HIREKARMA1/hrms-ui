@@ -1,10 +1,14 @@
 /**
  * GET /employees roster for Attendance Reports — search, copy code/id, fill live lookup.
  */
-import { RefreshCw, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useCallback } from 'react'
 
-import { Button } from '@/components/ui/button'
+import {
+  SmoothRefreshButton,
+  SmoothRefreshFrame,
+  useSmoothRefresh,
+} from '@/components/ui/smooth-refresh'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -28,6 +32,9 @@ export function AttendanceReportsEmployeeRoster({
   const roster = useAttendanceReportsEmployeeRoster()
   const { active, page, rows, pageInfo, showPagination, pageSize, search, setSearch, skip, setSkip } =
     roster
+  const refresh = useSmoothRefresh({
+    isFetching: active.isFetching && Boolean(page),
+  })
 
   const onCopyField = useCallback(
     async (label: string, value: string) => {
@@ -60,17 +67,13 @@ export function AttendanceReportsEmployeeRoster({
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <Button
-            type="button"
-            variant="outline"
+          <SmoothRefreshButton
             size="sm"
             className="gap-1"
-            disabled={active.isFetching}
-            onClick={() => void active.refetch()}
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${active.isFetching ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
+            isRefreshing={refresh.isRefreshing}
+            disabled={active.isLoading}
+            onRefresh={() => void refresh.run(() => active.refetch())}
+          />
         </div>
 
         {active.isError ? (
@@ -86,11 +89,13 @@ export function AttendanceReportsEmployeeRoster({
             <Skeleton className="h-9 w-full" />
           </div>
         ) : (
-          <AttendanceReportsRosterTable
-            rows={rows}
-            onCopyField={(label, value) => void onCopyField(label, value)}
-            onUseInReport={onUseInReport}
-          />
+          <SmoothRefreshFrame refreshing={refresh.isRefreshing}>
+            <AttendanceReportsRosterTable
+              rows={rows}
+              onCopyField={(label, value) => void onCopyField(label, value)}
+              onUseInReport={onUseInReport}
+            />
+          </SmoothRefreshFrame>
         )}
 
         {showPagination && pageInfo ? (

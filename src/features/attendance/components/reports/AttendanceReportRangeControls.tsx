@@ -1,9 +1,7 @@
 /**
  * From / to / source filters and refresh for live attendance report cards.
  */
-import { RefreshCw } from 'lucide-react'
-
-import { Button } from '@/components/ui/button'
+import { SmoothRefreshButton, useSmoothRefresh } from '@/components/ui/smooth-refresh'
 import { DatePicker } from '@/components/ui/date-picker'
 import { Label } from '@/components/ui/label'
 import {
@@ -38,6 +36,7 @@ export function AttendanceReportRangeControls({
   refreshDisabled = false,
   isFetching = false,
 }: AttendanceReportRangeControlsProps) {
+  const refresh = useSmoothRefresh({ isFetching })
   return (
     <div className="flex flex-wrap items-end gap-3">
       <div className="w-[180px] space-y-1">
@@ -73,17 +72,13 @@ export function AttendanceReportRangeControls({
           </SelectContent>
         </Select>
       </div>
-      <Button
-        type="button"
-        variant="outline"
+      <SmoothRefreshButton
         size="sm"
         className="gap-1"
         disabled={refreshDisabled}
-        onClick={onRefresh}
-      >
-        <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
-        Refresh
-      </Button>
+        isRefreshing={refresh.isRefreshing}
+        onRefresh={() => void refresh.run(() => onRefresh())}
+      />
     </div>
   )
 }

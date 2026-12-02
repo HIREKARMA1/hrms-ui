@@ -88,3 +88,43 @@ body {
 :focus-visible {
   outline-color: #14b8a6;
 }
+
+/* Smooth soft-refresh: progress sweep + gentle icon spin (User Management). */
+@keyframes hrms-refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes hrms-refresh-progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(30%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@keyframes hrms-refresh-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.hrms-refresh-spin {
+  animation: hrms-refresh-spin 0.75s linear infinite;
+}
+
+.hrms-refresh-progress {
+  animation: hrms-refresh-progress 1.1s ease-in-out infinite;
+}
+
+.hrms-refresh-overlay {
+  animation: hrms-refresh-fade-in 0.2s ease-out;
+}
