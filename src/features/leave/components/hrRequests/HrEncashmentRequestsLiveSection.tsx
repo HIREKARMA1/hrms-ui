@@ -63,7 +63,7 @@ export function HrEncashmentRequestsLiveSection({
       <HrEncashmentRequestsTable
         rows={[]}
         employeeName={employeeName}
-        emptyLabel="You need leave encashments read access to load requests from the API."
+        emptyLabel="You need leave encashments read access to view requests."
       />
     )
   }
@@ -93,7 +93,7 @@ export function HrEncashmentRequestsLiveSection({
         busyId={busyId}
         emptyLabel={
           allRows.length === 0
-            ? 'No encashment requests returned from the API.'
+            ? 'No encashment requests found.'
             : 'No encashment requests match your filters.'
         }
       />

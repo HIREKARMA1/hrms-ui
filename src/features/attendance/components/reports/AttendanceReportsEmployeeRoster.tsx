@@ -46,7 +46,7 @@ export function AttendanceReportsEmployeeRoster({
       <CardHeader>
         <CardTitle className="text-navy">Employee roster</CardTitle>
         <CardDescription>
-          From GET /employees — copy code or HRMS id, or use in the live report below.
+          Search the employee directory — copy code or HRMS id, or use an employee in the report below.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

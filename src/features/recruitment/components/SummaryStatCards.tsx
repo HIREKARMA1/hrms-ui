@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { OverviewStatLink } from '@/components/navigation/OverviewStatLink'
 
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
@@ -44,14 +44,14 @@ export function SummaryStatCards({ stats }: { stats: SummaryStat[] }) {
           </Card>
         )
         return stat.to ? (
-          <Link
+          <OverviewStatLink
             key={stat.label}
             to={stat.to}
             aria-label={`${stat.label}: ${stat.value}. Open related section`}
-            className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:ring-offset-2"
+            className="block cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:ring-offset-2"
           >
             {card}
-          </Link>
+          </OverviewStatLink>
         ) : (
           <div key={stat.label}>{card}</div>
         )

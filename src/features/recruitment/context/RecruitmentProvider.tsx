@@ -1,4 +1,7 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+
+import { useAppSelector } from '@/app/store/hooks'
+import { selectAccessToken } from '@/features/auth/store/authSlice'
 
 import {
   listCandidates,
@@ -14,10 +17,22 @@ type RecruitmentProviderProps = {
 }
 
 export function RecruitmentProvider({ children }: RecruitmentProviderProps) {
-  const [candidates, setCandidates] = useState<Candidate[]>(() => listCandidates())
-  const [jobs, setJobs] = useState<JobPosting[]>(() => listJobs())
-  const [interviews, setInterviews] = useState<Interview[]>(() => listInterviews())
+  const signedIn = Boolean(useAppSelector(selectAccessToken))
+  const [candidates, setCandidates] = useState<Candidate[]>([])
+  const [jobs, setJobs] = useState<JobPosting[]>([])
+  const [interviews, setInterviews] = useState<Interview[]>([])
 
+  useEffect(() => {
+    if (signedIn) {
+      setCandidates([])
+      setJobs([])
+      setInterviews([])
+      return
+    }
+    setCandidates(listCandidates())
+    setJobs(listJobs())
+    setInterviews(listInterviews())
+  }, [signedIn])
   const upsertInterview = useCallback(
     (editingId: string | null, form: InterviewFormState) => {
       if (!form.candidateId || !form.date) return

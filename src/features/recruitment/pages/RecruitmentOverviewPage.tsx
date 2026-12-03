@@ -1,14 +1,4 @@
-import {
-  Briefcase,
-  CalendarClock,
-  CheckCircle2,
-  FileCheck2,
-  Handshake,
-  RefreshCw,
-  UserCheck,
-  Users,
-  Wallet,
-} from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { useLocation } from 'react-router-dom'
@@ -29,6 +19,7 @@ import {
   useGetDashboardActivitiesQuery,
   useGetDashboardOverviewQuery,
   useGetRecentApplicationsQuery,
+  useGetRecruitmentAnalyticsQuery,
   useGetRecruitmentPipelineQuery,
   useGetUpcomingInterviewsQuery,
 } from '../api/analyticsApi'
@@ -40,31 +31,21 @@ import {
   SummaryStatCards,
 } from '../components'
 import { RECRUITMENT_CARD } from '../components/shared/recruitmentUi'
-import { recruitmentWorkspacePrefix } from '../utils/recruitmentRoutes'
+import { recruitmentOverviewStatsFromData } from '../utils/recruitmentOverviewStatLinks'
 export function RecruitmentOverviewPage() {
   const { pathname } = useLocation()
-  const workspace = recruitmentWorkspacePrefix(pathname)
-  const recruitmentPath = `/${workspace}/recruitment`
   const overview = useGetDashboardOverviewQuery()
   const pipeline = useGetRecruitmentPipelineQuery()
   const recent = useGetRecentApplicationsQuery()
   const upcoming = useGetUpcomingInterviewsQuery()
   const activities = useGetDashboardActivitiesQuery()
+  const recruitmentAnalytics = useGetRecruitmentAnalyticsQuery()
 
   const loading =
     overview.isLoading || pipeline.isLoading || recent.isLoading || upcoming.isLoading
 
   const stats = overview.data
-    ? [
-        { label: 'Total Open Jobs', value: overview.data.openJobs, icon: Briefcase, to: `${recruitmentPath}/jobs` },
-        { label: 'Total Candidates', value: overview.data.totalCandidates, icon: Users, to: `${recruitmentPath}/candidates` },
-        { label: 'Applications Received', value: overview.data.totalApplications, icon: FileCheck2, to: `${recruitmentPath}/pipeline` },
-        { label: 'Candidates Shortlisted', value: overview.data.shortlisted, icon: UserCheck, to: `${recruitmentPath}/pipeline?status=SHORTLISTED` },
-        { label: 'Interviews Scheduled', value: overview.data.interviewsScheduled, icon: CalendarClock, to: `${recruitmentPath}/interviews` },
-        { label: 'Offers Released', value: overview.data.offersReleased, icon: Handshake, to: `${recruitmentPath}/offers` },
-        { label: 'Candidates Joined', value: overview.data.joined, icon: CheckCircle2, to: `${recruitmentPath}/pipeline?status=JOINED` },
-        { label: 'Pending Offers', value: overview.data.pendingOffers, icon: Wallet, to: `${recruitmentPath}/offers` },
-      ]
+    ? recruitmentOverviewStatsFromData(pathname, overview.data)
     : []
 
   const refetchAll = () => {
@@ -73,10 +54,15 @@ export function RecruitmentOverviewPage() {
     void recent.refetch()
     void upcoming.refetch()
     void activities.refetch()
+    void recruitmentAnalytics.refetch()
   }
 
   const hasError =
-    overview.isError || pipeline.isError || recent.isError || upcoming.isError
+    overview.isError ||
+    pipeline.isError ||
+    recent.isError ||
+    upcoming.isError ||
+    recruitmentAnalytics.isError
 
   return (
     <RecruitmentPageShell
@@ -92,7 +78,11 @@ export function RecruitmentOverviewPage() {
       {hasError ? (
         <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {getApiErrorMessage(
-            overview.error ?? pipeline.error ?? recent.error ?? upcoming.error,
+            overview.error ??
+              pipeline.error ??
+              recent.error ??
+              upcoming.error ??
+              recruitmentAnalytics.error,
             'Could not load dashboard data.',
           )}
           <Button type="button" variant="outline" size="sm" className="mt-2" onClick={refetchAll}>
@@ -105,7 +95,7 @@ export function RecruitmentOverviewPage() {
 
       <div className="grid gap-4 xl:grid-cols-2">
         {pipeline.data ? <PipelineFunnelChart pipeline={pipeline.data} /> : <Skeleton className="h-72" />}
-        <MonthlyApplicationsChart />
+        <MonthlyApplicationsChart analytics={recruitmentAnalytics.data ?? null} />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">

@@ -58,7 +58,7 @@ export function EmployeeApprovalsTab({ viewer }: EmployeeApprovalsTabProps) {
     <div className="space-y-6">
       <LeaveTabHeader
         title="Approvals"
-        subtitle="Leave requests assigned to you in a multi-level approval workflow (from GET /leave-approval/pending)."
+        subtitle="Leave requests assigned to you in a multi-level approval workflow."
       />
       {queues.skippedNoEmployeeLink ? <WorkflowApproverQueueNotice /> : null}
       {!snapshot.api && !viewer.employeeId ? <LeaveEmployeeLinkNotice /> : null}

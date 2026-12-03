@@ -567,6 +567,7 @@ describe('create payload (POST /employees multipart)', () => {
         'PAN must look like ABCDE1234F.',
         'Date of Joining is required.',
         'Profile Photo is required. Upload a photo first.',
+        'Department is required.',
         'Permanent Address is required.',
         'IFSC must look like SBIN0001234.',
       ]),

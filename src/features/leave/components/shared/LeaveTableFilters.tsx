@@ -24,6 +24,8 @@ type LeaveTableFiltersProps = {
   onSelectChange?: (value: string) => void
   showing: number
   total: number
+  /** When set, replaces the default “Showing X of Y” line. */
+  summaryOverride?: string
   className?: string
 }
 
@@ -39,6 +41,7 @@ export function LeaveTableFilters({
   onSelectChange,
   showing,
   total,
+  summaryOverride,
   className,
 }: LeaveTableFiltersProps) {
   return (
@@ -76,7 +79,7 @@ export function LeaveTableFilters({
         </>
       ) : null}
       <p className="ml-auto text-xs text-hrms-text-secondary tabular-nums">
-        Showing {showing} of {total}
+        {summaryOverride ?? `Showing ${showing} of ${total}`}
       </p>
     </div>
   )

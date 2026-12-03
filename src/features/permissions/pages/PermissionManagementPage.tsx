@@ -1,5 +1,6 @@
 import { RefreshCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { ToastBanner, useToast } from '@/hooks/useToast'
@@ -7,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { getApiErrorMessage } from '@/services/api/errors'
 
 import {
+  PERMISSIONS_MAX_LIMIT,
   useListPermissionsCatalogQuery,
   useListPermissionsQuery,
 } from '../api/permissionsApi'
@@ -45,6 +47,11 @@ export function PermissionManagementPage() {
 
   const listQuery = useListPermissionsQuery(listArgs)
   const catalogQuery = useListPermissionsCatalogQuery()
+  const unfilteredStatsQuery = useListPermissionsQuery({ page: 1, limit: 1 })
+  const moduleSeedQuery = useListPermissionsQuery(
+    { page: 1, limit: PERMISSIONS_MAX_LIMIT },
+    { skip: catalogQuery.isSuccess && (catalogQuery.data?.length ?? 0) > 0 },
+  )
 
   const permissions = useMemo(
     () => (listQuery.data?.items ?? []).map(toManagedPermission),
@@ -56,16 +63,36 @@ export function PermissionManagementPage() {
     [catalogQuery.data],
   )
 
-  const modules = useMemo(() => getPermissionModules(catalog), [catalog])
+  const modules = useMemo(() => {
+    if (catalog.length > 0) return getPermissionModules(catalog)
+    const seedItems = (moduleSeedQuery.data?.items ?? []).map(toManagedPermission)
+    if (seedItems.length > 0) return getPermissionModules(seedItems)
+    return getPermissionModules(permissions)
+  }, [catalog, moduleSeedQuery.data?.items, permissions])
 
   const summary = useMemo(() => {
-    const usedInRoles = catalog.filter((item) => item.roleCount > 0).length
-    return {
-      total: catalog.length,
-      usedInRoles,
-      unused: catalog.length - usedInRoles,
+    const listTotal = unfilteredStatsQuery.data?.pagination.total
+    if (catalog.length > 0) {
+      const usedInRoles = catalog.filter((item) => item.roleCount > 0).length
+      return {
+        total: catalog.length,
+        usedInRoles,
+        unused: catalog.length - usedInRoles,
+      }
     }
-  }, [catalog])
+    if (catalogQuery.isSuccess && (catalogQuery.data?.length ?? 0) === 0 && listTotal === 0) {
+      return { total: 0, usedInRoles: 0, unused: 0 }
+    }
+    if (listTotal != null && listTotal > 0) {
+      return { total: listTotal, usedInRoles: null, unused: null }
+    }
+    return { total: null, usedInRoles: null, unused: null }
+  }, [
+    catalog,
+    catalogQuery.data?.length,
+    catalogQuery.isSuccess,
+    unfilteredStatsQuery.data?.pagination.total,
+  ])
 
   const pagination = listQuery.data?.pagination
   const total = pagination?.total ?? 0
@@ -100,6 +127,10 @@ export function PermissionManagementPage() {
     ? getApiErrorMessage(listQuery.error, 'Could not load permissions.')
     : null
 
+  const catalogError = catalogQuery.isError
+    ? getApiErrorMessage(catalogQuery.error, 'Could not load permission summary.')
+    : null
+
   const isRefreshing =
     (listQuery.isFetching && !listQuery.isLoading) ||
     (catalogQuery.isFetching && !catalogQuery.isLoading)
@@ -116,8 +147,13 @@ export function PermissionManagementPage() {
           <h1 className="text-2xl font-bold tracking-tight text-navy">
             Permissions Management
           </h1>
-          <p className="mt-1 text-sm text-text-secondary">
-            View and manage all system permissions across modules and roles.
+          <p className="mt-1 max-w-2xl text-sm text-text-secondary">
+            Browse the live permission catalogue (read-only). To change who has access, assign
+            permissions in{' '}
+            <Link to="/superadmin/roles" className="font-medium text-[#0F766E] hover:underline">
+              Role Management
+            </Link>
+            , then assign roles to users.
           </p>
         </div>
         <Button
@@ -133,10 +169,32 @@ export function PermissionManagementPage() {
         </Button>
       </div>
 
+      {catalogError ? (
+        <div className="flex flex-col gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            Summary and module filters could not load the full catalogue.{' '}
+            {catalogError}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="shrink-0 border-amber-300 bg-white"
+            onClick={() => void catalogQuery.refetch()}
+          >
+            Retry catalogue
+          </Button>
+        </div>
+      ) : null}
+
       <PermissionSummaryCards
         totalPermissions={summary.total}
         usedInRoles={summary.usedInRoles}
         unusedPermissions={summary.unused}
+        loading={
+          (catalogQuery.isLoading || unfilteredStatsQuery.isLoading) &&
+          summary.total == null
+        }
       />
 
       <div className="space-y-4">

@@ -37,9 +37,19 @@ import {
   DASH_CHART_COLORS,
   DASH_CHART_TOOLTIP,
   DASH_SHELL,
+  OverviewMetricTile,
   QuickActionCard,
   WelcomeSection,
 } from '@/features/dashboard/components/shared'
+import {
+  attendanceOverviewStatPath,
+  employeeOverviewStatPath,
+  workforceExtendedStatPath,
+} from '@/features/employees/utils/employeeOverviewStatLinks'
+import { dashboardPeriodRange } from '@/features/employees/utils/dashboardDateRange'
+import { recruitmentDashboardMiniStats } from '@/features/recruitment/utils/recruitmentOverviewStatLinks'
+
+const HR_ADMIN_BASE = '/hradmin' as const
 import { useShouldFetchDashboardSummary } from '@/features/dashboard/hooks/useShouldFetchDashboardSummary'
 import {
   useGetAttendanceAnalyticsQuery,
@@ -56,19 +66,11 @@ import {
 import { useGetDashboardOverviewQuery } from '@/features/recruitment/api/analyticsApi'
 import { getApiErrorMessage } from '@/services/api/errors'
 
-function monthRange() {
-  const now = new Date()
-  const start = new Date(now.getFullYear(), now.getMonth(), 1)
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 0)
-  const iso = (d: Date) => d.toISOString().slice(0, 10)
-  return { startDate: iso(start), endDate: iso(end) }
-}
-
 export function AdminDashboardPage() {
   const { user } = useAuthenticatedUser()
   const displayName = user ? getUserDisplayName(user) : 'HR Admin'
   const shouldFetchSummary = useShouldFetchDashboardSummary()
-  const range = monthRange()
+  const range = dashboardPeriodRange('this-month')
 
   const summary = useGetDashboardSummaryQuery(undefined, { skip: !shouldFetchSummary })
   const present = useGetPresentTodayQuery({ page: 1, limit: 1 })
@@ -117,35 +119,51 @@ export function AdminDashboardPage() {
             label="Total Employees"
             value={s?.totalEmployees ?? '—'}
             icon={Users}
+            to={employeeOverviewStatPath(HR_ADMIN_BASE, 'total')}
             hint={summary.isError ? getApiErrorMessage(summary.error, 'Summary unavailable') : undefined}
           />
-          <DashboardStatCard label="Active Employees" value={s?.activeEmployees ?? '—'} icon={Users} />
-          <DashboardStatCard label="Inactive Employees" value={s?.inactiveEmployees ?? '—'} icon={Users} />
+          <DashboardStatCard
+            label="Active Employees"
+            value={s?.activeEmployees ?? '—'}
+            icon={Users}
+            to={employeeOverviewStatPath(HR_ADMIN_BASE, 'activeInactive')}
+          />
+          <DashboardStatCard
+            label="Inactive Employees"
+            value={s?.inactiveEmployees ?? '—'}
+            icon={Users}
+            to={employeeOverviewStatPath(HR_ADMIN_BASE, 'activeInactive')}
+          />
           <DashboardStatCard
             label="Present Today"
             value={present.data?.pagination.total ?? '—'}
             icon={ClipboardList}
+            to={attendanceOverviewStatPath(HR_ADMIN_BASE, 'present')}
             hint={present.isError ? getApiErrorMessage(present.error, 'Unavailable') : undefined}
           />
           <DashboardStatCard
             label="Absent Today"
             value={absent.data?.pagination.total ?? '—'}
             icon={ClipboardList}
+            to={attendanceOverviewStatPath(HR_ADMIN_BASE, 'absent')}
           />
           <DashboardStatCard
             label="Employees on Leave"
             value={onLeave.data?.pagination.total ?? s?.onLeaveEmployees ?? '—'}
             icon={CalendarDays}
+            to={employeeOverviewStatPath(HR_ADMIN_BASE, 'onLeave')}
           />
           <DashboardStatCard
             label="Late Arrivals"
             value={late.data?.pagination.total ?? '—'}
             icon={ClipboardList}
+            to={attendanceOverviewStatPath(HR_ADMIN_BASE, 'late')}
           />
           <DashboardStatCard
             label="New Joiners"
             value={joiners.data?.pagination.total ?? '—'}
             icon={UserPlus}
+            to={workforceExtendedStatPath(HR_ADMIN_BASE, 'newJoiners')}
           />
         </div>
       )}
@@ -153,7 +171,7 @@ export function AdminDashboardPage() {
       <div className="grid gap-4 xl:grid-cols-2">
         <DashboardChartCard
           title="Attendance Analytics"
-          description="Daily present / absent / late from GET /dashboard/analytics/attendance."
+          description="Daily present, absent, and late for the selected period."
         >
           {attendanceAnalytics.isError ? (
             <DashboardEmptyState
@@ -181,7 +199,7 @@ export function AdminDashboardPage() {
 
         <DashboardChartCard
           title="Employee Distribution"
-          description="Department headcount from GET /dashboard/employees/by-department."
+          description="Headcount by department."
         >
           {byDept.isError ? (
             <DashboardEmptyState
@@ -222,15 +240,19 @@ export function AdminDashboardPage() {
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
-                ['Pending', leaveAnalytics.data.summary.pending],
-                ['Approved', leaveAnalytics.data.summary.approved],
-                ['Rejected', leaveAnalytics.data.summary.rejected],
-                ['Total', leaveAnalytics.data.summary.totalLeaveRequests],
-              ].map(([label, value]) => (
-                <div key={String(label)} className="rounded-xl border border-[#E2E6EF] bg-[#F7F8FC] p-4">
-                  <p className="text-xs text-[#667085]">{label}</p>
-                  <p className="mt-1 text-2xl font-bold text-[#17213A]">{value}</p>
-                </div>
+                ['Pending', leaveAnalytics.data.summary.pending, '/hradmin/leave'],
+                ['Approved', leaveAnalytics.data.summary.approved, '/hradmin/leave'],
+                ['Rejected', leaveAnalytics.data.summary.rejected, '/hradmin/leave'],
+                ['Total', leaveAnalytics.data.summary.totalLeaveRequests, '/hradmin/leave'],
+              ].map(([label, value, to]) => (
+                <OverviewMetricTile
+                  key={String(label)}
+                  label={String(label)}
+                  value={value as number}
+                  to={to as string}
+                  className="bg-[#F7F8FC]"
+                  valueClassName="text-[#17213A]"
+                />
               ))}
             </div>
           )}
@@ -238,7 +260,7 @@ export function AdminDashboardPage() {
 
         <DashboardChartCard
           title="Recruitment Overview"
-          description="From GET /recruitment/dashboard/overview."
+          description="Hiring pipeline summary for the current month."
         >
           {recruitment.isError ? (
             <DashboardEmptyState
@@ -249,18 +271,8 @@ export function AdminDashboardPage() {
             <DashboardEmptyState title="No recruitment overview data" />
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {[
-                ['Open Jobs', recruitment.data.openJobs],
-                ['Candidates', recruitment.data.totalCandidates],
-                ['Applications', recruitment.data.totalApplications],
-                ['Interviews', recruitment.data.interviewsScheduled],
-                ['Offers', recruitment.data.offersReleased],
-                ['Joined', recruitment.data.joined],
-              ].map(([label, value]) => (
-                <div key={String(label)} className="rounded-xl border border-[#E2E6EF] bg-[#F0FDFA] p-4">
-                  <p className="text-xs text-[#667085]">{label}</p>
-                  <p className="mt-1 text-2xl font-bold text-[#0F766E]">{value}</p>
-                </div>
+              {recruitmentDashboardMiniStats('/hradmin', recruitment.data).map((item) => (
+                <OverviewMetricTile key={item.label} label={item.label} value={item.value} to={item.to} />
               ))}
             </div>
           )}
@@ -378,36 +390,23 @@ function PayrollDashboardCard() {
         <DashboardEmptyState title="Loading payroll…" />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="rounded-xl border border-border-soft p-3 text-sm">
-            <p className="text-text-secondary">Salary pending</p>
-            <p className="mt-1 text-lg font-semibold text-navy">{counts?.salaryPending ?? 0}</p>
-          </div>
-          <div className="rounded-xl border border-border-soft p-3 text-sm">
-            <p className="text-text-secondary">Salary sent</p>
-            <p className="mt-1 text-lg font-semibold text-navy">{counts?.salarySent ?? 0}</p>
-          </div>
-          <div className="rounded-xl border border-border-soft p-3 text-sm">
-            <p className="text-text-secondary">EPF pending (after sent)</p>
-            <p className="mt-1 text-lg font-semibold text-navy">
-              {counts?.epfPendingAfterSalarySent ?? 0}
-            </p>
-          </div>
-          <div className="rounded-xl border border-border-soft p-3 text-sm">
-            <p className="text-text-secondary">ESI pending (after sent)</p>
-            <p className="mt-1 text-lg font-semibold text-navy">
-              {counts?.esiPendingAfterSalarySent ?? 0}
-            </p>
-          </div>
-          <div className="rounded-xl border border-border-soft p-3 text-sm">
-            <p className="text-text-secondary">Missing structures</p>
-            <p className="mt-1 text-lg font-semibold text-navy">{counts?.missingStructures ?? 0}</p>
-          </div>
-          <div className="rounded-xl border border-border-soft p-3 text-sm">
-            <p className="text-text-secondary">Variable awaiting approval</p>
-            <p className="mt-1 text-lg font-semibold text-navy">
-              {counts?.variablePendingApproval ?? 0}
-            </p>
-          </div>
+          {[
+            { label: 'Salary pending', value: counts?.salaryPending ?? 0, to: '/hradmin/payroll/employees' },
+            { label: 'Salary sent', value: counts?.salarySent ?? 0, to: '/hradmin/payroll/employees' },
+            { label: 'EPF pending (after sent)', value: counts?.epfPendingAfterSalarySent ?? 0, to: '/hradmin/payroll' },
+            { label: 'ESI pending (after sent)', value: counts?.esiPendingAfterSalarySent ?? 0, to: '/hradmin/payroll' },
+            { label: 'Missing structures', value: counts?.missingStructures ?? 0, to: '/hradmin/payroll/structures' },
+            { label: 'Variable awaiting approval', value: counts?.variablePendingApproval ?? 0, to: '/hradmin/payroll/variable-pay' },
+          ].map((item) => (
+            <OverviewMetricTile
+              key={item.label}
+              label={item.label}
+              value={item.value}
+              to={item.to}
+              className="border-border-soft bg-white p-3 text-sm"
+              valueClassName="text-lg font-semibold text-navy"
+            />
+          ))}
         </div>
       )}
     </DashboardChartCard>

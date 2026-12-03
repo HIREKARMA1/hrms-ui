@@ -52,7 +52,7 @@ export function AttendanceOverviewRegularizations() {
         ) : items.length === 0 ? (
           <DashboardLiveEmpty
             title="No regularizations"
-            description="No active regularisation records returned by the API."
+            description="No active regularisation records."
           />
         ) : (
           <div className="overflow-x-auto rounded-xl border border-border-soft">

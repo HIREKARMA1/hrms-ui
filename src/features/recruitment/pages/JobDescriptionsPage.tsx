@@ -1,7 +1,11 @@
 import { Eye, Link2, Pencil, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 
+import { useAppSelector } from '@/app/store/hooks'
+import { selectAccessToken } from '@/features/auth/store/authSlice'
 import { Feature } from '@/features/rbac/components/Feature'
+import { adminWorkspaceFromPath } from '@/features/rbac/utils/adminWorkspaceFromPath'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -60,7 +64,28 @@ const emptyForm: JdForm = {
   experienceRequired: '',
 }
 
-export function JobDescriptionsPage() {
+function JobDescriptionsSignedInNotice() {
+  const { pathname } = useLocation()
+  const adminBase = adminWorkspaceFromPath(pathname)
+  const jobsPath = adminBase ? `${adminBase}/recruitment/jobs` : '/hradmin/recruitment/jobs'
+
+  return (
+    <RecruitmentPageShell activeSection="Job Descriptions">
+      <div className="mx-auto max-w-lg rounded-xl border border-hrms-border bg-white p-6 shadow-sm">
+        <h2 className="text-base font-semibold text-hrms-navy">Job descriptions on live jobs</h2>
+        <p className="mt-2 text-sm text-hrms-text-secondary">
+          Signed-in workspaces use recruitment APIs. Edit each posting&apos;s description under
+          Recruitment → Job postings (no local JD store).
+        </p>
+        <Button type="button" className="mt-4" asChild>
+          <Link to={jobsPath}>Open job postings</Link>
+        </Button>
+      </div>
+    </RecruitmentPageShell>
+  )
+}
+
+function JobDescriptionsDemoPage() {
   const [jds, setJds] = useState(() => listJobDescriptions())
   const [jobs, setJobs] = useState(() => listJobs())
   const [search, setSearch] = useState('')
@@ -429,4 +454,10 @@ export function JobDescriptionsPage() {
       </Dialog>
     </RecruitmentPageShell>
   )
+}
+
+export function JobDescriptionsPage() {
+  const token = useAppSelector(selectAccessToken)
+  if (token) return <JobDescriptionsSignedInNotice />
+  return <JobDescriptionsDemoPage />
 }

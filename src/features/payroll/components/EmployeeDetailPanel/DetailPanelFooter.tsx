@@ -18,9 +18,13 @@ import { getApiErrorMessage } from '@/services/api/errors'
 
 import {
   useDownloadPayslipPdfMutation,
-  useGenerateEmployeePayslipMutation,
   useUpdatePayslipStatusMutation,
 } from '../../api/payrollApi'
+import {
+  PAYROLL_API_SWAGGER_BLOCKED,
+  PAYROLL_API_SWAGGER_PENDING,
+  PAYROLL_GENERATE_SWAGGER_PENDING,
+} from '../../constants/payrollSwaggerPending'
 import { useEmployeeMonthPayslip } from '../../hooks/useEmployeeMonthPayslip'
 import { usePayroll } from '../../hooks/usePayroll'
 import { usePayrollToast } from '../../hooks/usePayrollToast'
@@ -34,7 +38,7 @@ type DetailPanelFooterProps = {
 export function DetailPanelFooter({ employee }: DetailPanelFooterProps) {
   const { reload, markAsPaid } = usePayroll()
   const { showToast } = usePayrollToast()
-  const { year, month, payslip, query } = useEmployeeMonthPayslip(employee.id)
+  const { payslip, query } = useEmployeeMonthPayslip(employee.id)
 
   const [cycleDay, setCycleDay] = useState<'10' | '20'>('20')
   const [lopDays, setLopDays] = useState('0')
@@ -42,7 +46,6 @@ export function DetailPanelFooter({ employee }: DetailPanelFooterProps) {
   const [otherEarning, setOtherEarning] = useState('0')
   const [otherDeduction, setOtherDeduction] = useState('0')
 
-  const [generatePayslip, generateState] = useGenerateEmployeePayslipMutation()
   const [updateStatus, updateState] = useUpdatePayslipStatusMutation()
   const [downloadPdf, downloadState] = useDownloadPayslipPdfMutation()
 
@@ -52,40 +55,21 @@ export function DetailPanelFooter({ employee }: DetailPanelFooterProps) {
     setLopDays(String(Number(payslip.lopDays ?? 0)))
   }, [payslip])
 
-  async function handleGenerate(options: {
+  async function handleGenerate(_options: {
     markSalarySent?: boolean
     markEpfSent?: boolean
   }) {
-    try {
-      const result = await generatePayslip({
-        employeeId: employee.id,
-        year,
-        month,
-        cycleDay: Number(cycleDay) as 10 | 20,
-        lopDays: Number(lopDays) || 0,
-        overtimeAmount: Number(overtimeAmount) || 0,
-        otherEarning: Number(otherEarning) || 0,
-        otherDeduction: Number(otherDeduction) || 0,
-        markSalarySent: options.markSalarySent ?? false,
-        markEpfSent: options.markEpfSent ?? false,
-      }).unwrap()
-      if (options.markSalarySent) markAsPaid(employee.id)
-      showToast(
-        options.markSalarySent
-          ? 'Salary slip generated and marked paid.'
-          : `Salary slip generated for ${employee.name}.`,
-      )
-      reload()
-      void query.refetch()
-      return result
-    } catch (error) {
-      showToast(getApiErrorMessage(error, 'Could not generate salary slip.'))
-      return null
-    }
+    // swagger-pending: POST /payroll/payslips/generate — not in .tmp-swagger-live.js
+    showToast(PAYROLL_GENERATE_SWAGGER_PENDING)
+    return null
   }
 
   async function handleMarkSalaryPaid() {
     if (payslip) {
+      if (PAYROLL_API_SWAGGER_BLOCKED) {
+        showToast(PAYROLL_API_SWAGGER_PENDING)
+        return
+      }
       try {
         await updateStatus({ id: payslip.id, salaryPaymentStatus: 'SENT' }).unwrap()
         markAsPaid(employee.id)
@@ -105,6 +89,10 @@ export function DetailPanelFooter({ employee }: DetailPanelFooterProps) {
       showToast('Generate the salary slip first, then mark EPF.')
       return
     }
+    if (PAYROLL_API_SWAGGER_BLOCKED) {
+      showToast(PAYROLL_API_SWAGGER_PENDING)
+      return
+    }
     try {
       await updateStatus({ id: payslip.id, epfStatus: 'SENT' }).unwrap()
       showToast('EPF marked sent.')
@@ -119,6 +107,10 @@ export function DetailPanelFooter({ employee }: DetailPanelFooterProps) {
       showToast('No salary slip for this month yet. Generate it first.')
       return
     }
+    if (PAYROLL_API_SWAGGER_BLOCKED) {
+      showToast(PAYROLL_API_SWAGGER_PENDING)
+      return
+    }
     try {
       const file = await downloadPdf(payslip.id).unwrap()
       downloadBlob(file.blob, file.fileName)
@@ -128,7 +120,7 @@ export function DetailPanelFooter({ employee }: DetailPanelFooterProps) {
     }
   }
 
-  const busy = generateState.isLoading || updateState.isLoading
+  const busy = updateState.isLoading
 
   return (
     <div className="w-full space-y-4">
@@ -184,7 +176,7 @@ export function DetailPanelFooter({ employee }: DetailPanelFooterProps) {
       </div>
       <div className="flex flex-wrap gap-2">
         <Button type="button" disabled={busy} onClick={() => void handleGenerate({})}>
-          {generateState.isLoading ? 'Saving…' : payslip ? 'Refresh salary slip' : 'Generate salary slip'}
+          {payslip ? 'Refresh salary slip' : 'Generate salary slip'}
         </Button>
         <Button type="button" disabled={busy} onClick={() => void handleMarkSalaryPaid()}>
           Mark salary paid

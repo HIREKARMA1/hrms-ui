@@ -56,6 +56,9 @@ export const SERVER_EMPLOYMENT_STATUSES: EmploymentStatus[] = [
   'Terminated',
 ]
 
+/** Sensible defaults when onboarding via POST /employees (Swagger). */
+export const CREATE_ONBOARDING_EMPLOYMENT_STATUSES: EmploymentStatus[] = ['Probation', 'Active']
+
 export function toFrontendStatus(status: string): EmploymentStatus {
   return STATUS_TO_FRONTEND[status as BackendEmploymentStatus] ?? 'Inactive'
 }

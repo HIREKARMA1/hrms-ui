@@ -73,7 +73,7 @@ export function OnProbationEmployees() {
   const subtitle = isLoading ? 'Loading employees on probation…' : formatOnProbationSubtitle(data)
 
   return (
-    <Card className="h-full border-border-soft shadow-sm">
+    <Card id="employee-on-probation" className="scroll-mt-24 h-full border-border-soft shadow-sm">
       <CardHeader className="gap-3">
         <div className="space-y-1">
           <CardTitle className="flex items-center gap-2">

@@ -3,6 +3,8 @@
  */
 import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 
+import { store } from '@/app/store'
+
 import {
   useCreateCalendarEventMutation,
   useDeleteCalendarEventMutation,
@@ -78,6 +80,9 @@ export function useOfficeCalendarEventBranch(
         if (savedYear && savedYear !== eventYear) setEventYear(savedYear)
         return saved
       }
+      if (store.getState().auth.accessToken) {
+        throw new Error('You do not have permission to manage calendar events from the server.')
+      }
       const saved = await upsertOfficeEvent(input, id)
       demo.setDemoEvents((current) => {
         if (id) return current.map((item) => (item.id === id ? saved : item))
@@ -93,6 +98,9 @@ export function useOfficeCalendarEventBranch(
       if (shouldFetchCalendarEvents) {
         await deleteCalendarEvent({ id, listYear: eventYear }).unwrap()
         return
+      }
+      if (store.getState().auth.accessToken) {
+        throw new Error('You do not have permission to manage calendar events from the server.')
       }
       await deleteOfficeEvent(id)
       demo.setDemoEvents((current) => current.filter((item) => item.id !== id))

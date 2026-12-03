@@ -1,5 +1,8 @@
 import { CalendarRange } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+
+import { adminWorkspaceFromPath } from '@/features/rbac/utils/adminWorkspaceFromPath'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -25,10 +28,16 @@ import { RecentlyAddedEmployees } from '../components/RecentlyAddedEmployees'
 import { UpcomingBirthdays } from '../components/UpcomingBirthdays'
 import { WorkAnniversaries } from '../components/WorkAnniversaries'
 import { WorkforceExtendedStats } from '../components/WorkforceExtendedStats'
+import { useScrollToLocationHash } from '@/hooks/useScrollToLocationHash'
+
+import { EMPLOYEE_OVERVIEW_SECTION } from '../utils/employeeOverviewStatLinks'
 import type { DateRangePreset } from '../types/employeeDashboard.types'
 import { dashboardPeriodRange, formatDashboardDate } from '../utils/dashboardDateRange'
 
 export function EmployeeOverviewPage() {
+  const { pathname } = useLocation()
+  useScrollToLocationHash()
+  const linkBase = adminWorkspaceFromPath(pathname) ?? undefined
   const [dateRange, setDateRange] = useState<Exclude<DateRangePreset, 'custom'>>('this-month')
   const range = useMemo(() => dashboardPeriodRange(dateRange), [dateRange])
 
@@ -69,8 +78,8 @@ export function EmployeeOverviewPage() {
 
       <Feature name="employee.stats">
         <div className="flex flex-col gap-6">
-          <EmployeeStatsCards />
-          <PresentTodayEmployees />
+          <EmployeeStatsCards linkBase={linkBase} />
+          <PresentTodayEmployees anchorId={EMPLOYEE_OVERVIEW_SECTION.present} />
         </div>
       </Feature>
 

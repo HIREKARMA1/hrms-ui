@@ -4,6 +4,7 @@
  */
 import { Eye, Plus, RefreshCw, Search, UserX } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 
 import { Feature } from '@/features/rbac/components/Feature'
 import { Badge } from '@/components/ui/badge'
@@ -43,16 +44,24 @@ type Notice = { tone: 'success' | 'error'; text: string }
 const LEGACY_ROLES: BackendUserRole[] = ['SUPER_ADMIN', 'HR_ADMIN', 'MANAGER', 'EMPLOYEE']
 
 export function UsersPage() {
+  const [searchParams] = useSearchParams()
+  const activeFromUrl = searchParams.get('active')
+  const initialActive =
+    activeFromUrl === 'true' ? 'true' : activeFromUrl === 'false' ? 'false' : ALL
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [role, setRole] = useState<string>(ALL)
-  const [isActive, setIsActive] = useState<string>(ALL)
+  const [isActive, setIsActive] = useState<string>(initialActive)
   const [roleCode, setRoleCode] = useState('')
   const [createOpen, setCreateOpen] = useState(false)
   const [detailId, setDetailId] = useState<string | null>(null)
   const [deactivateTarget, setDeactivateTarget] = useState<BackendUser | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
+
+  useEffect(() => {
+    setIsActive(initialActive)
+  }, [initialActive])
 
   useEffect(() => {
     const timer = window.setTimeout(() => {

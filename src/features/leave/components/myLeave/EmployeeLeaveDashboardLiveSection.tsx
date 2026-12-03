@@ -67,7 +67,7 @@ export function EmployeeLeaveDashboardLiveSection({
         ) : null}
         {isFetching ? <p className="text-xs text-hrms-text-muted">Loading leave dashboard…</p> : null}
         {!isFetching && !hasContent && !errorMessage ? (
-          <p className="text-xs text-hrms-text-muted">No dashboard data returned from the API for this year.</p>
+          <p className="text-xs text-hrms-text-muted">No leave dashboard data for this year.</p>
         ) : null}
         {view && view.summaryCards.length > 0 ? (
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">

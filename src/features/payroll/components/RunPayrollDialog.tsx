@@ -24,6 +24,7 @@ import {
 } from '../api/payrollApi'
 import { usePayroll } from '../hooks/usePayroll'
 import { usePayrollToast } from '../hooks/usePayrollToast'
+import { PAYROLL_API_SWAGGER_BLOCKED, PAYROLL_API_SWAGGER_PENDING } from '../constants/payrollSwaggerPending'
 import {
   PayrollDialogBody,
   PayrollDialogCloseButton,
@@ -65,6 +66,10 @@ export function RunPayrollDialog() {
   const pendingLocal = employees.filter((item) => item.status === 'Pending').length
 
   async function handleRun(sendSalary: boolean) {
+    if (PAYROLL_API_SWAGGER_BLOCKED) {
+      showToast(PAYROLL_API_SWAGGER_PENDING)
+      return
+    }
     setBusy(true)
     try {
       const run = (await createRun({

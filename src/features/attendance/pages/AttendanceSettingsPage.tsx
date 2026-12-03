@@ -9,6 +9,8 @@ import { Switch } from '@/components/ui/switch'
 import { Feature } from '@/features/rbac/components/Feature'
 import { useBiometricPermissions } from '@/features/biometric/hooks'
 import { useOptionalFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess'
+import { useAppSelector } from '@/app/store/hooks'
+import { selectAccessToken } from '@/features/auth/store/authSlice'
 import { ToastBanner, useToast } from '@/hooks/useToast'
 
 import { AttendanceBiometricSettingsCard } from '../components/biometric/AttendanceBiometricSettingsCard'
@@ -20,6 +22,8 @@ export function AttendanceSettingsPage() {
   const { canAccess } = useOptionalFeatureAccess()
   const canConfigureAdvanced = canAccess('attendance.settings.advanced')
   const biometricPerms = useBiometricPermissions()
+  const signedIn = Boolean(useAppSelector(selectAccessToken))
+  const advancedReadOnly = signedIn
 
   const [gpsEnabled, setGpsEnabled] = useState(true)
   const [officeLocation, setOfficeLocation] = useState('Tower A, Hitech City, Hyderabad')
@@ -69,11 +73,11 @@ export function AttendanceSettingsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-navy">Attendance Settings</h1>
           <p className="mt-1 text-sm text-text-secondary">
-            TimeWatch biometric uses live APIs. Other capture methods below remain local preview
-            until their backend permissions are mapped.
+            TimeWatch biometric device management uses live APIs. Shift, grace, and holiday rules are
+            applied on the server — they are not edited from this screen.
           </p>
         </div>
-        {canConfigureAdvanced ? (
+        {canConfigureAdvanced && !advancedReadOnly ? (
           <Button type="button" className="gap-2 self-start" onClick={handleSaveSettings}>
             <Save className="h-4 w-4" />
             Save Settings
@@ -102,7 +106,20 @@ export function AttendanceSettingsPage() {
         </Card>
       ) : null}
 
-      {canConfigureAdvanced ? (
+      {canConfigureAdvanced && advancedReadOnly ? (
+        <Card className="border-border-soft shadow-sm">
+          <CardHeader>
+            <CardTitle>GPS, IP, QR, and geofencing</CardTitle>
+            <CardDescription>
+              Signed-in workspaces do not store these values in the browser. Attendance status is
+              computed from biometric punches, holidays, weekly offs, and server policy (
+              <code className="text-xs">ATTENDANCE_*</code> environment settings).
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      ) : null}
+
+      {canConfigureAdvanced && !advancedReadOnly ? (
       <>
       <Card className="border-border-soft shadow-sm">
         <CardHeader>

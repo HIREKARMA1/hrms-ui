@@ -1,3 +1,8 @@
+import { useLocation } from 'react-router-dom'
+
+import { useScrollToLocationHash } from '@/hooks/useScrollToLocationHash'
+
+import { adminWorkspaceFromPath } from '@/features/rbac/utils/adminWorkspaceFromPath'
 import { AbsentTodayEmployees } from '@/features/employees/components/AbsentTodayEmployees'
 import { AttendanceAnalytics } from '@/features/employees/components/AttendanceAnalytics'
 import { LateArrivalsTodayEmployees } from '@/features/employees/components/LateArrivalsTodayEmployees'
@@ -12,6 +17,9 @@ import {
 } from '../components'
 
 export function AttendanceOverviewPage() {
+  const linkBase = adminWorkspaceFromPath(useLocation().pathname) ?? undefined
+  useScrollToLocationHash()
+
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6 pb-8">
       <div>
@@ -19,7 +27,7 @@ export function AttendanceOverviewPage() {
       </div>
 
       <Feature name="employee.stats">
-        <AttendanceStats />
+        <AttendanceStats linkBase={linkBase} />
       </Feature>
 
       <Feature name="employee.stats">

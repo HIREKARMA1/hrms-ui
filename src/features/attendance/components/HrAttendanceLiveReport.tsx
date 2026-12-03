@@ -36,7 +36,7 @@ type HrAttendanceLiveReportProps = {
 export function HrAttendanceLiveReport({
   defaultMode = 'code',
   defaultEmployeeCode = '',
-  title = 'Employee attendance report (live API)',
+  title = 'Employee attendance report',
   preset,
   presetVersion = 0,
 }: HrAttendanceLiveReportProps) {
