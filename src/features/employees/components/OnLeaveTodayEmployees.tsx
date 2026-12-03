@@ -80,7 +80,7 @@ export function OnLeaveTodayEmployees() {
     : null
 
   return (
-    <Card className="border-border-soft shadow-sm">
+    <Card id="attendance-on-leave-today" className="scroll-mt-24 border-border-soft shadow-sm">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <CalendarDays className="h-4 w-4 text-[#3B82F6]" />

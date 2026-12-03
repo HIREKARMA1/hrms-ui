@@ -4,10 +4,11 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 
 import { store } from '@/app/store'
 
-import { payrollApi } from '../api/payrollApi'
+import { awaitPayrollInitiate, payrollMutationUnwrap } from '../utils/dispatchPayrollInitiate'
 import { PAYROLL_STAGES } from '../constants/payrollStages'
 import { companyDefaultSettings } from '../services/companyDefaults'
 import {
@@ -28,6 +29,11 @@ import { defaultPayrollMonth } from '../utils/defaultPayrollMonth'
 import { filterEmployeesForPayrollMonth } from '../utils/employeeExit'
 import { summarizePayroll } from '../utils/summarizePayroll'
 import { applyStatusChange } from './payrollActions'
+import {
+  PAYROLL_API_SWAGGER_BLOCKED,
+  PAYROLL_SETTINGS_SWAGGER_PENDING,
+} from '../constants/payrollSwaggerPending'
+import { payrollCompanySettingsWritable } from '../utils/payrollWorkspacePolicy'
 import { loadPayrollBundle } from './loadPayrollBundle'
 import { fetchRevisionsLive, saveSalaryStructureLive } from './saveSalaryStructureLive'
 import { usePayrollVariablePayActions } from './usePayrollVariablePayActions'
@@ -37,6 +43,7 @@ function hasToken() {
 }
 
 export function usePayrollProviderState() {
+  const { pathname } = useLocation()
   const [rawEmployees, setRawEmployees] = useState<PayrollEmployee[]>([])
   const [settings, setSettings] = useState<PayrollSettings>(companyDefaultSettings)
   const [structures, setStructures] = useState<SalaryStructure[]>([])
@@ -48,6 +55,9 @@ export function usePayrollProviderState() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [warning, setWarning] = useState<string | null>(null)
+  const [settingsReadOnly, setSettingsReadOnly] = useState(false)
+  const [settingsNotice, setSettingsNotice] = useState<string | null>(null)
+  const [settingsFromApi, setSettingsFromApi] = useState(false)
   const [payrollStage, setPayrollStage] = useState<PayrollStage>('Approved')
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null)
   const [runDialogOpen, setRunDialogOpen] = useState(false)
@@ -63,7 +73,7 @@ export function usePayrollProviderState() {
     setLoading(true)
     setError(null)
     setWarning(null)
-    loadPayrollBundle()
+    loadPayrollBundle(pathname)
       .then((bundle) => {
         setRawEmployees(bundle.employees)
         setSettings(bundle.settings)
@@ -73,13 +83,16 @@ export function usePayrollProviderState() {
         setBonusRuns(bundle.bonusRuns)
         setSettlements(bundle.settlements)
         setWarning(bundle.apiError)
+        setSettingsReadOnly(bundle.settingsReadOnly)
+        setSettingsNotice(bundle.settingsNotice)
+        setSettingsFromApi(bundle.settingsFromApi)
         setLoading(false)
       })
       .catch((cause: Error) => {
         setError(cause.message)
         setLoading(false)
       })
-  }, [])
+  }, [pathname])
 
   useEffect(() => {
     const handle = window.setTimeout(() => load(), 0)
@@ -114,19 +127,18 @@ export function usePayrollProviderState() {
 
   const findPayslipIdForEmployee = useCallback(
     async (employeeId: string) => {
+      if (PAYROLL_API_SWAGGER_BLOCKED) return null
       const [yearStr, monthStr] = payrollMonth.split('-')
       const year = Number(yearStr)
       const month = Number(monthStr)
-      const result = await store.dispatch(
-        payrollApi.endpoints.listPayslips.initiate({
-          employeeId,
-          year,
-          month,
-          page: 1,
-          limit: 10,
-        }),
-      )
-      if (!('data' in result) || !result.data?.items?.length) return null
+      const result = await awaitPayrollInitiate('listPayslips', {
+        employeeId,
+        year,
+        month,
+        page: 1,
+        limit: 10,
+      })
+      if (!result.data?.items?.length) return null
       const items = result.data.items as Array<{ id: string }>
       return items[0]?.id ?? null
     },
@@ -136,16 +148,16 @@ export function usePayrollProviderState() {
   const markAsPaid = useCallback(
     async (id: string) => {
       if (hasToken()) {
+        if (PAYROLL_API_SWAGGER_BLOCKED) {
+          updateStatus(id, 'Paid')
+          return
+        }
         const payslipId = await findPayslipIdForEmployee(id)
         if (payslipId) {
-          await store
-            .dispatch(
-              payrollApi.endpoints.updatePayslipStatus.initiate({
-                id: payslipId,
-                salaryPaymentStatus: 'SENT',
-              }),
-            )
-            .unwrap()
+          await payrollMutationUnwrap('updatePayslipStatus', {
+            id: payslipId,
+            salaryPaymentStatus: 'SENT',
+          })
         }
       }
       updateStatus(id, 'Paid')
@@ -161,8 +173,15 @@ export function usePayrollProviderState() {
   }, [payrollStage])
 
   const handleSaveSettings = useCallback(async (next: PayrollSettings) => {
+    if (hasToken()) {
+      if (!payrollCompanySettingsWritable(pathname)) {
+        throw new Error('Payroll company settings can only be saved from Super Admin payroll.')
+      }
+      // swagger-pending: PATCH /payroll/settings — not in .tmp-swagger-live.js
+      throw new Error(PAYROLL_SETTINGS_SWAGGER_PENDING)
+    }
     setSettings(await saveSettings(next))
-  }, [])
+  }, [pathname])
 
   const handleSaveStructure = useCallback(
     async (structure: SalaryStructure, reason: string) => {
@@ -197,6 +216,9 @@ export function usePayrollProviderState() {
 
   const handleUpdateEmployeeMonthlyInputs = useCallback(
     async (employeeId: string, patch: EmployeeMonthlyInputsPatch) => {
+      if (hasToken()) {
+        throw new Error('Monthly payroll inputs cannot be saved without a server API.')
+      }
       const saved = await updateEmployeeMonthlyInputs(employeeId, patch)
       setRawEmployees((current) =>
         current.map((item) => (item.id === saved.id ? saved : item)),
@@ -221,6 +243,9 @@ export function usePayrollProviderState() {
     loading,
     error,
     warning,
+    settingsReadOnly,
+    settingsNotice,
+    settingsFromApi,
     reload: load,
     saveSettings: handleSaveSettings,
     saveSalaryStructure: handleSaveStructure,

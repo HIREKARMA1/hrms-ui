@@ -1,3 +1,5 @@
+import { useAppSelector } from '@/app/store/hooks'
+import { selectAccessToken } from '@/features/auth/store/authSlice'
 import { Button } from '@/components/ui/button'
 
 import {
@@ -34,6 +36,7 @@ export function OfficeEventFormDialog({
   defaultStartDate,
   onSaved,
 }: OfficeEventFormDialogProps) {
+  const signedIn = Boolean(useAppSelector(selectAccessToken))
   const { eventsSource } = useOfficeCalendar()
   const { draft, setDraft, error, saving, handleSubmit } = useOfficeEventFormDialog({
     open,
@@ -60,9 +63,11 @@ export function OfficeEventFormDialog({
                 description={
                   eventsSource === 'api'
                     ? mode === 'create'
-                      ? 'Creates the event with POST /calendar/events.'
-                      : 'Updates the event with PATCH /calendar/events/{id}.'
-                    : 'Saved to the mock calendar store until API is connected.'
+                      ? 'Add an event to the office calendar.'
+                      : 'View or update this calendar event.'
+                    : signedIn
+                      ? 'You need calendar read/write permission to save events to the server.'
+                      : 'Saved to the local preview store until calendar API access is configured.'
                 }
               />
               <PayrollDialogCloseButton />

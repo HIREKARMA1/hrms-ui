@@ -1,3 +1,5 @@
+import { useAppSelector } from '@/app/store/hooks'
+import { selectAccessToken } from '@/features/auth/store/authSlice'
 import { Button } from '@/components/ui/button'
 
 import {
@@ -34,6 +36,7 @@ export function OfficeHolidayFormDialog({
   onSave,
   useLiveApi = false,
 }: OfficeHolidayFormDialogProps) {
+  const signedIn = Boolean(useAppSelector(selectAccessToken))
   const {
     draft,
     setDraft,
@@ -66,10 +69,12 @@ export function OfficeHolidayFormDialog({
                 title={mode === 'create' ? 'Add holiday' : 'Edit holiday'}
                 description={
                   useLiveApi
-                    ? useLiveApi && mode === 'create'
-                      ? 'Creates a company holiday via POST /holidays.'
-                      : 'Details load from GET /holidays/{id}. Saves via PATCH /holidays/{id}.'
-                    : 'Office calendar holidays (mock). Not synced with Attendance yet.'
+                    ? mode === 'create'
+                      ? 'Add a company holiday for the selected year.'
+                      : 'View or update this holiday’s details.'
+                    : signedIn
+                      ? 'You need holiday read/write permission to save holidays to the server.'
+                      : 'Local preview only until holiday API access is configured.'
                 }
               />
               <PayrollDialogCloseButton />

@@ -19,29 +19,21 @@ import { PAYROLL_SECONDARY_BUTTON } from '../shared/payrollUi'
 
 
 type SettingsSaveBarProps = {
-
   isDirty: boolean
-
   errors: string[]
-
   onSave: () => void
-
   onDiscard: () => void
-
+  saveDisabled?: boolean
 }
 
 
 
 export function SettingsSaveBar({
-
   isDirty,
-
   errors,
-
   onSave,
-
   onDiscard,
-
+  saveDisabled = false,
 }: SettingsSaveBarProps) {
 
   return (
@@ -74,10 +66,10 @@ export function SettingsSaveBar({
 
           </p>
 
+        ) : saveDisabled ? (
+          <p className="min-w-0 text-sm text-hrms-text-secondary">Read-only (signed in)</p>
         ) : (
-
           <p className="min-w-0 text-sm text-hrms-text-secondary">All changes saved</p>
-
         )}
 
         <div className="flex shrink-0 flex-wrap gap-2">
@@ -100,10 +92,8 @@ export function SettingsSaveBar({
 
           </Button>
 
-          <Button type="button" onClick={onSave} disabled={!isDirty}>
-
+          <Button type="button" onClick={onSave} disabled={!isDirty || saveDisabled}>
             Save settings
-
           </Button>
 
         </div>

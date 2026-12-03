@@ -1,9 +1,9 @@
 /**
  * Persist a salary structure via payroll upsert API (component catalog mapping).
  */
-import { store } from '@/app/store'
-
-import { payrollApi, type SalaryComponentDto } from '../api/payrollApi'
+import { PAYROLL_API_SWAGGER_BLOCKED, PAYROLL_API_SWAGGER_PENDING } from '../constants/payrollSwaggerPending'
+import type { SalaryComponentDto } from '../api/payrollApi'
+import { awaitPayrollInitiate, payrollMutationUnwrap } from '../utils/dispatchPayrollInitiate'
 import type { SalaryStructure } from '../types/salaryStructure'
 import { buildStructureLines, mapApiComponentCode } from '../utils/salaryComponentCodeMap'
 
@@ -47,10 +47,13 @@ export async function saveSalaryStructureLive(
   structure: SalaryStructure,
   reason: string,
 ): Promise<SalaryStructure> {
-  const componentsResult = await store.dispatch(
-    payrollApi.endpoints.listSalaryComponents.initiate({ activeOnly: true }),
-  )
-  if (!('data' in componentsResult) || !componentsResult.data?.items?.length) {
+  if (PAYROLL_API_SWAGGER_BLOCKED) {
+    throw new Error(PAYROLL_API_SWAGGER_PENDING)
+  }
+  const componentsResult = await awaitPayrollInitiate('listSalaryComponents', {
+    activeOnly: true,
+  })
+  if (!componentsResult.data?.items?.length) {
     throw new Error('Salary component catalog unavailable')
   }
   const catalog = componentsResult.data.items as SalaryComponentDto[]
@@ -59,30 +62,26 @@ export async function saveSalaryStructureLive(
     throw new Error('Add at least one component amount before saving')
   }
 
-  const result = await store.dispatch(
-    payrollApi.endpoints.upsertSalaryStructure.initiate({
-      employeeId: structure.employeeId,
-      effectiveFrom: structure.effectiveFrom.slice(0, 10),
-      pfApplicable: structure.flags.pfApplicable,
-      esiApplicable: structure.flags.esiApplicable,
-      ptApplicable: structure.flags.professionalTaxApplicable,
-      defaultPayCycleDay: structure.defaultPayCycleDay ?? 20,
-      lines,
-      revisionNote: reason,
-    }),
-  )
-  if ('error' in result) {
-    throw new Error('Could not save salary structure')
-  }
-  return mapSavedStructure((result.data as Record<string, unknown>) ?? {}, structure)
+  const saved = (await payrollMutationUnwrap('upsertSalaryStructure', {
+    employeeId: structure.employeeId,
+    effectiveFrom: structure.effectiveFrom.slice(0, 10),
+    pfApplicable: structure.flags.pfApplicable,
+    esiApplicable: structure.flags.esiApplicable,
+    ptApplicable: structure.flags.professionalTaxApplicable,
+    defaultPayCycleDay: structure.defaultPayCycleDay ?? 20,
+    lines,
+    revisionNote: reason,
+  })) as Record<string, unknown>
+  return mapSavedStructure(saved ?? {}, structure)
 }
 
 export async function fetchRevisionsLive(structureId: string, employeeId: string) {
+  if (PAYROLL_API_SWAGGER_BLOCKED) return []
   if (!structureId || structureId.startsWith('new-')) {
     return []
   }
-  const result = await store.dispatch(payrollApi.endpoints.getSalaryStructure.initiate(structureId))
-  if (!('data' in result) || !result.data) return []
+  const result = await awaitPayrollInitiate('getSalaryStructure', structureId)
+  if (!result.data) return []
   const revisions = (result.data.revisions as Array<Record<string, unknown>> | undefined) ?? []
   return revisions.map((rev, index) => {
     const snapshot = (rev.snapshot as Record<string, unknown> | undefined) ?? {}

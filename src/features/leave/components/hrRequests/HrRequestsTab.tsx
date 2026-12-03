@@ -3,7 +3,7 @@
  * Server snapshots act through the leave API; demo snapshots use the mock store.
  */
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 
@@ -38,6 +38,8 @@ import { HrApplyOnBehalfDialog } from './HrApplyOnBehalfDialog'
 import { HrCancelRequestDialog } from './HrCancelRequestDialog'
 import { LeaveErrorState } from '../LeaveErrorState'
 import { WorkflowApproverQueueNotice } from '../shared/WorkflowApproverQueueNotice'
+import { WORKFLOW_QUEUE_ALL_REQUESTS_HINT } from '../../constants/workflowApproverQueueMessages'
+import { LEAVE_COMP_OFF_SERVER_API } from '../../constants/leaveServerFeatureFlags'
 
 const SEGMENTS = [
   { value: 'action' as const, label: 'Needs my action' },
@@ -62,6 +64,13 @@ export function HrRequestsTab({
   const { applyOnBehalf, hrCancel } = useHrRequestActions(snapshot, viewer, reload)
   const server = useLeaveApiActions()
   const permissions = useLeavePermissions()
+  const segmentOptions = useMemo(
+    () =>
+      snapshot?.api && !LEAVE_COMP_OFF_SERVER_API
+        ? SEGMENTS.filter((item) => item.value !== 'compoff')
+        : SEGMENTS,
+    [snapshot?.api],
+  )
   const [segment, setSegment] = useState<HrRequestsSegment>(initialSegment)
   const [search, setSearch] = useState(initialSearch)
   const [encashmentSearch, setEncashmentSearch] = useState('')
@@ -78,6 +87,11 @@ export function HrRequestsTab({
     [employees, snapshot],
   )
   const pendingLeaveApi = useApprovalsPendingLeave(actionQueueMock)
+  useEffect(() => {
+    if (snapshot?.api && !LEAVE_COMP_OFF_SERVER_API && segment === 'compoff') {
+      setSegment(pendingLeaveApi.skippedNoEmployeeLink ? 'all' : 'action')
+    }
+  }, [pendingLeaveApi.skippedNoEmployeeLink, segment, snapshot?.api])
   const leaveRows = useMemo(() => {
     if (!snapshot) return []
     if (segment === 'action' && snapshot.api?.access.requests) {
@@ -106,6 +120,29 @@ export function HrRequestsTab({
     const useLive = Boolean(snapshot.api?.access.requests && pendingLeaveApi.useLiveApi)
     return hrActionableLeaveRequestIds(snapshot, employees, pendingLeaveApi.rows, useLive)
   }, [employees, pendingLeaveApi.rows, pendingLeaveApi.useLiveApi, segment, snapshot])
+
+  const actionQueueTotal = useMemo(() => {
+    if (!snapshot) return 0
+    if (snapshot.api?.access.requests) {
+      if (pendingLeaveApi.useLiveApi) {
+        return (
+          pendingLeaveApi.rows.length +
+          actionQueueMock.filter((row) => !row.multiLevelWorkflow).length
+        )
+      }
+      if (pendingLeaveApi.skippedNoEmployeeLink || pendingLeaveApi.blockingError) {
+        return actionQueueMock.filter((row) => !row.multiLevelWorkflow).length
+      }
+    }
+    return actionQueueMock.length
+  }, [
+    actionQueueMock,
+    pendingLeaveApi.blockingError,
+    pendingLeaveApi.rows.length,
+    pendingLeaveApi.skippedNoEmployeeLink,
+    pendingLeaveApi.useLiveApi,
+    snapshot,
+  ])
 
   if (!snapshot) return null
   const api = snapshot.api
@@ -146,10 +183,24 @@ export function HrRequestsTab({
   // Server balances are per employee and are not part of the snapshot.
   const detailBalance = detail && !api ? ledgerBalanceForType(snapshot.ledger, detail.employeeId, detail.leaveTypeCode) : null
 
+  const listTotal =
+    segment === 'action' ? actionQueueTotal : api ? api.requestTotal : snapshot.requests.length
+  const countSummary =
+    segment === 'action' && pendingLeaveApi.skippedNoEmployeeLink
+      ? `${leaveRows.length} in your action queue`
+      : segment === 'action'
+        ? `Showing ${leaveRows.length} of ${listTotal} in your queue`
+        : undefined
+
   return (
     <div className="space-y-6">
       <LeaveTabHeader title="Requests" subtitle="All leave, encashment and comp-off requests." actions={permissions.canCreateOnBehalf ? <Button type="button" onClick={() => setApplyOpen(true)}>Apply on behalf</Button> : null} />
-      <LeaveSegmentedControl options={SEGMENTS} value={segment} onChange={setSegment} ariaLabel="Request queues" />
+      <LeaveSegmentedControl
+        options={segmentOptions}
+        value={segment}
+        onChange={setSegment}
+        ariaLabel="Request queues"
+      />
       {segment === 'encashment' ? (
         api?.access.encashments ? (
           <HrEncashmentRequestsLiveSection
@@ -175,15 +226,20 @@ export function HrRequestsTab({
             searchValue={search}
             onSearchChange={setSearch}
             showing={leaveRows.length}
-            total={
-              segment === 'action' && pendingLeaveApi.useLiveApi
-                ? pendingLeaveApi.rows.length + actionQueueMock.filter((row) => !row.multiLevelWorkflow).length
-                : api
-                  ? api.requestTotal
-                  : snapshot.requests.length
-            }
+            total={listTotal}
+            summaryOverride={countSummary}
           />
-          {segment === 'action' && pendingLeaveApi.skippedNoEmployeeLink ? <WorkflowApproverQueueNotice /> : null}
+          {segment === 'action' && pendingLeaveApi.skippedNoEmployeeLink ? (
+            <WorkflowApproverQueueNotice />
+          ) : null}
+          {segment === 'all' && pendingLeaveApi.skippedNoEmployeeLink ? (
+            <div
+              role="status"
+              className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-800"
+            >
+              {WORKFLOW_QUEUE_ALL_REQUESTS_HINT}
+            </div>
+          ) : null}
           {segment === 'action' && pendingLeaveApi.isFetching ? (
             <p className="text-xs text-hrms-text-muted">Loading workflow approvals…</p>
           ) : null}
@@ -200,8 +256,15 @@ export function HrRequestsTab({
             <LeaveEmptyState
               message={
                 segment === 'action' && pendingLeaveApi.skippedNoEmployeeLink
-                  ? 'No single-level requests need your action. Switch to All requests for the full organisation queue.'
+                  ? 'Nothing needs your action on this account. Review the organisation queue under All requests.'
                   : 'No requests match this filter.'
+              }
+              action={
+                segment === 'action' && pendingLeaveApi.skippedNoEmployeeLink ? (
+                  <Button type="button" variant="outline" onClick={() => setSegment('all')}>
+                    View all requests
+                  </Button>
+                ) : undefined
               }
             />
           ) : (

@@ -53,7 +53,7 @@ type EmployeeProfilePhotoEditorProps = {
   readOnly?: boolean
   onPhotoChange: (next: { name: string; url: string }) => void
   /** `compact`: single avatar control, no duplicate actions or technical hints (My Profile header). */
-  variant?: 'default' | 'compact'
+  variant?: 'default' | 'compact' | 'registration'
   avatarShape?: 'circle' | 'rounded'
   /** Avatar-only for profile hero: no side hint, no inline status banner, no remove-photo menu. */
   hero?: boolean
@@ -347,11 +347,19 @@ export function EmployeeProfilePhotoEditor({
     </DropdownMenuContent>
   )
 
-  const showCompactHint = isCompact && !hero && !readOnly
+  const isRegistration = variant === 'registration'
+  const isCompactLike = isCompact || isRegistration
+  const showCompactHint = isCompactLike && !hero && !readOnly
+
+  function friendlyPhotoLabel(name: string) {
+    const base = name.split(/[/\\]/).pop() ?? name
+    if (base.length <= 36) return base
+    return `${base.slice(0, 18)}…${base.slice(-8)}`
+  }
 
   return (
     <div className={cn(!hero && (isCompact ? 'space-y-1.5' : 'space-y-3'))}>
-      {!isCompact ? <Label>Profile Picture</Label> : null}
+      {!isCompactLike ? <Label>Profile Picture</Label> : null}
       <div className={cn('flex flex-wrap items-center', hero ? 'gap-0' : 'gap-3')}>
         {readOnly ? (
           avatarNode
@@ -378,7 +386,32 @@ export function EmployeeProfilePhotoEditor({
           </DropdownMenu>
         )}
 
-        {!isCompact ? (
+        {isRegistration ? (
+          <div className="min-w-0 space-y-1.5">
+            {!readOnly ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="outline" size="sm">
+                    {pictureUrl ? 'Change photo' : 'Add photo'}
+                  </Button>
+                </DropdownMenuTrigger>
+                {photoMenu}
+              </DropdownMenu>
+            ) : null}
+            <p className="text-xs text-text-secondary">
+              {pictureUrl
+                ? 'Photo ready for onboarding.'
+                : pictureName
+                  ? `Selected: ${friendlyPhotoLabel(pictureName)}`
+                  : 'Required. Upload or capture a headshot.'}
+            </p>
+            {showCompactHint ? (
+              <p className="max-w-[14rem] text-xs leading-snug text-text-secondary">
+                JPG, PNG or WEBP · max 5 MB
+              </p>
+            ) : null}
+          </div>
+        ) : !isCompact ? (
           <div className="min-w-0 space-y-2">
             {!readOnly ? (
               <DropdownMenu>
@@ -416,7 +449,14 @@ export function EmployeeProfilePhotoEditor({
       </div>
 
       {statusMessage && !hero ? (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
+        <div
+          className={cn(
+            'rounded-lg border px-2.5 py-1.5 text-xs',
+            isRegistration
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+              : 'border-amber-200 bg-amber-50 text-amber-900',
+          )}
+        >
           {statusMessage}
         </div>
       ) : null}

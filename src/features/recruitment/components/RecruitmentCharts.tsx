@@ -23,11 +23,13 @@ import {
 } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
+import type { RecruitmentAnalyticsSummary, RecruitmentPipeline } from '../api/analyticsApi.types'
+import { DashboardEmptyState } from '@/features/dashboard/components/shared/DashboardEmptyState'
 import {
-  candidateSources,
-  monthlyApplications,
-} from '../mocks/recruitmentMocks'
-import type { RecruitmentPipeline } from '../api/analyticsApi.types'
+  candidateSourcesFromRaw,
+  hiringTrendFromRaw,
+  monthlyApplicationsFromRaw,
+} from '../utils/recruitmentChartSeries'
 import { APPLICATION_STATUSES } from '../api/applicationsApi.types'
 import { formatApplicationStatus } from '../utils/applicationFormat'
 import { STAGE_BAR_FILL } from '../utils/pipelineStageStyle'
@@ -85,20 +87,37 @@ export function PipelineFunnelChart({ pipeline }: { pipeline: RecruitmentPipelin
   )
 }
 
-export function MonthlyApplicationsChart() {
+export function MonthlyApplicationsChart({ analytics }: { analytics?: RecruitmentAnalyticsSummary | null }) {
+  const data = analytics?.raw ? monthlyApplicationsFromRaw(analytics.raw) : []
+  if (!data.length) {
+    return (
+      <Card className={cn('h-full shadow-none', RECRUITMENT_CARD)}>
+        <CardHeader className="border-b border-[#E2E6EF] bg-[#FAFBFD]">
+          <CardTitle>Applications Received Monthly</CardTitle>
+          <CardDescription>From recruitment analytics when the API provides monthly series.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <DashboardEmptyState
+            title="No monthly application trend"
+            description="Data appears when recruitment analytics exposes a monthly applications series."
+          />
+        </CardContent>
+      </Card>
+    )
+  }
   return (
     <Card className={cn('h-full shadow-none', RECRUITMENT_CARD)}>
       <CardHeader className="border-b border-[#E2E6EF] bg-[#FAFBFD]">
         <CardTitle>Applications Received Monthly</CardTitle>
-        <CardDescription>Mock trend for the last six months</CardDescription>
+        <CardDescription>From recruitment analytics API</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="h-72 w-full min-w-0">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={monthlyApplications}>
+            <BarChart data={data}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E6EF" />
               <XAxis
-                dataKey="month"
+                dataKey="name"
                 axisLine={false}
                 tickLine={false}
                 tick={{ fill: '#667085', fontSize: 12 }}
@@ -112,7 +131,7 @@ export function MonthlyApplicationsChart() {
                 contentStyle={{ borderRadius: 12, border: '1px solid #E2E6EF' }}
               />
               <Bar
-                dataKey="applications"
+                dataKey="value"
                 fill="#0F766E"
                 radius={[6, 6, 0, 0]}
                 maxBarSize={28}
@@ -125,18 +144,30 @@ export function MonthlyApplicationsChart() {
   )
 }
 
-export function HiringTrendsChart() {
-  const data = monthlyApplications.map((row, index) => ({
-    month: row.month,
-    hired: Math.max(2, Math.round(row.applications / 12) - (index % 2)),
-    offers: Math.max(3, Math.round(row.applications / 10)),
-  }))
+export function HiringTrendsChart({ analytics }: { analytics?: RecruitmentAnalyticsSummary | null }) {
+  const data = analytics?.raw ? hiringTrendFromRaw(analytics.raw) : []
+  if (!data.length) {
+    return (
+      <Card className={cn('h-full shadow-none', RECRUITMENT_CARD)}>
+        <CardHeader className="border-b border-[#E2E6EF] bg-[#FAFBFD]">
+          <CardTitle>Hiring Trends</CardTitle>
+          <CardDescription>Offers vs joined from recruitment analytics when available.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <DashboardEmptyState
+            title="No hiring trend data"
+            description="Offers and join metrics show here when the analytics API provides a time series."
+          />
+        </CardContent>
+      </Card>
+    )
+  }
 
   return (
     <Card className={cn('h-full shadow-none', RECRUITMENT_CARD)}>
       <CardHeader className="border-b border-[#E2E6EF] bg-[#FAFBFD]">
         <CardTitle>Hiring Trends</CardTitle>
-        <CardDescription>Offers vs joined (mock)</CardDescription>
+        <CardDescription>Offers vs joined (live analytics)</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="h-72 w-full min-w-0">
@@ -180,26 +211,43 @@ export function HiringTrendsChart() {
   )
 }
 
-export function CandidateSourceChart() {
+export function CandidateSourceChart({ analytics }: { analytics?: RecruitmentAnalyticsSummary | null }) {
+  const data = analytics?.raw ? candidateSourcesFromRaw(analytics.raw) : []
+  if (!data.length) {
+    return (
+      <Card className={cn('h-full shadow-none', RECRUITMENT_CARD)}>
+        <CardHeader className="border-b border-[#E2E6EF] bg-[#FAFBFD]">
+          <CardTitle>Candidate Source Distribution</CardTitle>
+          <CardDescription>Source mix from recruitment analytics when available.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <DashboardEmptyState
+            title="No candidate source breakdown"
+            description="Source mix appears when analytics returns channel totals."
+          />
+        </CardContent>
+      </Card>
+    )
+  }
   return (
     <Card className={cn('h-full shadow-none', RECRUITMENT_CARD)}>
       <CardHeader className="border-b border-[#E2E6EF] bg-[#FAFBFD]">
         <CardTitle>Candidate Source Distribution</CardTitle>
-        <CardDescription>Where applicants originate (mock)</CardDescription>
+        <CardDescription>From recruitment analytics API</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="h-72 w-full min-w-0">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
-                data={candidateSources}
+                data={data}
                 dataKey="value"
                 nameKey="name"
                 innerRadius={55}
                 outerRadius={90}
                 paddingAngle={3}
               >
-                {candidateSources.map((entry, index) => (
+                {data.map((entry, index) => (
                   <Cell
                     key={entry.name}
                     fill={PIE_COLORS[index % PIE_COLORS.length]}

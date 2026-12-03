@@ -148,6 +148,7 @@ export function OwnEmployeeFullProfileView({
               <FieldGroup label="Date of birth" id="own-dob">
                 <DatePicker
                   id="own-dob"
+                  birthDate
                   value={form.dateOfBirth}
                   onChange={() => undefined}
                   disabled

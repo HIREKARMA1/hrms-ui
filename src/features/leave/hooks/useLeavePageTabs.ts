@@ -25,14 +25,16 @@ export const HR_ADMIN_TABS = [
   'My Leave',
 ] as const
 
-export const SUPER_ADMIN_ONLY_TABS = ['Audit', 'Access'] as const
+/** Hidden from Super Admin nav (no Swagger-backed audit/access catalogue yet). */
+export const SUPER_ADMIN_ONLY_TABS = [] as const
 
-export const SUPER_ADMIN_TABS = [...HR_ADMIN_TABS, ...SUPER_ADMIN_ONLY_TABS] as const
+export type SuperAdminOnlyTabId = 'Audit' | 'Access'
+
+export const SUPER_ADMIN_TABS = [...HR_ADMIN_TABS] as const
 
 export type ManagerTabId = (typeof MANAGER_TABS)[number]
 export type EmployeeTabId = (typeof EMPLOYEE_TABS)[number]
 export type HrAdminTabId = (typeof HR_ADMIN_TABS)[number]
-export type SuperAdminOnlyTabId = (typeof SUPER_ADMIN_ONLY_TABS)[number]
 export type LeavePageTabId = ManagerTabId | EmployeeTabId | HrAdminTabId | SuperAdminOnlyTabId
 
 export function tabsForRole(role: UserRole): readonly LeavePageTabId[] {

@@ -487,16 +487,15 @@ describe('server-mode screens', () => {
     expect(html).toContain('Comp-off requests are not available from the server yet.')
   })
 
-  it('gates server balances on create-on-behalf and the employee directory', () => {
-    expect(render(createElement(ApiBalancesTab), { features: ['leave.balances'], snapshot: serverSnapshot() })).toContain('needs the permission to apply leave on behalf')
-    expect(render(createElement(ApiBalancesTab), { features: ['leave.balances', 'leave.createOnBehalf'], snapshot: serverSnapshot() })).toContain(
-      'Listing employees needs access to the employee directory.',
+  it('gates server balances on leave policy read permission', () => {
+    expect(render(createElement(ApiBalancesTab), { features: ['leave.requests'], snapshot: serverSnapshot() })).toContain(
+      'You need employee leave policy read permission to load balances.',
     )
-    const listed = render(createElement(ApiBalancesTab), {
-      features: ['leave.balances', 'leave.createOnBehalf', 'employee.directory'],
-      snapshot: serverSnapshot({ employeeDirectory: true }),
+    const withPolicyRead = render(createElement(ApiBalancesTab), {
+      features: ['leave.balances', 'leave.requests'],
+      snapshot: serverSnapshot(),
     })
-    expect(listed).toContain('Asha Rao')
+    expect(withPolicyRead).toContain('Employee balances')
   })
 
   it('renders server leave types on settings', () => {

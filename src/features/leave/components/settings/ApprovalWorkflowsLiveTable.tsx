@@ -107,7 +107,7 @@ export function ApprovalWorkflowsLiveTable({ leaveTypes }: Props) {
           ) : null}
           {!isFetching && rows.length === 0 ? (
             <div className="p-4">
-              <LeaveEmptyState message="No approval workflows returned from the API." />
+              <LeaveEmptyState message="No approval workflows found." />
             </div>
           ) : (
             <div className="min-w-0 overflow-x-auto">

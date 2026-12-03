@@ -4,4 +4,7 @@
  */
 
 export const WORKFLOW_QUEUE_NO_EMPLOYEE_LINK_MESSAGE =
-  'This queue is only for workflow approvers whose sign-in is linked to an employee. You do not need a linked employee to administer leave — use All requests to review organisation leave. To approve workflow steps, sign in as a user with a linked employee (for example your HR approver account).'
+  'Workflow step approvals need a sign-in linked to an employee. Organisation review works under All requests — or sign in as a linked approver account.'
+
+export const WORKFLOW_QUEUE_ALL_REQUESTS_HINT =
+  'Multi-level workflow approvals need a user linked to an employee. You can still review and action organisation leave on this tab.'
