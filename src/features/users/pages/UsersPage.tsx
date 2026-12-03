@@ -52,15 +52,12 @@ type Notice = { tone: 'success' | 'error'; text: string }
 const LEGACY_ROLES: BackendUserRole[] = ['SUPER_ADMIN', 'HR_ADMIN', 'MANAGER', 'EMPLOYEE']
 
 export function UsersPage() {
-<<<<<<< HEAD
+  const dispatch = useAppDispatch()
+  const { user: actor } = useAuthenticatedUser()
   const [searchParams] = useSearchParams()
   const activeFromUrl = searchParams.get('active')
   const initialActive =
     activeFromUrl === 'true' ? 'true' : activeFromUrl === 'false' ? 'false' : ALL
-=======
-  const dispatch = useAppDispatch()
-  const { user: actor } = useAuthenticatedUser()
->>>>>>> ffe77fd08aaf0979a8e5df87ac8514c7343df547
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)

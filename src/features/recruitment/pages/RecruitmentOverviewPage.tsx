@@ -1,15 +1,3 @@
-import {
-  Briefcase,
-  CalendarClock,
-  CheckCircle2,
-  FileCheck2,
-  Handshake,
-  UserCheck,
-  Users,
-  Wallet,
-} from 'lucide-react'
-import { RefreshCw } from 'lucide-react'
-
 import { cn } from '@/lib/utils'
 import { useLocation } from 'react-router-dom'
 import { Button } from '@/components/ui/button'

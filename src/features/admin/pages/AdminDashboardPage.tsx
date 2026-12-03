@@ -63,7 +63,6 @@ import {
   useGetUpcomingAnniversariesQuery,
   useGetUpcomingBirthdaysQuery,
 } from '@/features/employees/api/employeeDashboardApi'
-import { dashboardPeriodRange } from '@/features/employees/utils/dashboardDateRange'
 import { useGetDashboardOverviewQuery } from '@/features/recruitment/api/analyticsApi'
 import { getApiErrorMessage } from '@/services/api/errors'
 
