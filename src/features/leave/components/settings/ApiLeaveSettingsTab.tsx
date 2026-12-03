@@ -3,7 +3,7 @@
  * /leave-types) and read-only entitlement defaults.
  */
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -41,6 +41,7 @@ export function ApiLeaveSettingsTab() {
   const canManage = permissions.canUpdateLeaveTypes
   const defaults = useListLeavePolicyDefaultsQuery(undefined, { skip: !permissions.canViewPolicyDefaults })
   const types = snapshot?.api?.leaveTypes ?? []
+  const activeTypes = useMemo(() => types.filter((type) => type.isActive), [types])
 
   const [createLeaveType] = useCreateLeaveTypeMutation()
   const [updateLeaveType] = useUpdateLeaveTypeMutation()
@@ -82,11 +83,16 @@ export function ApiLeaveSettingsTab() {
     setBusy(true)
     try {
       await deleteLeaveType(deleteTarget.id).unwrap()
-      showToast(deleteTarget.isActive ? 'Leave type deactivated.' : 'Leave type removed.')
+      const inUse = deleteTarget.requestCount > 0 || deleteTarget.balanceCount > 0
+      showToast(
+        inUse
+          ? 'Leave type removed from the catalog. Past leave records are kept on the server.'
+          : 'Leave type deleted.',
+      )
       setDeleteTarget(null)
       await reload()
     } catch (error) {
-      showToast(getLeaveErrorMessage(error, 'Could not deactivate the leave type.'))
+      showToast(getLeaveErrorMessage(error, 'Could not delete the leave type.'))
     } finally {
       setBusy(false)
     }
@@ -94,8 +100,8 @@ export function ApiLeaveSettingsTab() {
 
   const deleteDescription = deleteTarget
     ? deleteTarget.requestCount > 0 || deleteTarget.balanceCount > 0
-      ? `${deleteTarget.name} (${deleteTarget.code}) has ${deleteTarget.requestCount} request(s) and ${deleteTarget.balanceCount} balance row(s). The server may deactivate it instead of deleting.`
-      : `Remove ${deleteTarget.name} (${deleteTarget.code}) from the catalog?`
+      ? `${deleteTarget.name} (${deleteTarget.code}) has ${deleteTarget.requestCount} request(s) and ${deleteTarget.balanceCount} balance row(s). It will be removed from this list; existing leave history is kept.`
+      : `Delete ${deleteTarget.name} (${deleteTarget.code})? This cannot be undone.`
     : ''
 
   return (
@@ -121,13 +127,15 @@ export function ApiLeaveSettingsTab() {
           ) : null}
         </CardHeader>
         <CardContent className="min-w-0 overflow-x-auto p-0">
-          {types.length === 0 ? (
-            <LeaveEmptyState message="No leave types are configured." />
+          {activeTypes.length === 0 ? (
+            <LeaveEmptyState
+              message={types.length > 0 ? 'No active leave types.' : 'No leave types are configured.'}
+            />
           ) : (
             <table className="w-full text-left text-xs">
               <thead className={LEAVE_TABLE_THEAD}>
                 <tr>
-                  {['Code', 'Name', 'Paid', 'Approval', 'Max days', 'Requests', 'Balances', 'Status', ...(canManage ? ['Actions'] : [])].map(
+                  {['Code', 'Name', 'Paid', 'Approval', 'Max days', 'Requests', 'Balances', ...(canManage ? ['Actions'] : [])].map(
                     (head) => (
                       <th key={head} className={TH}>
                         {head}
@@ -137,7 +145,7 @@ export function ApiLeaveSettingsTab() {
                 </tr>
               </thead>
               <tbody>
-                {types.map((type) => (
+                {activeTypes.map((type) => (
                   <tr key={type.id} className="border-b border-hrms-border/40">
                     <td className={`${TD} font-semibold text-hrms-navy`}>{type.code}</td>
                     <td className={TD}>
@@ -149,7 +157,6 @@ export function ApiLeaveSettingsTab() {
                     <td className={`${TD} tabular-nums`}>{type.maxAllowedDays ?? 'No limit'}</td>
                     <td className={`${TD} tabular-nums`}>{type.requestCount}</td>
                     <td className={`${TD} tabular-nums`}>{type.balanceCount}</td>
-                    <td className={TD}>{type.isActive ? 'Active' : 'Inactive'}</td>
                     {canManage ? (
                       <td className={TD}>
                         <div className="flex flex-wrap gap-2">
@@ -172,7 +179,7 @@ export function ApiLeaveSettingsTab() {
                             className="h-8 border-hrms-border text-hrms-danger hover:bg-red-50"
                             onClick={() => setDeleteTarget(type)}
                           >
-                            {type.isActive ? 'Deactivate' : 'Delete'}
+                            Delete
                           </Button>
                         </div>
                       </td>
@@ -248,9 +255,9 @@ export function ApiLeaveSettingsTab() {
       <LeaveConfirmDialog
         open={deleteTarget != null}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title={deleteTarget?.isActive ? 'Deactivate leave type?' : 'Delete leave type?'}
+        title="Delete leave type?"
         description={deleteDescription}
-        confirmLabel={deleteTarget?.isActive ? 'Deactivate' : 'Delete'}
+        confirmLabel="Delete"
         loading={busy}
         danger
         onConfirm={() => void confirmDelete()}
