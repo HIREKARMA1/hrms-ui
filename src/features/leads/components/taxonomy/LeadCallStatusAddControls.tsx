@@ -54,7 +54,7 @@ export function LeadCallStatusAddControls({
   return (
     <>
       <ToastBanner message={message} />
-      {/* <span className={cn(className)}>
+      <span className={cn(className)}>
         {variant === 'overview' ? (
           <button type="button" className={OVERVIEW_BTN} onClick={() => setOpen(true)}>
             <Plus className="h-4 w-4" aria-hidden />
@@ -71,7 +71,7 @@ export function LeadCallStatusAddControls({
             Add call status
           </Button>
         )}
-      </span> */}
+      </span>
 
       <PayrollDialogRoot
         open={open}
