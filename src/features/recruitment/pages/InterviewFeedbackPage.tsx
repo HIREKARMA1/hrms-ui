@@ -1,8 +1,13 @@
-import { Plus, RefreshCw } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { Feature } from '@/features/rbac/components/Feature'
 import { Button } from '@/components/ui/button'
+import {
+  SmoothRefreshButton,
+  SmoothRefreshFrame,
+  useSmoothRefresh,
+} from '@/components/ui/smooth-refresh'
 import { Input } from '@/components/ui/input'
 import {
   Dialog,
@@ -85,6 +90,9 @@ export function InterviewFeedbackPage() {
   const [submitFeedback] = useSubmitInterviewFeedbackMutation()
 
   const rows = useMemo(() => interviewsQuery.data?.items ?? [], [interviewsQuery.data])
+  const refresh = useSmoothRefresh({
+    isFetching: interviewsQuery.isFetching && Boolean(interviewsQuery.data),
+  })
 
   const openCreate = () => {
     setForm({
@@ -136,14 +144,11 @@ export function InterviewFeedbackPage() {
       activeSection="Interview Feedback"
       trailing={
         <div className="flex gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void interviewsQuery.refetch()}
-            disabled={interviewsQuery.isFetching}
-          >
-            <RefreshCw className={`h-4 w-4 ${interviewsQuery.isFetching ? 'animate-spin' : ''}`} />
-          </Button>
+          <SmoothRefreshButton
+            isRefreshing={refresh.isRefreshing}
+            disabled={interviewsQuery.isLoading}
+            onRefresh={() => void refresh.run(() => interviewsQuery.refetch())}
+          />
           <Feature name="recruitment.manage">
             <Button type="button" className="gap-2" onClick={openCreate}>
               <Plus className="h-4 w-4" />
@@ -153,7 +158,10 @@ export function InterviewFeedbackPage() {
         </div>
       }
     >
-      <div className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm">
+      <SmoothRefreshFrame
+        refreshing={refresh.isRefreshing}
+        className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm"
+      >
         {interviewsQuery.isLoading ? (
           <Skeleton className="m-4 h-32 w-full" />
         ) : interviewsQuery.isError ? (
@@ -193,7 +201,7 @@ export function InterviewFeedbackPage() {
             </TableBody>
           </Table>
         )}
-      </div>
+      </SmoothRefreshFrame>
 
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent className="max-h-[90dvh] w-[calc(100vw-1.5rem)] max-w-md overflow-y-auto">

@@ -2,11 +2,16 @@
  * Permission Management catalogue: `GET /permissions` (permissions:read).
  * Informational only — does not grant access. Session RBAC still uses /auth/me.
  */
-import { RefreshCw, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  SmoothRefreshButton,
+  SmoothRefreshFrame,
+  useSmoothRefresh,
+} from '@/components/ui/smooth-refresh'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -50,6 +55,9 @@ export function PermissionsPage() {
   const items = list.data?.items ?? []
   const pagination = list.data?.pagination
   const totalPages = pagination?.totalPages ?? 0
+  const refresh = useSmoothRefresh({
+    isFetching: list.isFetching && Boolean(list.data),
+  })
 
   return (
     <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-6">
@@ -61,15 +69,11 @@ export function PermissionsPage() {
             change your access; your session permissions still come from sign-in / profile.
           </p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => void list.refetch()}
-          disabled={list.isFetching}
-        >
-          <RefreshCw className={`mr-2 h-4 w-4 ${list.isFetching ? 'animate-spin' : ''}`} />
-          Refresh
-        </Button>
+        <SmoothRefreshButton
+          isRefreshing={refresh.isRefreshing}
+          disabled={list.isLoading}
+          onRefresh={() => void refresh.run(() => list.refetch())}
+        />
       </div>
 
       <div className="grid gap-3 rounded-2xl border border-border-soft bg-white p-4 shadow-sm sm:grid-cols-2">
@@ -97,7 +101,10 @@ export function PermissionsPage() {
         </label>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm">
+      <SmoothRefreshFrame
+        refreshing={refresh.isRefreshing}
+        className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm"
+      >
         {list.isLoading ? (
           <div className="space-y-3 p-4" data-testid="permissions-loading">
             <Skeleton className="h-10 w-full" />
@@ -150,7 +157,7 @@ export function PermissionsPage() {
             </TableBody>
           </Table>
         )}
-      </div>
+      </SmoothRefreshFrame>
 
       {pagination && totalPages > 0 ? (
         <TablePagination

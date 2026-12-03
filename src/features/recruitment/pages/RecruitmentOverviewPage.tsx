@@ -1,8 +1,23 @@
+import {
+  Briefcase,
+  CalendarClock,
+  CheckCircle2,
+  FileCheck2,
+  Handshake,
+  UserCheck,
+  Users,
+  Wallet,
+} from 'lucide-react'
 import { RefreshCw } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { useLocation } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import {
+  SmoothRefreshButton,
+  SmoothRefreshFrame,
+  useSmoothRefresh,
+} from '@/components/ui/smooth-refresh'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -57,6 +72,14 @@ export function RecruitmentOverviewPage() {
     void recruitmentAnalytics.refetch()
   }
 
+  const refresh = useSmoothRefresh({
+    isFetching:
+      (overview.isFetching && Boolean(overview.data)) ||
+      (pipeline.isFetching && Boolean(pipeline.data)) ||
+      (recent.isFetching && Boolean(recent.data)) ||
+      (upcoming.isFetching && Boolean(upcoming.data)),
+  })
+
   const hasError =
     overview.isError ||
     pipeline.isError ||
@@ -68,12 +91,24 @@ export function RecruitmentOverviewPage() {
     <RecruitmentPageShell
       activeSection="Overview"
       trailing={
-        <Button type="button" variant="outline" onClick={refetchAll}>
-          <RefreshCw className="h-4 w-4" />
-          Refresh
-        </Button>
+        <SmoothRefreshButton
+          isRefreshing={refresh.isRefreshing}
+          disabled={loading}
+          onRefresh={() =>
+            void refresh.run(async () => {
+              await Promise.all([
+                overview.refetch(),
+                pipeline.refetch(),
+                recent.refetch(),
+                upcoming.refetch(),
+                activities.refetch(),
+              ])
+            })
+          }
+        />
       }
     >
+      <SmoothRefreshFrame refreshing={refresh.isRefreshing}>
       {loading ? <Skeleton className="mb-4 h-24 w-full" /> : null}
       {hasError ? (
         <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -202,6 +237,7 @@ export function RecruitmentOverviewPage() {
           </CardContent>
         </Card>
       </div>
+      </SmoothRefreshFrame>
     </RecruitmentPageShell>
   )
 }

@@ -221,6 +221,8 @@ describe('read mapping', () => {
       deviceId: 'DEV-1',
       deviceSyncStatus: 'SYNCED',
       hasLoginAccount: true,
+      linkedUserId: 'user-1',
+      linkedUserEmail: 'asha@example.test',
       hasBankDetail: true,
     })
   })
@@ -284,6 +286,8 @@ describe('read mapping', () => {
     expect(profile.city).toBe('')
     expect(server.documents).toEqual([])
     expect(server.hasLoginAccount).toBe(false)
+    expect(server.linkedUserId).toBeNull()
+    expect(server.linkedUserEmail).toBeNull()
     expect(server.hasBankDetail).toBe(false)
     expect(server.deviceId).toBeNull()
   })

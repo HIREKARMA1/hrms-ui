@@ -95,6 +95,9 @@ export type EmployeeServerInfo = {
   deviceSyncError: string | null
   deviceSyncedAt: string | null
   hasLoginAccount: boolean
+  /** Linked login user id when `hasLoginAccount` is true. */
+  linkedUserId: string | null
+  linkedUserEmail: string | null
   hasBankDetail: boolean
   permanentAddress: AddressInput | null
   currentAddress: AddressInput | null
@@ -206,6 +209,8 @@ export function mapEmployee(employee: BackendEmployee, apiBaseUrl: string): Empl
       deviceSyncError: employee.deviceSyncError ?? null,
       deviceSyncedAt: employee.deviceSyncedAt ?? null,
       hasLoginAccount: Boolean(employee.user),
+      linkedUserId: employee.user?.id ?? null,
+      linkedUserEmail: employee.user?.email ?? null,
       hasBankDetail: Boolean(employee.bankDetail),
       permanentAddress: permanent,
       currentAddress: current,
