@@ -726,4 +726,47 @@ describe('leave endpoints', () => {
     const defaults = await store.dispatch(leaveApi.endpoints.listLeavePolicyDefaults.initiate()).unwrap()
     expect(defaults.map((item) => item.id)).toEqual(['d1'])
   })
+
+  it('updates a leave policy default', async () => {
+    const calls = stubFetch((request) => {
+      const path = new URL(request.url).pathname
+      expect(path.endsWith('/employee-leave-policies/defaults/d1')).toBe(true)
+      expect(request.method).toBe('PATCH')
+      return jsonResponse(
+        200,
+        envelope({
+          id: 'd1',
+          leaveTypeId: 'lt-cl',
+          leaveTypeCode: 'CL',
+          leaveTypeName: 'Casual Leave',
+          annualEntitlement: 15,
+          monthlyAccrualAmount: 1.25,
+          grantMode: 'MONTHLY_ACCRUAL',
+          isActive: true,
+          updatedByUserId: 'user-hr',
+          updatedAt: '2026-12-03T00:00:00.000Z',
+        }),
+      )
+    })
+    const updated = await makeStore()
+      .dispatch(
+        leaveApi.endpoints.updateLeavePolicyDefault.initiate({
+          id: 'd1',
+          body: {
+            annualEntitlement: 15,
+            monthlyAccrualAmount: 1.25,
+            grantMode: 'MONTHLY_ACCRUAL',
+            isActive: true,
+          },
+        }),
+      )
+      .unwrap()
+    expect(updated.annualEntitlement).toBe(15)
+    expect(JSON.parse(await calls[0]!.clone().text())).toEqual({
+      annualEntitlement: 15,
+      monthlyAccrualAmount: 1.25,
+      grantMode: 'MONTHLY_ACCRUAL',
+      isActive: true,
+    })
+  })
 })

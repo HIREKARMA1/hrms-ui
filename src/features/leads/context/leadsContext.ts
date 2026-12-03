@@ -42,7 +42,7 @@ export type LeadsContextValue = {
   addNote: (leadId: string, text: string) => Promise<Lead>
   addAttachment: (leadId: string, fileName: string) => Promise<Lead>
   checkDuplicates: (
-    input: Pick<Lead, 'email' | 'phone' | 'companyName'>,
+    input: Pick<Lead, 'email' | 'phone' | 'companyName' | 'position'>,
     excludeId?: string,
   ) => Promise<LeadDuplicateMatch[]>
   selectedLeadId: string | null

@@ -507,6 +507,76 @@ describe('server-mode screens', () => {
     expect(html).not.toContain('Approval workflows')
   })
 
+  it('shows entitlement defaults with Edit when assign permission is present', async () => {
+    stubFetch((request) => {
+      const path = new URL(request.url).pathname
+      if (path.endsWith('/employee-leave-policies/defaults')) {
+        return jsonResponse(
+          200,
+          envelope([
+            {
+              id: 'd1',
+              leaveTypeId: 'lt-cl',
+              leaveTypeCode: 'CL',
+              leaveTypeName: 'Casual Leave',
+              annualEntitlement: 12,
+              monthlyAccrualAmount: 1,
+              grantMode: 'MONTHLY_ACCRUAL',
+              isActive: true,
+            },
+          ]),
+        )
+      }
+      return jsonResponse(200, envelope({ items: [], pagination: pagination(0) }))
+    })
+    const store = makeStore()
+    const pending = store.dispatch(leaveApi.endpoints.listLeavePolicyDefaults.initiate())
+    await pending
+    const html = render(createElement(ApiLeaveSettingsTab), {
+      features: ['leave.types', 'leave.balances', 'leave.balances.assign'],
+      snapshot: serverSnapshot(),
+      store,
+    })
+    expect(html).toContain('Entitlement defaults')
+    expect(html).toContain('Casual Leave (CL)')
+    expect(html).toContain('Monthly accrual')
+    expect(html).toContain('Edit')
+  })
+
+  it('hides entitlement Edit without assign permission', async () => {
+    stubFetch((request) => {
+      const path = new URL(request.url).pathname
+      if (path.endsWith('/employee-leave-policies/defaults')) {
+        return jsonResponse(
+          200,
+          envelope([
+            {
+              id: 'd1',
+              leaveTypeId: 'lt-cl',
+              leaveTypeCode: 'CL',
+              leaveTypeName: 'Casual Leave',
+              annualEntitlement: 12,
+              monthlyAccrualAmount: 1,
+              grantMode: 'MONTHLY_ACCRUAL',
+              isActive: true,
+            },
+          ]),
+        )
+      }
+      return jsonResponse(200, envelope({ items: [], pagination: pagination(0) }))
+    })
+    const store = makeStore()
+    await store.dispatch(leaveApi.endpoints.listLeavePolicyDefaults.initiate())
+    const html = render(createElement(ApiLeaveSettingsTab), {
+      features: ['leave.types', 'leave.balances'],
+      snapshot: serverSnapshot(),
+      store,
+    })
+    expect(html).toContain('Entitlement defaults')
+    expect(html).toContain('Casual Leave (CL)')
+    expect(html).not.toContain('>Edit<')
+  })
+
   it('shows approval workflows when leave list read is allowed', () => {
     const html = render(createElement(ApiLeaveSettingsTab), {
       features: ['leave.types', 'leave.requests', 'leave.approve'],

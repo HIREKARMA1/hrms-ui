@@ -31,6 +31,7 @@ import type {
   ListLeaveTypesArgs,
   RunAccrualBody,
   RunCarryForwardBody,
+  UpdateLeavePolicyDefaultBody,
   UpdateLeaveTypeBody,
 } from './leaveApi.types'
 import {
@@ -468,6 +469,29 @@ export const leaveApi = baseApi.injectEndpoints({
       providesTags: [DEFAULTS],
     }),
 
+    /** PATCH /employee-leave-policies/defaults/:id (employee_leave_policies:assign). */
+    updateLeavePolicyDefault: build.mutation<
+      BackendLeavePolicyDefault,
+      { id: string; body: UpdateLeavePolicyDefaultBody }
+    >({
+      queryFn: ({ id: defaultId, body }, _api, _extra, baseQuery) =>
+        fetchEnvelope(
+          baseQuery,
+          { url: `/employee-leave-policies/defaults/${id(defaultId)}`, method: 'PATCH', body },
+          (data) =>
+            isObject(data) &&
+            typeof data.id === 'string' &&
+            typeof data.leaveTypeId === 'string' &&
+            typeof data.leaveTypeCode === 'string' &&
+            typeof data.leaveTypeName === 'string' &&
+            typeof data.annualEntitlement === 'number' &&
+            typeof data.monthlyAccrualAmount === 'number'
+              ? (data as BackendLeavePolicyDefault)
+              : null,
+        ),
+      invalidatesTags: [DEFAULTS, { type: 'Leave', id: 'EMPLOYEE-POLICY-DEFAULTS' }],
+    }),
+
     /** POST /employee-leave-policies/adjustments (employee_leave_policies:adjust). */
     adjustLeaveBalance: build.mutation<BackendLeaveAdjustment, AdjustLeaveBalanceBody>({
       queryFn: (body, _api, _extra, baseQuery) =>
@@ -542,5 +566,6 @@ export const {
   useRejectEncashmentMutation,
   useCancelEncashmentMutation,
   useListLeavePolicyDefaultsQuery,
+  useUpdateLeavePolicyDefaultMutation,
   useAdjustLeaveBalanceMutation,
 } = leaveApi

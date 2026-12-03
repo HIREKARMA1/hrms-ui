@@ -18,10 +18,11 @@ import {
   getLeadSourceErrorMessage,
   useCreateLeadSourceMutation,
 } from '../../api/leadSourcesApi'
+import { LEADS_TOOLBAR_BTN } from '../shared/leadsUi'
 import { LeadTaxonomyForm } from './LeadTaxonomyForm'
 
 type LeadTaxonomyAddControlsProps = {
-  variant?: 'default' | 'overview'
+  variant?: 'default' | 'overview' | 'toolbar'
   className?: string
 }
 
@@ -55,8 +56,13 @@ export function LeadTaxonomyAddControls({
             <Plus className="h-4 w-4" aria-hidden />
             Add source / category
           </button>
+        ) : variant === 'toolbar' ? (
+          <button type="button" className={LEADS_TOOLBAR_BTN} onClick={() => setOpen(true)}>
+            <Plus className="h-4 w-4" aria-hidden />
+            Add source / category
+          </button>
         ) : (
-          <Button type="button" variant="outline" className="gap-2" onClick={() => setOpen(true)}>
+          <Button type="button" variant="outline" className="h-10 gap-2" onClick={() => setOpen(true)}>
             <Plus className="h-4 w-4" />
             Add source / category
           </Button>

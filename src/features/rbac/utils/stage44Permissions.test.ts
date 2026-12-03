@@ -193,25 +193,30 @@ describe('employee management action permissions', () => {
 describe('leave balance and leave-type permissions', () => {
   it('maps to the verified backend codes', () => {
     expect(FEATURE_PERMISSION_MAP['leave.balances.adjust']).toBe('employee_leave_policies:adjust')
+    expect(FEATURE_PERMISSION_MAP['leave.balances.assign']).toBe('employee_leave_policies:assign')
     expect(FEATURE_PERMISSION_MAP['leave.types.update']).toBe('leave_types:update')
   })
 
-  it('read-only codes do not grant adjustment or leave-type edits', () => {
+  it('read-only codes do not grant adjustment, assign, or leave-type edits', () => {
     const readOnly = ['leave_types:read', 'employee_leave_policies:read', 'leaves:read']
     expect(can('leave.balances.adjust', readOnly, 'HR_ADMIN')).toBe(false)
+    expect(can('leave.balances.assign', readOnly, 'HR_ADMIN')).toBe(false)
     expect(can('leave.types.update', readOnly, 'HR_ADMIN')).toBe(false)
   })
 
   it('each action needs exactly its own code', () => {
     expect(can('leave.balances.adjust', ['employee_leave_policies:adjust'], 'HR_ADMIN')).toBe(true)
+    expect(can('leave.balances.assign', ['employee_leave_policies:assign'], 'HR_ADMIN')).toBe(true)
     expect(can('leave.types.update', ['employee_leave_policies:adjust'], 'HR_ADMIN')).toBe(false)
     expect(can('leave.types.update', ['leave_types:update'], 'HR_ADMIN')).toBe(true)
     expect(can('leave.balances.adjust', ['leave_types:update'], 'HR_ADMIN')).toBe(false)
+    expect(can('leave.balances.assign', ['employee_leave_policies:adjust'], 'HR_ADMIN')).toBe(false)
   })
 
   it('no role grants them without the permission (SUPER_ADMIN has no bypass)', () => {
     for (const role of ALL_ROLES) {
       expect(can('leave.balances.adjust', [], role), role).toBe(false)
+      expect(can('leave.balances.assign', [], role), role).toBe(false)
       expect(can('leave.types.update', null, role), role).toBe(false)
     }
   })
