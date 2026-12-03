@@ -4,6 +4,7 @@
  */
 import { Eye, Pencil, Search, UserX } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 
 import { useAppDispatch } from '@/app/store/hooks'
 import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
@@ -53,11 +54,15 @@ const LEGACY_ROLES: BackendUserRole[] = ['SUPER_ADMIN', 'HR_ADMIN', 'MANAGER', '
 export function UsersPage() {
   const dispatch = useAppDispatch()
   const { user: actor } = useAuthenticatedUser()
+  const [searchParams] = useSearchParams()
+  const activeFromUrl = searchParams.get('active')
+  const initialActive =
+    activeFromUrl === 'true' ? 'true' : activeFromUrl === 'false' ? 'false' : ALL
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [role, setRole] = useState<string>(ALL)
-  const [isActive, setIsActive] = useState<string>(ALL)
+  const [isActive, setIsActive] = useState<string>(initialActive)
   const [roleCode, setRoleCode] = useState('')
   const [updateOpen, setUpdateOpen] = useState(false)
   const [updateUserId, setUpdateUserId] = useState<string | null>(null)
@@ -82,6 +87,10 @@ export function UsersPage() {
       dispatch(patchCurrentUser({ id: user.id, email: user.email }))
     }
   }
+
+  useEffect(() => {
+    setIsActive(initialActive)
+  }, [initialActive])
 
   useEffect(() => {
     const timer = window.setTimeout(() => {

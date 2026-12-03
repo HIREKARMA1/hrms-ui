@@ -44,7 +44,7 @@ export function AssignedLeavePoliciesLiveBlock({
     <div className="space-y-2 rounded-xl border border-hrms-border bg-hrms-muted-bg/30 p-3">
       <p className="text-xs font-semibold text-hrms-navy">Assigned policies (live)</p>
       <p className="text-[11px] text-hrms-text-muted">
-        Entitlements for {year} from GET /employee-leave-policies (assigned policies for this employee).
+        Entitlements for {year} (assigned policies for this employee).
       </p>
       {errorMessage ? (
         <p
@@ -95,4 +95,4 @@ export function AssignedLeavePoliciesLiveBlock({
       )}
     </div>
   )
-}
+}

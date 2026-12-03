@@ -2,7 +2,8 @@
  * Employee salary record workspace: table with action buttons + month-wise live panels.
  */
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { MoreVertical } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -21,11 +22,11 @@ import { getApiErrorMessage } from '@/services/api/errors'
 
 import {
   useDownloadPayslipPdfMutation,
-  useGenerateEmployeePayslipMutation,
   useGetPayslipQuery,
   useListPayslipsQuery,
   useUpdatePayslipStatusMutation,
 } from '../../api/payrollApi'
+import { PAYROLL_GENERATE_SWAGGER_PENDING } from '../../constants/payrollSwaggerPending'
 import { PAYROLL_DEPARTMENTS } from '../../constants/departments'
 import { PAYMENT_STATUSES } from '../../constants/paymentStatuses'
 import {
@@ -41,6 +42,7 @@ import { downloadBlob } from '../../utils/downloadBlob'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { formatDate } from '../../utils/formatDate'
 import { formatMonth } from '../../utils/formatMonth'
+import { PAYROLL_STATUS_QUERY_KEY, parsePayrollStatusParam } from '../../utils/payrollStatusQuery'
 import {
   PayrollDialogBody,
   PayrollDialogCloseButton,
@@ -94,8 +96,33 @@ function salaryToPill(status: string): PaymentStatus {
 
 export function EmployeePayrollTab() {
   const { employees, payrollMonth, setPayrollMonth, structures, reload, markAsPaid } = usePayroll()
-  const filters = usePayrollFilters({ employees })
+  const [searchParams, setSearchParams] = useSearchParams()
+  const urlStatus = useMemo(
+    () => parsePayrollStatusParam(searchParams.get(PAYROLL_STATUS_QUERY_KEY)),
+    [searchParams],
+  )
+  const filters = usePayrollFilters({ employees, initialStatus: urlStatus })
   const { showToast } = usePayrollToast()
+
+  useEffect(() => {
+    const parsed = parsePayrollStatusParam(searchParams.get(PAYROLL_STATUS_QUERY_KEY))
+    if (!parsed) return
+    filters.setStatusFilter(parsed)
+    filters.setStatusCardFilter(null)
+  }, [searchParams, filters.setStatusCardFilter, filters.setStatusFilter])
+
+  function onPayrollStatusFilterChange(value: string) {
+    const nextStatus = value as PaymentStatus | 'all'
+    filters.setStatusFilter(nextStatus)
+    filters.setStatusCardFilter(null)
+    const next = new URLSearchParams(searchParams)
+    if (nextStatus === 'all') {
+      next.delete(PAYROLL_STATUS_QUERY_KEY)
+    } else {
+      next.set(PAYROLL_STATUS_QUERY_KEY, nextStatus)
+    }
+    setSearchParams(next, { replace: true })
+  }
   const [year, month] = useMemo(() => {
     const [y, m] = payrollMonth.split('-').map(Number)
     return [y, m] as const
@@ -157,7 +184,7 @@ export function EmployeePayrollTab() {
               { value: 'all', label: 'All statuses' },
               ...PAYMENT_STATUSES.map((status) => ({ value: status, label: status })),
             ]}
-            onStatusChange={(value) => filters.setStatusFilter(value as PaymentStatus | 'all')}
+            onStatusChange={onPayrollStatusFilterChange}
             showing={filters.filteredEmployees.length}
             total={employees.length}
           />
@@ -586,7 +613,6 @@ function ProcessPanel({
   const [overtimeAmount, setOvertimeAmount] = useState('0')
   const [otherEarning, setOtherEarning] = useState('0')
   const [otherDeduction, setOtherDeduction] = useState('0')
-  const [generatePayslip, generateState] = useGenerateEmployeePayslipMutation()
   const [updateStatus, updateState] = useUpdatePayslipStatusMutation()
 
   const preview = useMemo(() => {
@@ -686,29 +712,9 @@ function ProcessPanel({
     year,
   ])
 
-  async function runGenerate(opts: { markSalarySent?: boolean; markEpfSent?: boolean }) {
-    try {
-      await generatePayslip({
-        employeeId: employee.id,
-        year,
-        month,
-        lopDays: Number(lopDays) || 0,
-        overtimeAmount: Number(overtimeAmount) || 0,
-        otherEarning: Number(otherEarning) || 0,
-        otherDeduction: Number(otherDeduction) || 0,
-        markSalarySent: opts.markSalarySent,
-        markEpfSent: opts.markEpfSent,
-      }).unwrap()
-      if (opts.markSalarySent) markAsPaid(employee.id)
-      showToast(
-        opts.markSalarySent
-          ? 'Salary slip generated and marked paid.'
-          : 'Salary slip generated with revised amounts.',
-      )
-      onChanged()
-    } catch (error) {
-      showToast(getApiErrorMessage(error, 'Could not generate salary slip.'))
-    }
+  async function runGenerate(_opts: { markSalarySent?: boolean; markEpfSent?: boolean }) {
+    // swagger-pending: POST /payroll/payslips/generate — not in .tmp-swagger-live.js
+    showToast(PAYROLL_GENERATE_SWAGGER_PENDING)
   }
 
   return (
@@ -858,14 +864,14 @@ function ProcessPanel({
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"
-          disabled={generateState.isLoading || !preview.hasStructure}
+          disabled={!preview.hasStructure}
           onClick={() => void runGenerate({})}
         >
-          {generateState.isLoading ? 'Saving…' : 'Generate / revise slip'}
+          Generate / revise slip
         </Button>
         <Button
           type="button"
-          disabled={generateState.isLoading || updateState.isLoading || !preview.hasStructure}
+          disabled={updateState.isLoading || !preview.hasStructure}
           onClick={() => {
             void (async () => {
               if (!payslip) {

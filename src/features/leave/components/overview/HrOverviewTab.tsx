@@ -2,7 +2,8 @@
  * HR Admin Overview tab: attention, stats, charts, outlook, and lists.
  */
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 
 import { Building2, CalendarCheck, Clock, Users } from 'lucide-react'
 
@@ -12,11 +13,15 @@ import { useLeaveOverviewAttention } from '../../hooks/useLeaveOverviewAttention
 import { useLeaveOverviewRecentActivity } from '../../hooks/useLeaveOverviewRecentActivity'
 import { useLeaveViewer } from '../../hooks/useLeaveViewer'
 import { isSuperAdminExperience } from '../../constants/userRoles'
+import { useOptionalRbacSession } from '@/features/rbac/hooks/useRbacSession'
+import { adminWorkspaceFromPath } from '@/features/rbac/utils/adminWorkspaceFromPath'
 import type { HrOverviewNavigate } from '../../context/hrOverviewNavigate'
 import type { LeaveTypeCode } from '../../constants/leaveTypeCodes'
 import { LEAVE_TYPE_LABELS } from '../../constants/leaveTypeCodes'
 import type { OverviewChartRange } from '../../utils/overviewRange'
 import { overviewStatSubtitles, overviewStatValues } from '../../utils/overviewStatSubtitles'
+import { leaveBaseFromPathname } from '../../utils/leaveModuleBasePath'
+import { leavePathForTab } from '../../utils/leaveSectionRoutes'
 import { whosAwayTodayFromOnLeave } from '../../utils/overviewWhosAwayFromOnLeave'
 import { LeaveStatGrid } from '../LeaveStatGrid'
 import { OverviewAttentionSection } from './OverviewAttentionSection'
@@ -32,7 +37,6 @@ import { OverviewRecentActivity } from './OverviewRecentActivity'
 import { OverviewHeaderActions } from './OverviewHeaderActions'
 import { OverviewPageHeader } from './OverviewPageHeader'
 import { OverviewErrorAlert } from './OverviewErrorAlert'
-import { SuperAdminScopeBanner } from '../superAdmin/SuperAdminScopeBanner'
 import { OV_PAGE } from './overviewVisual'
 
 function safeStatDetail(detail: string | undefined, fallback: string): string {
@@ -44,6 +48,18 @@ export function HrOverviewTab({ onNavigate }: { onNavigate: HrOverviewNavigate }
   const { snapshot, loading, error, reload } = useLeave()
   const { role } = useLeaveViewer()
   const superAdmin = isSuperAdminExperience(role)
+  const { pathname } = useLocation()
+  const rbac = useOptionalRbacSession()
+  const adminBase = useMemo(() => {
+    const fromPath = adminWorkspaceFromPath(pathname)
+    if (fromPath) return fromPath
+    if (rbac?.routePrefix) {
+      const fromRbac = adminWorkspaceFromPath(rbac.routePrefix)
+      if (fromRbac) return fromRbac
+    }
+    return null
+  }, [pathname, rbac?.routePrefix])
+  const leaveBase = useMemo(() => leaveBaseFromPathname(pathname), [pathname])
   const [range, setRange] = useState<OverviewChartRange>('last_6_months')
   const [infoOpen, setInfoOpen] = useState(false)
   const serverMode = Boolean(snapshot?.api)
@@ -57,6 +73,25 @@ export function HrOverviewTab({ onNavigate }: { onNavigate: HrOverviewNavigate }
   const values = snapshot ? overviewStatValues(snapshot) : null
   const onRetry = () => void reload()
   const liveStats = live.active && live.stats ? live.stats : null
+  const actionSummaryReady = serverMode && !attention.loading && attention.summary
+  const pendingActionCount = actionSummaryReady ? attention.summary!.waitingCount : null
+  const pendingStatValue =
+    pendingActionCount !== null
+      ? pendingActionCount
+      : (liveStats?.pending ?? values?.pending ?? 0)
+  const pendingStatDetail =
+    pendingActionCount !== null
+      ? pendingActionCount === 0
+        ? 'none waiting on HR'
+        : `${pendingActionCount} waiting on HR`
+      : safeStatDetail(
+          liveStats?.pendingSubtitle ?? subtitles?.pending,
+          '0 overlapping this leave year',
+        )
+  const pendingStatTo =
+    pendingActionCount !== null
+      ? `${leavePathForTab('Requests', leaveBase)}?segment=action`
+      : `${leavePathForTab('Requests', leaveBase)}?segment=all`
 
   const statItems = [
     {
@@ -65,6 +100,7 @@ export function HrOverviewTab({ onNavigate }: { onNavigate: HrOverviewNavigate }
       detail: safeStatDetail(liveStats?.onLeaveSubtitle ?? subtitles?.onLeaveToday, 'from leave dashboard'),
       icon: Users,
       tone: 'primary' as const,
+      to: leavePathForTab('Calendar', leaveBase),
     },
     {
       label: 'Upcoming (7 days)',
@@ -72,16 +108,15 @@ export function HrOverviewTab({ onNavigate }: { onNavigate: HrOverviewNavigate }
       detail: safeStatDetail(liveStats?.upcomingSubtitle ?? subtitles?.upcoming, 'starting in the next 7 days'),
       icon: CalendarCheck,
       tone: 'success' as const,
+      to: leavePathForTab('Calendar', leaveBase),
     },
     {
       label: 'Pending requests',
-      value: String(liveStats?.pending ?? values?.pending ?? 0),
-      detail: safeStatDetail(
-        liveStats?.pendingSubtitle ?? subtitles?.pending,
-        '0 overlapping this leave year',
-      ),
+      value: String(pendingStatValue),
+      detail: pendingStatDetail,
       icon: Clock,
       tone: 'warning' as const,
+      to: pendingStatTo,
     },
     {
       label: 'Active employees',
@@ -89,6 +124,7 @@ export function HrOverviewTab({ onNavigate }: { onNavigate: HrOverviewNavigate }
       detail: safeStatDetail(liveStats?.activeSubtitle ?? subtitles?.active, '0 on probation'),
       icon: Building2,
       tone: 'neutral' as const,
+      to: adminBase ? `${adminBase}/employees/directory` : undefined,
     },
   ]
 
@@ -105,8 +141,6 @@ export function HrOverviewTab({ onNavigate }: { onNavigate: HrOverviewNavigate }
 
   return (
     <div className={OV_PAGE}>
-      {superAdmin ? <SuperAdminScopeBanner onViewAudit={() => onNavigate('Audit')} /> : null}
-
       <OverviewPageHeader
         superAdminSubtitle={superAdmin}
         infoOpen={infoOpen}

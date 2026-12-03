@@ -12,13 +12,16 @@ import { useOptionalFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess
 import { getApiErrorMessage } from '@/services/api/errors'
 import { cn } from '@/lib/utils'
 
-import { LEAD_PRIORITIES, LEAD_STATUSES } from '../constants/leadOptions'
+import { useListLeadCallStatusesQuery } from '../api/leadCallStatusesApi'
+import { useUpdateLeadMutation } from '../api/leadsApi'
+import { LEAD_PRIORITIES } from '../constants/leadOptions'
 import { useLeads } from '../hooks/useLeads'
-import type { Lead, LeadPriority, LeadStatus } from '../types/lead'
+import type { Lead, LeadPriority } from '../types/lead'
 import { formatLeadDate } from '../utils/formatLeadDate'
 import { leadCompanyLabel } from '../utils/leadDisplay'
+import { mapBackendLeadToUi } from '../utils/mapLeadFromApi'
+import { LeadCallStatusPill } from './LeadCallStatusPill'
 import { LeadPriorityPill } from './LeadPriorityPill'
-import { LeadStatusPill } from './LeadStatusPill'
 import {
   LEADS_DIALOG_HEADER_BAND,
   LEADS_DIALOG_SHELL,
@@ -63,11 +66,11 @@ export function LeadDetailDialog({
 }: LeadDetailDialogProps) {
   const {
     addNote,
-    updateLeadStatus,
     updateLeadPriority,
     assignLead,
     getLeadDetail,
   } = useLeads()
+  const [updateLeadMutation] = useUpdateLeadMutation()
   const { canAccess } = useOptionalFeatureAccess()
   const canAddNotes = canAccess('leads.notes')
   const canAssignLeads = canAccess('leads.assign')
@@ -79,6 +82,12 @@ export function LeadDetailDialog({
   const [detail, setDetail] = useState<Lead | null>(lead)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const { data: callStatusesPage } = useListLeadCallStatusesQuery(
+    { isActive: true },
+    { skip: !open },
+  )
+  const callStatuses = callStatusesPage?.items ?? []
 
   const { data: employeesPage } = useListEmployeesQuery(
     { skip: 0, take: EMPLOYEE_MAX_TAKE },
@@ -147,12 +156,17 @@ export function LeadDetailDialog({
     }
   }
 
-  async function onStatusChange(status: LeadStatus) {
-    if (!canEdit || status === detail!.status) return
+  async function onCallStatusChange(callStatusId: string) {
+    const nextId = callStatusId || null
+    if (!canEdit || nextId === (detail!.callStatusId ?? null)) return
     setBusy(true)
     setError(null)
     try {
-      setDetail(await updateLeadStatus(detail!.id, status))
+      const updated = await updateLeadMutation({
+        id: detail!.id,
+        body: { callStatusId: nextId },
+      }).unwrap()
+      setDetail(mapBackendLeadToUi(updated))
     } catch (cause) {
       setError(getApiErrorMessage(cause, 'Failed to update status'))
     } finally {
@@ -200,7 +214,7 @@ export function LeadDetailDialog({
               description={detail.id}
             >
               <div className="mt-2 flex flex-wrap gap-2">
-                <LeadStatusPill status={detail.status} />
+                <LeadCallStatusPill name={detail.callStatusName} />
                 <LeadPriorityPill priority={detail.priority} />
               </div>
             </PayrollDialogHeader>
@@ -222,10 +236,17 @@ export function LeadDetailDialog({
             {tab === 'Details' ? (
               <div className="space-y-4">
                 <dl className="grid gap-3 sm:grid-cols-2">
-                  <DetailField label="Email" value={detail.email} />
-                  <DetailField label="Phone" value={detail.phone} />
+                  <DetailField label="Mail id" value={detail.email || '—'} />
+                  <DetailField label="Contact Number" value={detail.phone || '—'} />
+                  <DetailField label="Position" value={detail.position || '—'} />
+                  <DetailField label="Vacancy" value={detail.vacancy || '—'} />
                   <DetailField label="Source" value={detail.source || '—'} />
                   <DetailField label="Category" value={detail.category || '—'} />
+                  <DetailField
+                    label="Status"
+                    value={detail.callStatusName || '—'}
+                  />
+                  <DetailField label="Lead date" value={detail.leadDate || '—'} />
                   <DetailField
                     label="Estimated value"
                     value={detail.estimatedValue ?? '—'}
@@ -236,14 +257,16 @@ export function LeadDetailDialog({
                   />
                   <DetailField
                     label="Assigned by"
-                    value={
-                      detail.assignedByEmployeeName ??
-                      detail.createdByEmployeeName ??
-                      '—'
-                    }
+                    value={detail.assignedByEmployeeName ?? '—'}
                   />
                   <DetailField label="Updated" value={formatLeadDate(detail.updatedAt)} />
                 </dl>
+                {detail.remarks ? (
+                  <p className="rounded-xl border border-hrms-border bg-[#F8FAFC] px-3 py-2 text-sm text-hrms-navy">
+                    <span className="font-medium">Remarks: </span>
+                    {detail.remarks}
+                  </p>
+                ) : null}
                 {(canEdit || canAssignLeads) && (
                   <div className="grid gap-3 rounded-xl border border-hrms-border p-3 sm:grid-cols-3">
                     {canEdit ? (
@@ -252,13 +275,14 @@ export function LeadDetailDialog({
                           Status
                           <select
                             className={cn(selectClass, 'mt-1 w-full')}
-                            value={detail.status}
+                            value={detail.callStatusId ?? ''}
                             disabled={busy}
-                            onChange={(e) => void onStatusChange(e.target.value as LeadStatus)}
+                            onChange={(e) => void onCallStatusChange(e.target.value)}
                           >
-                            {LEAD_STATUSES.map((item) => (
-                              <option key={item} value={item}>
-                                {item}
+                            <option value="">None</option>
+                            {callStatuses.map((item) => (
+                              <option key={item.id} value={item.id}>
+                                {item.name}
                               </option>
                             ))}
                           </select>

@@ -179,6 +179,7 @@ export function CreateOnboardingAccountDialog({
                 <div className="mt-1.5">
                   <DatePicker
                     id="ob-dob"
+                    birthDate
                     value={dateOfBirth}
                     onChange={setDateOfBirth}
                     placeholder="Select date of birth"

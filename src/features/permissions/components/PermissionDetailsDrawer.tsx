@@ -1,6 +1,8 @@
 import { Clock3, RefreshCw, Shield, Users } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import {
   Sheet,
   SheetContent,
@@ -160,6 +162,17 @@ export function PermissionDetailsDrawer({
                 </div>
               )}
             </div>
+          </div>
+        ) : null}
+
+        {permission ? (
+          <div className="border-t border-border-soft bg-white px-4 py-4 sm:px-6">
+            <Button asChild variant="outline" className="w-full border-border-soft">
+              <Link to="/superadmin/roles">Open Role Management</Link>
+            </Button>
+            <p className="mt-2 text-center text-xs text-text-secondary">
+              Edit a role to add or remove this permission from role assignments.
+            </p>
           </div>
         ) : null}
       </SheetContent>

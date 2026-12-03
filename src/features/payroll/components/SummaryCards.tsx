@@ -4,21 +4,27 @@
  */
 
 import { IndianRupee, MinusCircle, Users, Wallet } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
 
+import { OverviewStatLink } from '@/components/navigation/OverviewStatLink'
 import { Card, CardContent } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
 
 import { usePayroll } from '../hooks/usePayroll'
+import { payrollSummaryStatPath, type PayrollSummaryStatKey } from '../utils/payrollOverviewStatLinks'
+import { payrollBaseFromPathname } from '../utils/payrollModuleBasePath'
 import { formatCurrency } from '../utils/formatCurrency'
 
 const items = [
-  { key: 'employees', label: 'Employees', icon: Users, tint: 'bg-hrms-lavender text-hrms-primary' },
-  { key: 'gross', label: 'Total gross pay', icon: Wallet, tint: 'bg-hrms-info/10 text-hrms-info' },
-  { key: 'deductions', label: 'Total deductions', icon: MinusCircle, tint: 'bg-hrms-warning/10 text-hrms-warning' },
-  { key: 'net', label: 'Total net pay', icon: IndianRupee, tint: 'bg-hrms-success/10 text-hrms-success' },
-] as const
+  { key: 'employees' as const, label: 'Employees', icon: Users, tint: 'bg-hrms-lavender text-hrms-primary' },
+  { key: 'gross' as const, label: 'Total gross pay', icon: Wallet, tint: 'bg-hrms-info/10 text-hrms-info' },
+  { key: 'deductions' as const, label: 'Total deductions', icon: MinusCircle, tint: 'bg-hrms-warning/10 text-hrms-warning' },
+  { key: 'net' as const, label: 'Total net pay', icon: IndianRupee, tint: 'bg-hrms-success/10 text-hrms-success' },
+]
 
 export function SummaryCards() {
   const { summary } = usePayroll()
+  const base = payrollBaseFromPathname(useLocation().pathname)
   const values = {
     employees: String(summary.employeeCount),
     gross: formatCurrency(summary.totalGross),
@@ -30,8 +36,9 @@ export function SummaryCards() {
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {items.map((item) => {
         const Icon = item.icon
-        return (
-          <Card key={item.key}>
+        const to = payrollSummaryStatPath(base, item.key as PayrollSummaryStatKey)
+        const card = (
+          <Card className={cn('transition-shadow hover:shadow-md')}>
             <CardContent className="flex items-start justify-between gap-3 p-5">
               <div>
                 <p className="text-sm font-medium text-hrms-text-secondary">{item.label}</p>
@@ -44,6 +51,16 @@ export function SummaryCards() {
               </div>
             </CardContent>
           </Card>
+        )
+        return (
+          <OverviewStatLink
+            key={item.key}
+            to={to}
+            className="block cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hrms-primary focus-visible:ring-offset-2"
+            aria-label={`${item.label}: ${values[item.key]}. Open Employee Payroll`}
+          >
+            {card}
+          </OverviewStatLink>
         )
       })}
     </div>

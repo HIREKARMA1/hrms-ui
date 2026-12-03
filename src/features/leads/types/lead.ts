@@ -55,6 +55,13 @@ export type Lead = {
   website: string
   industry: string
   companySize: string
+  position: string
+  vacancy: string
+  remarks: string
+  leadDate: string | null
+  callStatusId: string | null
+  callStatusName: string | null
+  sheetSource: string | null
   /** Display name from taxonomy. */
   source: string
   sourceId: string

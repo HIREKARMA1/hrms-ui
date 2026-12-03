@@ -73,7 +73,7 @@ export function TerminatedEmployees() {
   const subtitle = isLoading ? 'Loading terminated employees…' : formatTerminatedSubtitle(data)
 
   return (
-    <Card className="h-full border-border-soft shadow-sm">
+    <Card id="employee-terminated" className="scroll-mt-24 h-full border-border-soft shadow-sm">
       <CardHeader className="gap-3">
         <div className="space-y-1">
           <CardTitle className="flex items-center gap-2">

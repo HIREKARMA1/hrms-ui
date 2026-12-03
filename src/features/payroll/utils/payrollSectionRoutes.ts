@@ -17,6 +17,7 @@ const SLUG_BY_TAB: Record<PayrollPageTabId, string> = {
   'Final Settlement': 'settlement',
   Invoices: 'invoices',
   'Invoice History': 'invoice-history',
+  Settings: 'settings',
   'My Payslips': 'my-payslips',
 }
 

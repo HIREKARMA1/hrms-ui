@@ -30,9 +30,11 @@ import {
   DASH_CHART_COLORS,
   DASH_CHART_TOOLTIP,
   DASH_SHELL,
+  OverviewMetricTile,
   QuickActionCard,
   WelcomeSection,
 } from '@/features/dashboard/components/shared'
+import { recruitmentDashboardMiniStats } from '@/features/recruitment/utils/recruitmentOverviewStatLinks'
 import { useShouldFetchDashboardSummary } from '@/features/dashboard/hooks/useShouldFetchDashboardSummary'
 import { useGetEmployeesByDepartmentQuery } from '@/features/employees/api/employeeDashboardApi'
 import { useListDepartmentsQuery } from '@/features/organization/api/departmentsApi'
@@ -49,6 +51,8 @@ export function SuperAdminDashboardPage() {
 
   const summary = useGetDashboardSummaryQuery(undefined, { skip: !shouldFetchSummary })
   const users = useListUsersQuery({ page: 1, limit: 1 })
+  const activeUsersQuery = useListUsersQuery({ page: 1, limit: 1, isActive: true })
+  const inactiveUsersQuery = useListUsersQuery({ page: 1, limit: 1, isActive: false })
   const roles = useListRolesQuery({ page: 1, limit: 50 })
   const departments = useListDepartmentsQuery({
     page: 1,
@@ -60,8 +64,8 @@ export function SuperAdminDashboardPage() {
   const recruitment = useGetDashboardOverviewQuery()
 
   const totalUsers = users.data?.pagination.total
-  const activeUsers = users.data?.items?.filter((u) => u.isActive).length
-  // Active count from page 1 only is incomplete — show total from pagination; active/inactive need filters.
+  const activeUsersTotal = activeUsersQuery.data?.pagination.total
+  const inactiveUsersTotal = inactiveUsersQuery.data?.pagination.total
   const roleItems = roles.data?.items ?? []
   const roleChart = roleItems
     .map((role) => ({
@@ -121,24 +125,36 @@ export function SuperAdminDashboardPage() {
             label="Total Users"
             value={totalUsers ?? '—'}
             icon={Users}
+            to="/superadmin/users"
             hint={users.isError ? getApiErrorMessage(users.error, 'Users unavailable') : undefined}
           />
           <DashboardStatCard
-            label="Active Users (page sample)"
-            value={activeUsers ?? '—'}
+            label="Active Users"
+            value={activeUsersTotal ?? '—'}
             icon={Users}
-            hint="Active flag from the first users page only — not a full active count."
+            to="/superadmin/users?active=true"
+            hint={
+              activeUsersQuery.isError
+                ? getApiErrorMessage(activeUsersQuery.error, 'Active count unavailable')
+                : undefined
+            }
           />
           <DashboardStatCard
             label="Inactive Users"
-            value="—"
+            value={inactiveUsersTotal ?? '—'}
             icon={Users}
-            hint="No dedicated inactive-users total on GET /users without a full scan."
+            to="/superadmin/users?active=false"
+            hint={
+              inactiveUsersQuery.isError
+                ? getApiErrorMessage(inactiveUsersQuery.error, 'Inactive count unavailable')
+                : undefined
+            }
           />
           <DashboardStatCard
             label="Total Employees"
             value={summary.data?.totalEmployees ?? '—'}
             icon={Users}
+            to="/superadmin/employees"
             hint={
               summary.isError
                 ? getApiErrorMessage(summary.error, 'Summary unavailable')
@@ -149,11 +165,13 @@ export function SuperAdminDashboardPage() {
             label="Total Departments"
             value={departments.data?.pagination.total ?? '—'}
             icon={Building2}
+            to="/superadmin/departments"
           />
           <DashboardStatCard
             label="Total Roles"
             value={roles.data?.pagination?.total ?? roleItems.length ?? '—'}
             icon={Shield}
+            to="/superadmin/roles"
           />
         </div>
       )}
@@ -161,7 +179,7 @@ export function SuperAdminDashboardPage() {
       <div className="grid gap-4 xl:grid-cols-2">
         <DashboardChartCard
           title="User Distribution by Role"
-          description="Role userCount from GET /roles."
+          description="Users per role."
         >
           {roles.isError ? (
             <DashboardEmptyState
@@ -169,7 +187,10 @@ export function SuperAdminDashboardPage() {
               description={getApiErrorMessage(roles.error, 'API error')}
             />
           ) : roleChart.length === 0 ? (
-            <DashboardEmptyState title="No role user counts available" />
+            <DashboardEmptyState
+              title="No role user counts yet"
+              description="Assign roles to users to see distribution here."
+            />
           ) : (
             <div className="h-72 w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%">
@@ -196,7 +217,10 @@ export function SuperAdminDashboardPage() {
               description={getApiErrorMessage(byDept.error, 'API error')}
             />
           ) : deptChart.length === 0 ? (
-            <DashboardEmptyState title="No department distribution data" />
+            <DashboardEmptyState
+              title="No department distribution yet"
+              description="Add employees to departments to populate this chart."
+            />
           ) : (
             <div className="h-72 w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%">
@@ -216,7 +240,7 @@ export function SuperAdminDashboardPage() {
 
       <DashboardChartCard
         title="Recruitment Overview"
-        description="From GET /recruitment/dashboard/overview."
+        description="Hiring pipeline summary for the current month."
       >
         {recruitment.isError ? (
           <DashboardEmptyState
@@ -224,34 +248,17 @@ export function SuperAdminDashboardPage() {
             description={getApiErrorMessage(recruitment.error, 'API error')}
           />
         ) : !recruitment.data ? (
-          <DashboardEmptyState title="No recruitment overview data" />
+          <DashboardEmptyState
+            title="No recruitment activity this month"
+            description="Published jobs and applications will appear when the analytics API returns data."
+          />
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-            {[
-              ['Open Jobs', recruitment.data.openJobs],
-              ['Candidates', recruitment.data.totalCandidates],
-              ['Applications', recruitment.data.totalApplications],
-              ['Interviews', recruitment.data.interviewsScheduled],
-              ['Offers', recruitment.data.offersReleased],
-              ['Joined', recruitment.data.joined],
-            ].map(([label, value]) => (
-              <div key={String(label)} className="rounded-xl border border-[#E2E6EF] bg-[#F0FDFA] p-4">
-                <p className="text-xs text-[#667085]">{label}</p>
-                <p className="mt-1 text-2xl font-bold text-[#0F766E]">{value}</p>
-              </div>
+            {recruitmentDashboardMiniStats('/superadmin', recruitment.data).map((item) => (
+              <OverviewMetricTile key={item.label} label={item.label} value={item.value} to={item.to} />
             ))}
           </div>
         )}
-      </DashboardChartCard>
-
-      <DashboardChartCard
-        title="System Activity / Audit"
-        description="No dedicated audit-activity dashboard endpoint is wired for this page."
-      >
-        <DashboardEmptyState
-          title="Audit feed unavailable"
-          description="Use Audit module routes when authorized. Do not invent activity metrics."
-        />
       </DashboardChartCard>
 
       <div>

@@ -41,7 +41,12 @@ function isFetchError(error: unknown): error is FetchBaseQueryError {
   return typeof error === 'object' && error !== null && 'status' in error
 }
 
-export function PresentTodayEmployees() {
+type PresentTodayEmployeesProps = {
+  /** Deep-link anchor when used on Employee Management overview. */
+  anchorId?: string
+}
+
+export function PresentTodayEmployees({ anchorId = 'attendance-present-today' }: PresentTodayEmployeesProps) {
   const { canAccess } = useOptionalFeatureAccess()
   const allowed = canAccess('employee.stats')
   const [page, setPage] = useState(1)
@@ -73,7 +78,7 @@ export function PresentTodayEmployees() {
     : null
 
   return (
-    <Card className="border-border-soft shadow-sm">
+    <Card id={anchorId} className="scroll-mt-24 border-border-soft shadow-sm">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <UserCheck className="h-4 w-4 text-emerald-600" />

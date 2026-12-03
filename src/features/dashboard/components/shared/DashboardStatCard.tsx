@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
+import { OverviewStatLink } from '@/components/navigation/OverviewStatLink'
 
 import { cn } from '@/lib/utils'
 
@@ -10,6 +11,7 @@ export type DashboardStatCardProps = {
   icon: LucideIcon
   hint?: string
   loading?: boolean
+  to?: string
 }
 
 export function DashboardStatCard({
@@ -18,9 +20,12 @@ export function DashboardStatCard({
   icon: Icon,
   hint,
   loading,
+  to,
 }: DashboardStatCardProps) {
-  return (
-    <div className={cn(DASH_CARD, 'p-5')}>
+  const card = (
+    <div
+      className={cn(DASH_CARD, 'p-5', to && 'transition-shadow hover:shadow-md')}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-medium text-[#667085]">{label}</p>
@@ -34,5 +39,17 @@ export function DashboardStatCard({
         </div>
       </div>
     </div>
+  )
+
+  if (!to) return card
+
+  return (
+    <OverviewStatLink
+      to={to}
+      className="block cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:ring-offset-2"
+      aria-label={`${label}: ${loading ? '—' : value}. Open related section`}
+    >
+      {card}
+    </OverviewStatLink>
   )
 }

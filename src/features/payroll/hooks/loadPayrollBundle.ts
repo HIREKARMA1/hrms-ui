@@ -7,12 +7,15 @@ import { store } from '@/app/store'
 import { employeesApi } from '@/features/employees/api/employeesApi'
 import type { EmployeeRecord } from '@/features/employees/api/employeeMappers'
 
-import { payrollApi } from '../api/payrollApi'
+import { awaitPayrollInitiate } from '../utils/dispatchPayrollInitiate'
 import type { FinalSettlement } from '../types/finalSettlement'
 import type { Department, PayrollEmployee } from '../types/payroll'
 import type { SalaryStructure } from '../types/salaryStructure'
 import type { BonusRun, IncentiveEntry, OvertimeEntry } from '../types/variablePay'
 import { mapApiComponentCode } from '../utils/salaryComponentCodeMap'
+import { PAYROLL_API_SWAGGER_BLOCKED } from '../constants/payrollSwaggerPending'
+import { payrollCompanySettingsWritable } from '../utils/payrollWorkspacePolicy'
+import { loadAuthenticatedPayrollSettings } from './loadAuthenticatedPayrollSettings'
 import {
   fetchBonusRuns,
   fetchFinalSettlements,
@@ -70,9 +73,10 @@ async function loadEmployeesFromApi(): Promise<PayrollEmployee[] | null> {
 }
 
 async function loadStructuresFromApi(): Promise<SalaryStructure[] | null> {
+  if (PAYROLL_API_SWAGGER_BLOCKED) return []
   try {
-    const result = await store.dispatch(payrollApi.endpoints.listSalaryStructures.initiate())
-    if (!('data' in result) || !result.data?.items) return null
+    const result = await awaitPayrollInitiate('listSalaryStructures')
+    if (!result.data?.items) return null
     const items = result.data.items as Array<Record<string, unknown>>
     return items.map((row) => {
       const employee = row.employee as
@@ -123,9 +127,12 @@ async function loadVariableFromApi(): Promise<{
   incentives: IncentiveEntry[]
   bonusRuns: BonusRun[]
 } | null> {
+  if (PAYROLL_API_SWAGGER_BLOCKED) {
+    return { overtime: [], incentives: [], bonusRuns: [] }
+  }
   try {
-    const result = await store.dispatch(payrollApi.endpoints.listPayrollVariable.initiate({ limit: 200 }))
-    if (!('data' in result) || !result.data?.items) return null
+    const result = await awaitPayrollInitiate('listPayrollVariable', { limit: 200 })
+    if (!result.data?.items) return null
     const items = result.data.items as Array<Record<string, unknown>>
     const overtime: OvertimeEntry[] = []
     const incentives: IncentiveEntry[] = []
@@ -178,9 +185,10 @@ async function loadVariableFromApi(): Promise<{
 }
 
 async function loadSettlementsFromApi(): Promise<FinalSettlement[] | null> {
+  if (PAYROLL_API_SWAGGER_BLOCKED) return []
   try {
-    const result = await store.dispatch(payrollApi.endpoints.listFinalSettlements.initiate())
-    if (!('data' in result) || !result.data?.items) return null
+    const result = await awaitPayrollInitiate('listFinalSettlements')
+    if (!result.data?.items) return null
     return (result.data.items as Array<Record<string, unknown>>).map((row) => {
       const components = Array.isArray(row.components)
         ? (row.components as Array<{ code?: string; label?: string; amount?: number }>)
@@ -221,17 +229,20 @@ async function loadSettlementsFromApi(): Promise<FinalSettlement[] | null> {
   }
 }
 
-export async function loadPayrollBundle() {
+export async function loadPayrollBundle(pathname = '/') {
   const token = store.getState().auth.accessToken
-  const settings = await getSettings()
+  const allowCompanySettingsWrite = payrollCompanySettingsWritable(pathname)
 
+  // Authenticated sessions never fall back to the in-browser payroll mock roster.
   if (token) {
-    const [apiEmployees, apiStructures, apiVariable, apiSettlements] = await Promise.all([
-      loadEmployeesFromApi(),
-      loadStructuresFromApi(),
-      loadVariableFromApi(),
-      loadSettlementsFromApi(),
-    ])
+    const [settingsResult, apiEmployees, apiStructures, apiVariable, apiSettlements] =
+      await Promise.all([
+        loadAuthenticatedPayrollSettings({ allowCompanySettingsWrite }),
+        loadEmployeesFromApi(),
+        loadStructuresFromApi(),
+        loadVariableFromApi(),
+        loadSettlementsFromApi(),
+      ])
 
     const errors: string[] = []
     if (apiEmployees == null) errors.push('employees')
@@ -246,7 +257,10 @@ export async function loadPayrollBundle() {
 
     return {
       employees,
-      settings,
+      settings: settingsResult.settings,
+      settingsReadOnly: settingsResult.settingsReadOnly,
+      settingsNotice: settingsResult.settingsNotice,
+      settingsFromApi: settingsResult.settingsFromApi,
       structures,
       overtime: apiVariable?.overtime ?? [],
       incentives: apiVariable?.incentives ?? [],
@@ -258,6 +272,8 @@ export async function loadPayrollBundle() {
           : null,
     }
   }
+
+  const settings = await getSettings()
 
   const [employees, structures, overtime, incentives, bonusRuns, settlements] = await Promise.all([
     fetchPayrollEmployees(),
@@ -271,6 +287,9 @@ export async function loadPayrollBundle() {
   return {
     employees,
     settings,
+    settingsReadOnly: false,
+    settingsNotice: null,
+    settingsFromApi: false,
     structures,
     overtime,
     incentives,

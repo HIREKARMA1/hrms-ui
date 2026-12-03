@@ -7,7 +7,8 @@ import { useCallback, type Dispatch, type SetStateAction } from 'react'
 
 import { store } from '@/app/store'
 
-import { payrollApi } from '../api/payrollApi'
+import { PAYROLL_API_SWAGGER_BLOCKED, PAYROLL_API_SWAGGER_PENDING } from '../constants/payrollSwaggerPending'
+import { payrollMutationUnwrap } from '../utils/dispatchPayrollInitiate'
 import {
   saveBonusRun,
   saveFinalSettlement,
@@ -45,6 +46,12 @@ function monthToPeriod(month: string) {
   return month.length === 7 ? `${month}-01` : month.slice(0, 10)
 }
 
+function assertPayrollSwaggerLive() {
+  if (hasToken() && PAYROLL_API_SWAGGER_BLOCKED) {
+    throw new Error(PAYROLL_API_SWAGGER_PENDING)
+  }
+}
+
 export function usePayrollVariablePayActions({
   setOvertime,
   setIncentives,
@@ -66,19 +73,16 @@ export function usePayrollVariablePayActions({
         })
         return saved
       }
-      const created = (await store
-        .dispatch(
-          payrollApi.endpoints.createPayrollVariable.initiate({
-            employeeId: entry.employeeId,
-            type: 'OVERTIME',
-            periodMonth: monthToPeriod(entry.payrollMonth),
-            amount: entry.amount,
-            hours: entry.hours,
-            rate: entry.ratePerHour,
-            description: entry.note ?? null,
-          }),
-        )
-        .unwrap()) as Record<string, unknown>
+      assertPayrollSwaggerLive()
+      const created = (await payrollMutationUnwrap('createPayrollVariable', {
+        employeeId: entry.employeeId,
+        type: 'OVERTIME',
+        periodMonth: monthToPeriod(entry.payrollMonth),
+        amount: entry.amount,
+        hours: entry.hours,
+        rate: entry.ratePerHour,
+        description: entry.note ?? null,
+      })) as Record<string, unknown>
       const saved: OvertimeEntry = {
         ...entry,
         id: String(created.id ?? entry.id),
@@ -97,17 +101,14 @@ export function usePayrollVariablePayActions({
         setOvertime((rows) => rows.map((item) => (item.id === id ? saved : item)))
         return saved
       }
+      assertPayrollSwaggerLive()
       if (status === 'Pending approval') {
         throw new Error('Cannot revert to pending via API')
       }
-      await store
-        .dispatch(
-          payrollApi.endpoints.reviewPayrollVariable.initiate({
-            id,
-            status: toApiStatus(status),
-          }),
-        )
-        .unwrap()
+      await payrollMutationUnwrap('reviewPayrollVariable', {
+        id,
+        status: toApiStatus(status),
+      })
       const saved: OvertimeEntry = {
         id,
         employeeId: '',
@@ -144,17 +145,14 @@ export function usePayrollVariablePayActions({
         })
         return saved
       }
-      const created = (await store
-        .dispatch(
-          payrollApi.endpoints.createPayrollVariable.initiate({
-            employeeId: entry.employeeId,
-            type: 'INCENTIVE',
-            periodMonth: monthToPeriod(entry.payrollMonth),
-            amount: entry.amount,
-            description: entry.note ?? entry.incentiveType,
-          }),
-        )
-        .unwrap()) as Record<string, unknown>
+      assertPayrollSwaggerLive()
+      const created = (await payrollMutationUnwrap('createPayrollVariable', {
+        employeeId: entry.employeeId,
+        type: 'INCENTIVE',
+        periodMonth: monthToPeriod(entry.payrollMonth),
+        amount: entry.amount,
+        description: entry.note ?? entry.incentiveType,
+      })) as Record<string, unknown>
       const saved: IncentiveEntry = {
         ...entry,
         id: String(created.id ?? entry.id),
@@ -173,17 +171,14 @@ export function usePayrollVariablePayActions({
         setIncentives((rows) => rows.map((item) => (item.id === id ? saved : item)))
         return saved
       }
+      assertPayrollSwaggerLive()
       if (status === 'Pending approval') {
         throw new Error('Cannot revert to pending via API')
       }
-      await store
-        .dispatch(
-          payrollApi.endpoints.reviewPayrollVariable.initiate({
-            id,
-            status: toApiStatus(status),
-          }),
-        )
-        .unwrap()
+      await payrollMutationUnwrap('reviewPayrollVariable', {
+        id,
+        status: toApiStatus(status),
+      })
       setIncentives((rows) =>
         rows.map((item) =>
           item.id === id ? { ...item, status, rejectionReason: reason } : item,
@@ -217,20 +212,17 @@ export function usePayrollVariablePayActions({
         })
         return saved
       }
+      assertPayrollSwaggerLive()
       const included = run.lines.filter((l) => l.included && l.amount > 0)
       const createdIds: string[] = []
       for (const line of included) {
-        const created = (await store
-          .dispatch(
-            payrollApi.endpoints.createPayrollVariable.initiate({
-              employeeId: line.employeeId,
-              type: 'BONUS',
-              periodMonth: monthToPeriod(run.payoutMonth),
-              amount: line.amount,
-              description: `${run.bonusType} · ${run.periodLabel}`,
-            }),
-          )
-          .unwrap()) as Record<string, unknown>
+        const created = (await payrollMutationUnwrap('createPayrollVariable', {
+          employeeId: line.employeeId,
+          type: 'BONUS',
+          periodMonth: monthToPeriod(run.payoutMonth),
+          amount: line.amount,
+          description: `${run.bonusType} · ${run.periodLabel}`,
+        })) as Record<string, unknown>
         createdIds.push(String(created.id))
       }
       const saved: BonusRun = {
@@ -251,15 +243,12 @@ export function usePayrollVariablePayActions({
         setBonusRuns((rows) => rows.map((item) => (item.id === id ? saved : item)))
         return saved
       }
+      assertPayrollSwaggerLive()
       if (status === 'Approved' || status === 'Paid') {
-        await store
-          .dispatch(
-            payrollApi.endpoints.reviewPayrollVariable.initiate({
-              id,
-              status: 'APPROVED',
-            }),
-          )
-          .unwrap()
+        await payrollMutationUnwrap('reviewPayrollVariable', {
+          id,
+          status: 'APPROVED',
+        })
       }
       setBonusRuns((rows) => rows.map((item) => (item.id === id ? { ...item, status } : item)))
       return {
@@ -290,6 +279,7 @@ export function usePayrollVariablePayActions({
         })
         return saved
       }
+      assertPayrollSwaggerLive()
       const components = [
         ...settlement.earningsLines.map((l) => ({
           code: l.id || 'EARN',
@@ -302,17 +292,13 @@ export function usePayrollVariablePayActions({
           amount: -Math.abs(l.amount),
         })),
       ]
-      const created = (await store
-        .dispatch(
-          payrollApi.endpoints.createFinalSettlement.initiate({
-            employeeId: settlement.employeeId,
-            lastWorkingDay: settlement.lastWorkingDay.slice(0, 10),
-            leaveEncashmentAmt: 0,
-            notes: null,
-            components,
-          }),
-        )
-        .unwrap()) as Record<string, unknown>
+      const created = (await payrollMutationUnwrap('createFinalSettlement', {
+        employeeId: settlement.employeeId,
+        lastWorkingDay: settlement.lastWorkingDay.slice(0, 10),
+        leaveEncashmentAmt: 0,
+        notes: null,
+        components,
+      })) as Record<string, unknown>
       const saved: FinalSettlement = {
         ...settlement,
         id: String(created.id ?? settlement.id),
@@ -332,8 +318,9 @@ export function usePayrollVariablePayActions({
         setSettlements((rows) => rows.map((item) => (item.id === id ? saved : item)))
         return saved
       }
+      assertPayrollSwaggerLive()
       if (status === 'Approved' || status === 'Paid') {
-        await store.dispatch(payrollApi.endpoints.lockFinalSettlement.initiate(id)).unwrap()
+        await payrollMutationUnwrap('lockFinalSettlement', id)
       }
       setSettlements((rows) =>
         rows.map((item) =>

@@ -144,7 +144,7 @@ export function DashboardPage({ showWorkforceSummary = false }: DashboardPagePro
       <div className="grid gap-4 xl:grid-cols-2">
         <DashboardChartCard
           title="Leave Approvals"
-          description="Pending items from leave approval API."
+          description="Leave requests waiting for your approval."
           action={
             <Button asChild size="sm" className="bg-[#0F766E] hover:bg-[#115E59]">
               <Link to="/manager/leave">Open leave</Link>
@@ -260,11 +260,11 @@ export function DashboardPage({ showWorkforceSummary = false }: DashboardPagePro
 
       <DashboardChartCard
         title="Team Performance"
-        description="No dedicated performance API is available in the current frontend."
+        description="Team performance metrics are not available yet."
       >
         <DashboardEmptyState
           title="Performance data unavailable"
-          description="Do not display fabricated performance scores until a backend contract exists."
+          description="Performance scores will appear here when they are available for your team."
         />
       </DashboardChartCard>
 

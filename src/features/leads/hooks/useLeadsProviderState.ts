@@ -107,7 +107,14 @@ export function useLeadsProviderState() {
     setListQueryState((current) => ({
       ...current,
       ...patch,
-      page: patch.page ?? (patch.search !== undefined || patch.status || patch.priority ? 1 : current.page),
+      page:
+        patch.page ??
+        (patch.search !== undefined ||
+        patch.status ||
+        patch.priority ||
+        patch.assignedEmployeeId !== undefined
+          ? 1
+          : current.page),
     }))
   }, [])
 
@@ -223,15 +230,19 @@ export function useLeadsProviderState() {
 
   const checkDuplicates = useCallback(
     async (
-      input: Pick<Lead, 'email' | 'phone' | 'companyName'>,
+      input: Pick<Lead, 'email' | 'phone' | 'companyName' | 'position'>,
       excludeId?: string,
     ): Promise<LeadDuplicateMatch[]> => {
       const email = input.email.trim()
       const phone = input.phone.trim()
-      if (!email && !phone) return []
+      const companyName = input.companyName.trim()
+      const position = input.position.trim()
+      if (!email && !phone && !(companyName && position)) return []
       const result = await checkDuplicatesMutation({
         ...(email ? { email: email.toLowerCase() } : {}),
         ...(phone ? { phone } : {}),
+        ...(companyName ? { companyName } : {}),
+        ...(position ? { position } : {}),
       }).unwrap()
       return result.matches
         .filter((match) => match.id !== excludeId)
@@ -239,13 +250,20 @@ export function useLeadsProviderState() {
           lead: {
             id: match.id,
             leadName: match.fullName,
-            companyName: '',
+            companyName: match.companyName ?? '',
             contactPerson: match.fullName,
             email: match.email,
             phone: match.phone,
             website: '',
             industry: '',
             companySize: '',
+            position: match.position ?? '',
+            vacancy: '',
+            remarks: '',
+            leadDate: null,
+            callStatusId: null,
+            callStatusName: null,
+            sheetSource: null,
             source: '',
             sourceId: '',
             category: '',
@@ -254,7 +272,7 @@ export function useLeadsProviderState() {
             status: 'New' as LeadStatus,
             estimatedValue: null,
             attachmentUrl: null,
-            assignedEmployeeId: null,
+            assignedEmployeeId: match.assignedEmployeeId,
             assignedEmployeeName: null,
             assignedByEmployeeId: null,
             assignedByEmployeeName: null,
@@ -269,10 +287,8 @@ export function useLeadsProviderState() {
             updatedAt: '',
           },
           reasons: [
-            email && match.email.toLowerCase() === email.toLowerCase() ? 'email' : null,
-            phone && match.phone.replace(/\D/g, '') === phone.replace(/\D/g, '')
-              ? 'phone'
-              : null,
+            ...(match.matchReasons ?? []),
+            match.isOwnedByOther ? 'owned by another user' : null,
           ].filter(Boolean) as string[],
         }))
     },

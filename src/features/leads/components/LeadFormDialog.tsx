@@ -13,9 +13,10 @@ import { useOptionalFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess
 import { getApiErrorMessage } from '@/services/api/errors'
 import { cn } from '@/lib/utils'
 
+import { useListLeadCallStatusesQuery } from '../api/leadCallStatusesApi'
 import { useListLeadCategoriesQuery } from '../api/leadCategoriesApi'
 import { useListLeadSourcesQuery } from '../api/leadSourcesApi'
-import { LEAD_PRIORITIES, LEAD_STATUSES } from '../constants/leadOptions'
+import { LEAD_PRIORITIES } from '../constants/leadOptions'
 import { useLeads } from '../hooks/useLeads'
 import type { Lead, LeadInput } from '../types/lead'
 import { emptyLeadInput, leadToInput } from '../utils/leadForm'
@@ -62,6 +63,10 @@ export function LeadFormDialog({
 
   const { data: sourcesPage } = useListLeadSourcesQuery({ isActive: true }, { skip: !open })
   const { data: categoriesPage } = useListLeadCategoriesQuery({ isActive: true }, { skip: !open })
+  const { data: callStatusesPage } = useListLeadCallStatusesQuery(
+    { isActive: true },
+    { skip: !open },
+  )
   const { data: employeesPage } = useListEmployeesQuery(
     { skip: 0, take: EMPLOYEE_MAX_TAKE },
     { skip: !open || !canAssign || !canListEmployees },
@@ -69,6 +74,7 @@ export function LeadFormDialog({
 
   const sources = sourcesPage?.items ?? []
   const categories = categoriesPage?.items ?? []
+  const callStatuses = callStatusesPage?.items ?? []
   const assignees = useMemo(() => {
     const rows = (employeesPage?.items ?? []).map((item) => ({
       id: item.server.id,
@@ -82,6 +88,7 @@ export function LeadFormDialog({
 
   const [draft, setDraft] = useState<LeadInput>(emptyLeadInput())
   const [dupWarning, setDupWarning] = useState<string | null>(null)
+  const [dupBlocked, setDupBlocked] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -96,6 +103,7 @@ export function LeadFormDialog({
             },
       )
       setDupWarning(null)
+      setDupBlocked(false)
       setError(null)
     }
   }, [open, initial, defaultAssigneeId, user?.employeeId])
@@ -103,8 +111,13 @@ export function LeadFormDialog({
   useEffect(() => {
     if (!open) return
     const handle = window.setTimeout(async () => {
-      if (!draft.email.trim() && !draft.phone.trim()) {
+      if (
+        !draft.email.trim() &&
+        !draft.phone.trim() &&
+        !(draft.companyName.trim() && draft.position.trim())
+      ) {
         setDupWarning(null)
+        setDupBlocked(false)
         return
       }
       try {
@@ -113,24 +126,40 @@ export function LeadFormDialog({
             email: draft.email,
             phone: draft.phone,
             companyName: draft.companyName,
+            position: draft.position,
           },
           initial?.id,
         )
         if (matches.length) {
+          const foreign = matches.some((m) =>
+            m.reasons.some((r) => r.includes('owned by another')),
+          )
+          setDupBlocked(mode === 'create' && foreign)
           setDupWarning(
-            `Possible duplicate: ${matches
+            `${foreign ? 'Blocked — owned by another user. ' : ''}Possible duplicate: ${matches
               .map((m) => `${m.lead.leadName} (${m.reasons.join(', ') || 'match'})`)
               .join('; ')}`,
           )
         } else {
           setDupWarning(null)
+          setDupBlocked(false)
         }
       } catch {
         setDupWarning(null)
+        setDupBlocked(false)
       }
     }, 400)
     return () => window.clearTimeout(handle)
-  }, [open, draft.email, draft.phone, draft.companyName, checkDuplicates, initial?.id])
+  }, [
+    open,
+    draft.email,
+    draft.phone,
+    draft.companyName,
+    draft.position,
+    checkDuplicates,
+    initial?.id,
+    mode,
+  ])
 
   function patch<K extends keyof LeadInput>(key: K, value: LeadInput[K]) {
     setDraft((current) => ({ ...current, [key]: value }))
@@ -145,20 +174,23 @@ export function LeadFormDialog({
       setError('Lead source is required.')
       return
     }
+    if (mode === 'create' && dupBlocked) {
+      setError('Cannot create — another user already owns this lead.')
+      return
+    }
     setSaving(true)
     setError(null)
     try {
-      // Owner defaults to the signed-in employee profile; assign permission can override.
       const ownerEmployeeId =
         draft.assignedEmployeeId ??
         defaultAssigneeId ??
         user?.employeeId ??
         null
-      // No contact full-name field — keep stored name aligned with company (server fallback).
-      // Owner name always comes from the employee profile, not this form.
       const draftForSave: LeadInput = {
         ...draft,
         leadName: draft.companyName.trim() || draft.leadName.trim(),
+        remarks: draft.remarks || draft.description,
+        description: draft.remarks || draft.description,
       }
       const payload: LeadInput = canAssign
         ? { ...draftForSave, assignedEmployeeId: ownerEmployeeId }
@@ -193,12 +225,19 @@ export function LeadFormDialog({
           <div className={LEADS_DIALOG_HEADER_BAND}>
             <PayrollDialogHeader
               title={mode === 'create' ? 'Create lead' : `Edit lead — ${initial?.id ?? ''}`}
-              description="Company and contact details. Owner is taken from your employee profile."
+              description="Company, position, call status, and contact details."
             />
           </div>
           <PayrollDialogBody className="space-y-4">
             {dupWarning ? (
-              <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              <p
+                className={cn(
+                  'rounded-lg border px-3 py-2 text-xs',
+                  dupBlocked
+                    ? 'border-red-200 bg-red-50 text-red-900'
+                    : 'border-amber-200 bg-amber-50 text-amber-900',
+                )}
+              >
                 {dupWarning}
               </p>
             ) : null}
@@ -211,6 +250,22 @@ export function LeadFormDialog({
                 autoFocus
               />
             </Field>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Position / vacancy role" id="position">
+                <Input
+                  id="position"
+                  value={draft.position}
+                  onChange={(e) => patch('position', e.target.value)}
+                />
+              </Field>
+              <Field label="Vacancy" id="vacancy">
+                <Input
+                  id="vacancy"
+                  value={draft.vacancy}
+                  onChange={(e) => patch('vacancy', e.target.value)}
+                />
+              </Field>
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Email" id="email">
                 <Input
@@ -264,6 +319,22 @@ export function LeadFormDialog({
                 ))}
               </SelectField>
               <SelectField
+                label="Status"
+                value={draft.callStatusId ?? ''}
+                onChange={(v) => {
+                  const match = callStatuses.find((item) => item.id === v)
+                  patch('callStatusId', v || null)
+                  patch('callStatusName', match?.name ?? null)
+                }}
+              >
+                <option value="">None</option>
+                {callStatuses.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </SelectField>
+              <SelectField
                 label="Priority"
                 value={draft.priority}
                 onChange={(v) => patch('priority', v as LeadInput['priority'])}
@@ -274,19 +345,14 @@ export function LeadFormDialog({
                   </option>
                 ))}
               </SelectField>
-              {mode === 'edit' ? (
-                <SelectField
-                  label="Status"
-                  value={draft.status}
-                  onChange={(v) => patch('status', v as LeadInput['status'])}
-                >
-                  {LEAD_STATUSES.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </SelectField>
-              ) : null}
+              <Field label="Lead date" id="lead-date">
+                <Input
+                  id="lead-date"
+                  type="date"
+                  value={draft.leadDate ?? ''}
+                  onChange={(e) => patch('leadDate', e.target.value || null)}
+                />
+              </Field>
               <Field label="Estimated value" id="estimated-value">
                 <Input
                   id="estimated-value"
@@ -299,14 +365,6 @@ export function LeadFormDialog({
                     const digits = e.target.value.replace(/\D/g, '')
                     patch('estimatedValue', digits || null)
                   }}
-                />
-              </Field>
-              <Field label="Attachment URL" id="attachment-url">
-                <Input
-                  id="attachment-url"
-                  value={draft.attachmentUrl ?? ''}
-                  onChange={(e) => patch('attachmentUrl', e.target.value || null)}
-                  placeholder="https://…"
                 />
               </Field>
             </div>
@@ -329,24 +387,29 @@ export function LeadFormDialog({
                 </select>
               </Field>
             ) : null}
-            {mode === 'create' ? (
-              <Field label="Remarks" id="description">
-                <textarea
-                  id="description"
-                  rows={3}
-                  className={`${selectClass} h-auto py-2`}
-                  value={draft.description}
-                  onChange={(e) => patch('description', e.target.value)}
-                />
-              </Field>
-            ) : null}
+            <Field label="Remarks" id="remarks">
+              <textarea
+                id="remarks"
+                rows={3}
+                className={`${selectClass} h-auto py-2`}
+                value={draft.remarks || draft.description}
+                onChange={(e) => {
+                  patch('remarks', e.target.value)
+                  patch('description', e.target.value)
+                }}
+              />
+            </Field>
           </PayrollDialogBody>
           <PayrollDialogFooter>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="button" disabled={saving} onClick={() => void handleSubmit()}>
+              <Button
+                type="button"
+                disabled={saving || (mode === 'create' && dupBlocked)}
+                onClick={() => void handleSubmit()}
+              >
                 {mode === 'create' ? 'Create lead' : 'Save changes'}
               </Button>
             </div>

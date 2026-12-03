@@ -242,33 +242,16 @@ const superAdminNav: RoleNavItem[] = [
     feature: 'calendar.view',
     children: calendarNavChildrenForRbac('SUPER_ADMIN', '/superadmin'),
   },
-  {
-    title: 'Performance Management',
-    path: '/superadmin/performance',
-    iconName: 'Target',
-  },
   // {
-  //   title: 'Reports & Analytics',
-  //   path: '/superadmin/reports',
-  //   iconName: 'BarChart3',
+  //   title: 'Performance Management',
+  //   path: '/superadmin/performance',
+  //   iconName: 'Target',
   // },
-  {
-    title: 'Audit Logs',
-    path: '/superadmin/audit-logs',
-    iconName: 'ScrollText',
-    feature: 'module.audit',
-  },
-  {
-    title: 'Organization Settings',
-    path: '/superadmin/organization-settings',
-    iconName: 'Building',
-  },
-  {
-    title: 'System Settings',
-    path: '/superadmin/system-settings',
-    iconName: 'Settings',
-    feature: 'module.systemSettings',
-  },
+  // {
+  //   title: 'Organization Settings',
+  //   path: '/superadmin/organization-settings',
+  //   iconName: 'Building',
+  // },
 ]
 
 const hrAdminNav: RoleNavItem[] = [
@@ -366,21 +349,21 @@ const hrAdminNav: RoleNavItem[] = [
     feature: 'calendar.view',
     children: calendarNavChildrenForRbac('HR_ADMIN', '/hradmin'),
   },
-  {
-    title: 'Performance Management',
-    path: '/hradmin/performance',
-    iconName: 'Target',
-  },
+  // {
+  //   title: 'Performance Management',
+  //   path: '/hradmin/performance',
+  //   iconName: 'Target',
+  // },
   // {
   //   title: 'Reports & Analytics',
   //   path: '/hradmin/reports',
   //   iconName: 'BarChart3',
   // },
-  {
-    title: 'Organization Settings',
-    path: '/hradmin/organization-settings',
-    iconName: 'Building',
-  },
+  // {
+  //   title: 'Organization Settings',
+  //   path: '/hradmin/organization-settings',
+  //   iconName: 'Building',
+  // },
 ]
 
 const managerNav: RoleNavItem[] = [

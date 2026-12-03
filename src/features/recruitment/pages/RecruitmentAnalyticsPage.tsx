@@ -10,7 +10,9 @@ import {
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { useLocation } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { recruitmentWorkspacePrefix } from '../utils/recruitmentRoutes'
 import {
   SmoothRefreshButton,
   SmoothRefreshFrame,
@@ -34,6 +36,8 @@ import {
 import { RECRUITMENT_CARD } from '../components/shared/recruitmentUi'
 
 export function RecruitmentAnalyticsPage() {
+  const { pathname } = useLocation()
+  const recruitmentPath = `/${recruitmentWorkspacePrefix(pathname)}/recruitment`
   const analytics = useGetRecruitmentAnalyticsQuery()
   const pipeline = useGetRecruitmentPipelineQuery()
 
@@ -51,17 +55,33 @@ export function RecruitmentAnalyticsPage() {
   const metrics = analytics.data
   const stats = metrics
     ? [
-        { label: 'Shortlisted', value: metrics.shortlisted, icon: UserCheck },
-        { label: 'Joined', value: metrics.joined, icon: CheckCircle2 },
-        { label: 'Rejected', value: metrics.raw.rejected as number ?? 0, icon: UserMinus },
-        { label: 'Offers released', value: metrics.offersReleased, icon: Handshake },
-        { label: 'Interviews', value: metrics.interviewsScheduled, icon: Clock3 },
-        { label: 'Applications', value: metrics.totalApplications, icon: FileCheck2 },
-        { label: 'Candidates', value: metrics.totalCandidates, icon: Users },
+        {
+          label: 'Shortlisted',
+          value: metrics.shortlisted,
+          icon: UserCheck,
+          to: `${recruitmentPath}/pipeline?status=SHORTLISTED`,
+        },
+        {
+          label: 'Joined',
+          value: metrics.joined,
+          icon: CheckCircle2,
+          to: `${recruitmentPath}/pipeline?status=JOINED`,
+        },
+        {
+          label: 'Rejected',
+          value: metrics.raw.rejected as number ?? 0,
+          icon: UserMinus,
+          to: `${recruitmentPath}/pipeline`,
+        },
+        { label: 'Offers released', value: metrics.offersReleased, icon: Handshake, to: `${recruitmentPath}/offers` },
+        { label: 'Interviews', value: metrics.interviewsScheduled, icon: Clock3, to: `${recruitmentPath}/interviews` },
+        { label: 'Applications', value: metrics.totalApplications, icon: FileCheck2, to: `${recruitmentPath}/pipeline` },
+        { label: 'Candidates', value: metrics.totalCandidates, icon: Users, to: `${recruitmentPath}/candidates` },
         {
           label: 'Conversion %',
           value: metrics.conversionRate ?? 0,
           icon: Percent,
+          to: `${recruitmentPath}/pipeline?status=JOINED`,
         },
       ]
     : []
@@ -100,11 +120,11 @@ export function RecruitmentAnalyticsPage() {
         ) : pipeline.data ? (
           <PipelineFunnelChart pipeline={pipeline.data} />
         ) : null}
-        <HiringTrendsChart />
+        <HiringTrendsChart analytics={metrics ?? null} />
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        <CandidateSourceChart />
+        <CandidateSourceChart analytics={metrics ?? null} />
         <Card className={cn(RECRUITMENT_CARD, 'shadow-none')}>
           <CardHeader>
             <CardTitle>Time to hire</CardTitle>

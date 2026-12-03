@@ -10,6 +10,8 @@
 
 import { useSearchParams, useLocation } from 'react-router-dom'
 
+import { useAppSelector } from '@/app/store/hooks'
+import { selectCurrentUser } from '@/features/auth/store/authSlice'
 import { AccessDeniedPage } from '@/features/rbac/components/AccessDeniedPage'
 import { useOptionalFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess'
 
@@ -94,7 +96,11 @@ function LeavePagePanels() {
 
 
 
-  const requestsSegment = (searchParams.get('segment') as HrRequestsSegment | null) ?? 'action'
+  const user = useAppSelector(selectCurrentUser)
+  const linkedEmployeeId = user?.employeeId?.trim() ?? ''
+  const segmentParam = searchParams.get('segment') as HrRequestsSegment | null
+  const requestsSegment =
+    segmentParam ?? (linkedEmployeeId ? 'action' : 'all')
 
   const requestsSearch = searchParams.get('q') ?? ''
 

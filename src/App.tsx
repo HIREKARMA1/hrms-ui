@@ -7,7 +7,7 @@ import { AttendanceReportsPage } from '@/features/attendance/pages/AttendanceRep
 import { AttendanceSettingsPage } from '@/features/attendance/pages/AttendanceSettingsPage'
 // import { CheckInPage } from '@/features/attendance/pages/CheckInPage'
 import { DailyAttendancePage } from '@/features/attendance/pages/DailyAttendancePage'
-import { HolidayPage } from '@/features/attendance/pages/HolidayPage'
+import { AttendanceHolidaysPage } from '@/features/attendance/pages/AttendanceHolidaysPage'
 import { MyAttendancePage } from '@/features/attendance/pages/MyAttendancePage'
 import { OvertimePage } from '@/features/attendance/pages/OvertimePage'
 import { RegularizationPage } from '@/features/attendance/pages/RegularizationPage'
@@ -25,8 +25,7 @@ import { EmployeeDashboardPage } from '@/features/employee/pages/EmployeeDashboa
 import { MyEmployeeDocumentsPage } from '@/features/employees/pages/EmployeeDocumentsPage'
 import { EmployeeOverviewPage } from '@/features/employees/pages/EmployeeOverviewPage'
 import { MyEmployeeProfilePage } from '@/features/employees/pages/EmployeeProfilePage'
-import { LeavePage } from '@/features/leave/pages/LeavePage'
-import { PayrollPage } from '@/features/payroll/pages/PayrollPage'
+import { LegacySignedInModuleRedirect } from '@/features/rbac/components/LegacySignedInModuleRedirect'
 import { RequireAccess } from '@/features/rbac/components/RequireAccess'
 import { RoleLayout } from '@/features/rbac/components/RoleLayout'
 import { RoleModulePage } from '@/features/rbac/components/RoleModulePage'
@@ -155,7 +154,7 @@ function App() {
             path="/attendance/holidays"
             element={
               <RequireAccess feature="attendance.holidays" featureLabel="Holiday Management">
-                <HolidayPage />
+                <AttendanceHolidaysPage />
               </RequireAccess>
             }
           />
@@ -176,10 +175,10 @@ function App() {
             }
           />
 
-          <Route path="/leave" element={<LeavePage />} />
-          <Route path="/leave/:section" element={<LeavePage />} />
-          <Route path="/payroll" element={<PayrollPage />} />
-          <Route path="/payroll/:section" element={<PayrollPage />} />
+          <Route path="/leave" element={<LegacySignedInModuleRedirect module="leave" />} />
+          <Route path="/leave/:section" element={<LegacySignedInModuleRedirect module="leave" />} />
+          <Route path="/payroll" element={<LegacySignedInModuleRedirect module="payroll" />} />
+          <Route path="/payroll/:section" element={<LegacySignedInModuleRedirect module="payroll" />} />
 
           {[
             '/recruitment',
@@ -335,7 +334,7 @@ function App() {
                 feature="attendance.holidays"
                 featureLabel="Company Holidays"
               >
-                <HolidayPage />
+                <Navigate to="/employee/calendar/holidays" replace />
               </RequireAccess>
             }
           />

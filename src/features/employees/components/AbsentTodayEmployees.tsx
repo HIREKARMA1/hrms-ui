@@ -74,7 +74,7 @@ export function AbsentTodayEmployees() {
     : null
 
   return (
-    <Card className="border-border-soft shadow-sm">
+    <Card id="attendance-absent-today" className="scroll-mt-24 border-border-soft shadow-sm">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <UserX className="h-4 w-4 text-rose-600" />
