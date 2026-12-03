@@ -14,6 +14,8 @@ export type BackendLeadStatus =
 
 export type BackendLeadPriority = 'LOW' | 'MEDIUM' | 'HIGH'
 
+export type BackendLeadSheetSource = 'MANUAL' | 'BULK' | 'LEADS' | 'PS'
+
 export type BackendLeadUserBrief = {
   id: string
   email: string
@@ -40,6 +42,14 @@ export type BackendLeadCategoryBrief = {
   isActive: boolean
 }
 
+export type BackendLeadCallStatusBrief = {
+  id: string
+  code: string
+  name: string
+  isActive: boolean
+  sortOrder: number
+}
+
 export type BackendLeadNote = {
   id: string
   body: string
@@ -53,12 +63,19 @@ export type BackendLead = {
   email: string
   phone: string
   companyName: string | null
+  position: string | null
+  vacancy: string | null
+  remarks: string | null
+  leadDate: string | null
   status: BackendLeadStatus
   priority: BackendLeadPriority
   estimatedValue: string | null
   attachmentUrl: string | null
+  sheetSource: BackendLeadSheetSource
+  externalSheetKey: string | null
   source: BackendLeadSourceBrief
   category: BackendLeadCategoryBrief | null
+  callStatus: BackendLeadCallStatusBrief | null
   assignedEmployee: BackendLeadEmployeeBrief | null
   assignedByEmployee?: BackendLeadEmployeeBrief | null
   assignedByUser?: BackendLeadUserBrief | null
@@ -88,23 +105,27 @@ export type ListLeadsArgs = {
   priority?: BackendLeadPriority
   sourceId?: string
   categoryId?: string
+  callStatusId?: string
   assignedEmployeeId?: string
   search?: string
 }
 
 /** POST /leads */
 export type CreateLeadBody = {
-  /** Optional on create; server defaults when omitted. */
   fullName?: string
   email: string
   phone: string
   companyName?: string
+  position?: string
+  vacancy?: string
+  remarks?: string
+  leadDate?: string
+  callStatusId?: string
   sourceId: string
   categoryId?: string
   priority?: BackendLeadPriority
   estimatedValue?: number
   attachmentUrl?: string
-  remarks?: string
 }
 
 /** PATCH /leads/:id — contact/value fields only */
@@ -113,6 +134,11 @@ export type UpdateLeadBody = {
   email?: string
   phone?: string
   companyName?: string | null
+  position?: string | null
+  vacancy?: string | null
+  remarks?: string | null
+  leadDate?: string | null
+  callStatusId?: string | null
   sourceId?: string
   categoryId?: string | null
   estimatedValue?: number | null
@@ -143,6 +169,8 @@ export type AddLeadNoteBody = {
 export type DuplicateCheckBody = {
   email?: string
   phone?: string
+  companyName?: string
+  position?: string
 }
 
 export type DuplicateCheckMatch = {
@@ -151,10 +179,64 @@ export type DuplicateCheckMatch = {
   email: string
   phone: string
   status: BackendLeadStatus
+  companyName: string | null
+  position: string | null
+  createdByUserId: string
+  assignedEmployeeId: string | null
+  ownerEmployeeId: string | null
+  ownerUserId: string
+  isOwnedByOther: boolean
+  matchReasons: string[]
 }
 
 export type DuplicateCheckResult = {
   matches: DuplicateCheckMatch[]
+  hasForeignOwner: boolean
+}
+
+export type BulkUploadResult = {
+  created: number
+  skippedDuplicates: number
+  errors: Array<{ row: number; message: string }>
+  createdIds: string[]
+}
+
+export type ImportSheetsBody = {
+  dryRun?: boolean
+  sheetKinds?: Array<'LEADS' | 'PS'>
+}
+
+export type SheetSyncResultItem = {
+  sheetKind: string
+  dryRun: boolean
+  imported: number
+  updated: number
+  skipped: number
+  errors: number
+  message: string | null
+  syncLogId: string
+  createdAt: string
+}
+
+export type ImportSheetsResult = {
+  results: SheetSyncResultItem[]
+}
+
+export type SheetSyncLog = {
+  id: string
+  sheetKind: string
+  triggeredBy: string
+  imported: number
+  updated: number
+  skipped: number
+  errors: number
+  message: string | null
+  details: unknown
+  createdAt: string
+}
+
+export type SheetSyncLogsPage = {
+  items: SheetSyncLog[]
 }
 
 /** GET /leads/analytics */
@@ -169,6 +251,45 @@ export type LeadAnalyticsResult = {
   lostCount: number
   byStatus: Array<{ status: BackendLeadStatus; count: number }>
   byPriority: Array<{ priority: BackendLeadPriority; count: number }>
+}
+
+/** GET /leads/analytics/employees */
+export type LeadEmployeeAnalyticsArgs = {
+  fromDate?: string
+  toDate?: string
+  assignedEmployeeId?: string
+}
+
+export type LeadCallStatusCount = {
+  callStatusId: string | null
+  name: string
+  count: number
+}
+
+export type LeadEmployeeAnalyticsRow = {
+  employeeId: string | null
+  employeeName: string
+  employeeCode: string | null
+  total: number
+  unsetCount: number
+  byCallStatus: LeadCallStatusCount[]
+}
+
+export type LeadEmployeeAnalyticsDaily = {
+  date: string
+  total: number
+  byCallStatus: LeadCallStatusCount[]
+}
+
+export type LeadEmployeeAnalyticsResult = {
+  totals: {
+    total: number
+    assigned: number
+    unassigned: number
+    byCallStatus: LeadCallStatusCount[]
+  }
+  byEmployee: LeadEmployeeAnalyticsRow[]
+  daily: LeadEmployeeAnalyticsDaily[]
 }
 
 export type {

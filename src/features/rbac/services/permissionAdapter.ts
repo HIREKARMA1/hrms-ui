@@ -129,6 +129,9 @@ export const FEATURE_PERMISSION_MAP: Partial<
   'leads.analytics': 'leads:analytics',
   'leads.sources.manage': 'lead_sources:manage',
   'leads.categories.manage': 'lead_categories:manage',
+  'leads.statuses.manage': 'lead_statuses:manage',
+  'leads.import': 'leads:import',
+  'leads.bulk': 'leads:bulk',
   // POST /holidays, PATCH /holidays/:id, DELETE /holidays/:id
   'holidays.create': 'holidays:create',
   'holidays.update': 'holidays:update',
@@ -163,6 +166,8 @@ export const FEATURE_PERMISSION_MAP: Partial<
   'leave.encashments.reject': 'leave_encashments:reject',
   // POST /employee-leave-policies/adjustments (manual balance credit/debit)
   'leave.balances.adjust': 'employee_leave_policies:adjust',
+  // POST /employee-leave-policies, PATCH …/defaults/:id (assign policy / edit company defaults)
+  'leave.balances.assign': 'employee_leave_policies:assign',
   // PATCH /leave-types/:id (editing a leave type's rules / approval chain)
   'leave.types.update': 'leave_types:update',
   // GET /attendance/biometric/devices, devices/timewatch, connection-test

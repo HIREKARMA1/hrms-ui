@@ -11,6 +11,7 @@ import { leadsBaseFromPathname } from './leadsModuleBasePath'
 const SLUG_BY_TAB: Record<LeadsPageTabId, string> = {
   Overview: '',
   'All Leads': 'all',
+  'Team Performance': 'performance',
   'My Leads': 'my',
   'Team Leads': 'team',
   Pipeline: 'pipeline',

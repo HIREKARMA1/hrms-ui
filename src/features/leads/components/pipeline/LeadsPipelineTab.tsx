@@ -131,7 +131,7 @@ export function LeadsPipelineTab({ role, onOpenEdit }: LeadsPipelineTabProps) {
           emptyMessage="No active leads match your filters. Try another stage or clear search."
           onOpenLead={openLead}
           onOpenEdit={onOpenEdit}
-          canMove={canEditLead}
+          canMove={false}
           canEdit={canEditLead}
           canDelete={canDeleteLeads}
           onMove={handleMove}
@@ -145,7 +145,7 @@ export function LeadsPipelineTab({ role, onOpenEdit }: LeadsPipelineTabProps) {
         lostCount={lostCount}
         onOpenLead={openLead}
         onOpenEdit={onOpenEdit}
-        canMove={canEditLead}
+        canMove={false}
         canEdit={canEditLead}
         canDelete={canDeleteLeads}
         onMoveLead={handleMove}

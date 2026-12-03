@@ -8,11 +8,16 @@ export const LEADS_MOTION =
 export const LEADS_INFO_BANNER =
   'rounded-xl border border-hrms-border bg-hrms-muted-bg/40 px-4 py-2.5 text-sm text-hrms-navy'
 
+export const LEADS_TOOLBAR_CONTROL = 'h-10 shrink-0'
+
+export const LEADS_TOOLBAR_BTN =
+  'inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-hrms-border bg-white px-3 text-sm font-medium text-hrms-navy transition-colors hover:bg-hrms-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hrms-focus disabled:opacity-60'
+
 export const LEADS_FILTER_INPUT =
   'h-10 w-full rounded-xl border border-hrms-border bg-white pl-9 pr-3 text-sm text-hrms-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hrms-focus'
 
 export const LEADS_FILTER_SELECT =
-  'h-10 min-w-[10rem] rounded-xl border border-hrms-border bg-white px-3 text-sm text-hrms-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hrms-focus'
+  'h-10 min-w-[9.5rem] rounded-xl border border-hrms-border bg-white px-3 text-sm text-hrms-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hrms-focus'
 
 export const LEADS_FILTER_BAR =
   'rounded-xl border border-hrms-border bg-white px-4 py-3 shadow-sm'
