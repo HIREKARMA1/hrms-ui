@@ -13,6 +13,7 @@ import {
 export const ADMIN_LEADS_TABS = [
   'Overview',
   'All Leads',
+  'Team Performance',
   'Pipeline',
   'Duplicates',
 ] as const

@@ -66,17 +66,37 @@ function employeeDisplayName(employee: BackendLeadEmployeeBrief | null): string 
   return name || employee.employeeCode || employee.id
 }
 
+function displayEmail(email: string | null | undefined): string {
+  if (!email?.trim()) return ''
+  if (email.toLowerCase().endsWith('@leads.local')) return ''
+  return email
+}
+
+function displayPhone(phone: string | null | undefined): string {
+  if (!phone?.trim()) return ''
+  const digits = phone.replace(/\D/g, '')
+  if (!digits || /^0+$/.test(digits)) return ''
+  return phone
+}
+
 export function mapBackendLeadToUi(row: BackendLead): Lead {
   return {
     id: row.id,
     leadName: row.fullName,
     companyName: row.companyName ?? '',
     contactPerson: row.fullName,
-    email: row.email,
-    phone: row.phone,
+    email: displayEmail(row.email),
+    phone: displayPhone(row.phone),
     website: '',
     industry: '',
     companySize: '',
+    position: row.position ?? '',
+    vacancy: row.vacancy ?? '',
+    remarks: row.remarks ?? '',
+    leadDate: row.leadDate,
+    callStatusId: row.callStatus?.id ?? null,
+    callStatusName: row.callStatus?.name ?? null,
+    sheetSource: row.sheetSource ?? null,
     source: row.source.name,
     sourceId: row.source.id,
     category: row.category?.name ?? '',
@@ -86,23 +106,18 @@ export function mapBackendLeadToUi(row: BackendLead): Lead {
     estimatedValue: row.estimatedValue,
     attachmentUrl: row.attachmentUrl,
     assignedEmployeeId: row.assignedEmployee?.id ?? null,
-    // Owner column: assigned employee profile name, else creator profile / email.
-    assignedEmployeeName:
-      employeeDisplayName(row.assignedEmployee) ??
-      employeeDisplayName(row.createdByEmployee ?? null) ??
-      row.createdByUser?.email ??
-      null,
+    assignedEmployeeName: employeeDisplayName(row.assignedEmployee) ?? null,
     assignedByEmployeeId: row.assignedByEmployee?.id ?? null,
+    // Only show Assigned by after a real assign action (not import actor).
     assignedByEmployeeName:
       employeeDisplayName(row.assignedByEmployee ?? null) ??
-      row.assignedByUser?.email ??
-      null,
+      (row.assignedByUser ? row.assignedByUser.email : null),
     createdByEmployeeId: row.createdByEmployee?.id ?? null,
     createdByEmployeeName:
       employeeDisplayName(row.createdByEmployee ?? null) ??
       row.createdByUser?.email ??
       null,
-    description: '',
+    description: row.remarks ?? '',
     requirements: '',
     notes: (row.notes ?? []).map((note) => ({
       id: note.id,
@@ -143,14 +158,18 @@ export function buildCreateLeadBody(input: LeadInput): CreateLeadBody {
   if (fullName) body.fullName = fullName
   const company = input.companyName.trim()
   if (company) body.companyName = company
+  if (input.position.trim()) body.position = input.position.trim()
+  if (input.vacancy.trim()) body.vacancy = input.vacancy.trim()
+  const remarks = input.remarks.trim() || input.description.trim()
+  if (remarks) body.remarks = remarks
+  if (input.leadDate?.trim()) body.leadDate = input.leadDate.trim()
+  if (input.callStatusId?.trim()) body.callStatusId = input.callStatusId.trim()
   if (input.categoryId?.trim()) body.categoryId = input.categoryId.trim()
   if (input.estimatedValue?.trim()) {
     const value = Number.parseInt(input.estimatedValue.replace(/\D/g, ''), 10)
     if (Number.isFinite(value) && value >= 0) body.estimatedValue = value
   }
   if (input.attachmentUrl?.trim()) body.attachmentUrl = input.attachmentUrl.trim()
-  const remarks = input.description.trim()
-  if (remarks) body.remarks = remarks
   return body
 }
 
@@ -160,6 +179,11 @@ export function buildUpdateLeadBody(input: LeadInput): UpdateLeadBody {
     email: input.email.trim().toLowerCase(),
     phone: input.phone.trim(),
     companyName: input.companyName.trim() || null,
+    position: input.position.trim() || null,
+    vacancy: input.vacancy.trim() || null,
+    remarks: (input.remarks.trim() || input.description.trim()) || null,
+    leadDate: input.leadDate?.trim() || null,
+    callStatusId: input.callStatusId?.trim() ? input.callStatusId.trim() : null,
     sourceId: (input.sourceId ?? '').trim() || undefined,
     categoryId: input.categoryId?.trim() ? input.categoryId.trim() : null,
     attachmentUrl: input.attachmentUrl?.trim() ? input.attachmentUrl.trim() : null,

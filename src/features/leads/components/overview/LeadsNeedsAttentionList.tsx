@@ -2,7 +2,10 @@ import { CheckCircle2, ChevronRight, Plus } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
-import { leadsOverviewStageChipBg } from '../../constants/leadsOverviewStatusColors'
+import {
+  leadsCallStatusColor,
+  leadsOverviewStageChipBg,
+} from '../../constants/leadsOverviewStatusColors'
 import type { Lead, LeadPriority } from '../../types/lead'
 import { OVERVIEW_FOCUS, OVERVIEW_MOTION } from './leadsOverviewUi'
 
@@ -84,9 +87,13 @@ function LeadRowSummary({ lead }: { lead: Lead }) {
       <div className="mt-1.5 flex flex-wrap gap-1.5">
         <span
           className="rounded-full px-2 py-0.5 text-xs font-semibold text-[#17213A]"
-          style={{ backgroundColor: leadsOverviewStageChipBg(lead.status) }}
+          style={{
+            backgroundColor: leadsOverviewStageChipBg(
+              leadsCallStatusColor(lead.callStatusName?.trim() || 'Unset'),
+            ),
+          }}
         >
-          {lead.status}
+          {lead.callStatusName?.trim() || 'Unset'}
         </span>
         <span
           className={cn(
