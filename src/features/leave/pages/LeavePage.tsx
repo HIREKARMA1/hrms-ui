@@ -10,6 +10,8 @@
 
 import { useSearchParams, useLocation } from 'react-router-dom'
 
+import { useAppSelector } from '@/app/store/hooks'
+import { selectCurrentUser } from '@/features/auth/store/authSlice'
 import { AccessDeniedPage } from '@/features/rbac/components/AccessDeniedPage'
 import { useOptionalFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess'
 
@@ -29,7 +31,12 @@ import { useLeaveRoute } from '../hooks/useLeaveRoute'
 
 import { useLeaveViewer } from '../hooks/useLeaveViewer'
 
-import { isHrAdminExperience, isManagerExperience, isSuperAdminExperience } from '../constants/userRoles'
+import {
+  isEmployeeExperience,
+  isHrAdminExperience,
+  isManagerExperience,
+  isSuperAdminExperience,
+} from '../constants/userRoles'
 import { resolveCalendarScope } from '../utils/resolveCalendarScope'
 
 import { consumeLeaveSettingsGuard } from '../hooks/leaveSettingsUnsavedBridge'
@@ -51,6 +58,7 @@ import { LeaveToastProvider } from '../components/LeaveToastProvider'
 import { MyLeaveTab } from '../components/myLeave/MyLeaveTab'
 
 import { ApprovalsTab } from '../components/approvals/ApprovalsTab'
+import { EmployeeApprovalsTab } from '../components/approvals/EmployeeApprovalsTab'
 
 import { CalendarTab } from '../components/calendar/CalendarTab'
 
@@ -88,7 +96,11 @@ function LeavePagePanels() {
 
 
 
-  const requestsSegment = (searchParams.get('segment') as HrRequestsSegment | null) ?? 'action'
+  const user = useAppSelector(selectCurrentUser)
+  const linkedEmployeeId = user?.employeeId?.trim() ?? ''
+  const segmentParam = searchParams.get('segment') as HrRequestsSegment | null
+  const requestsSegment =
+    segmentParam ?? (linkedEmployeeId ? 'action' : 'all')
 
   const requestsSearch = searchParams.get('q') ?? ''
 
@@ -224,6 +236,8 @@ function LeavePagePanels() {
             {activeTab === 'My Leave' ? <MyLeaveTab viewer={viewer} /> : null}
 
             {isManagerExperience(role) && activeTab === 'Approvals' ? <ApprovalsTab viewer={viewer} /> : null}
+
+            {isEmployeeExperience(role) && activeTab === 'Approvals' ? <EmployeeApprovalsTab viewer={viewer} /> : null}
 
             {activeTab === 'Calendar' ? (
               <CalendarTab

@@ -35,6 +35,7 @@ import {
 import {
   EMPLOYEE_MAX_TAKE,
   employeesApi,
+  coerceBackendEmployee,
   getEmployeeErrorMessage,
   normaliseEmployeeMutation,
 } from './employeesApi'
@@ -220,6 +221,8 @@ describe('read mapping', () => {
       deviceId: 'DEV-1',
       deviceSyncStatus: 'SYNCED',
       hasLoginAccount: true,
+      linkedUserId: 'user-1',
+      linkedUserEmail: 'asha@example.test',
       hasBankDetail: true,
     })
   })
@@ -250,6 +253,16 @@ describe('read mapping', () => {
     expect(resolveServerFileUrl('https://files.test/x.pdf', API_BASE)).toBe('https://files.test/x.pdf')
   })
 
+  it('resolves relative profile photo URLs against the API origin', () => {
+    const { profile } = mapEmployee(
+      backendEmployee({ photoUrl: '/uploads/employees/photos/x.jpg' }),
+      API_BASE,
+    )
+    expect(profile.profilePictureUrl).toBe(
+      'https://api.example.test/uploads/employees/photos/x.jpg',
+    )
+  })
+
   it('handles missing optional fields', () => {
     const { profile, server } = mapEmployee(
       backendEmployee({
@@ -273,6 +286,8 @@ describe('read mapping', () => {
     expect(profile.city).toBe('')
     expect(server.documents).toEqual([])
     expect(server.hasLoginAccount).toBe(false)
+    expect(server.linkedUserId).toBeNull()
+    expect(server.linkedUserEmail).toBeNull()
     expect(server.hasBankDetail).toBe(false)
     expect(server.deviceId).toBeNull()
   })
@@ -487,6 +502,18 @@ describe('update payload (PATCH /employees/:id)', () => {
   })
 })
 
+describe('coerceBackendEmployee', () => {
+  it('unwraps api envelope and nested employee payloads', () => {
+    const employee = backendEmployee()
+    expect(coerceBackendEmployee(employee).employeeCode).toBe('EMP001')
+    expect(coerceBackendEmployee({ success: true, message: 'ok', data: employee }).employeeCode).toBe('EMP001')
+    expect(coerceBackendEmployee({ employee }).employeeCode).toBe('EMP001')
+    expect(
+      coerceBackendEmployee({ success: true, message: 'ok', data: { employee } }).employeeCode,
+    ).toBe('EMP001')
+  })
+})
+
 describe('create payload (POST /employees multipart)', () => {
   it('builds the multipart body the backend schema expects', () => {
     const file = new File(['%PDF'], 'degree.pdf', { type: 'application/pdf' })
@@ -544,6 +571,7 @@ describe('create payload (POST /employees multipart)', () => {
         'PAN must look like ABCDE1234F.',
         'Date of Joining is required.',
         'Profile Photo is required. Upload a photo first.',
+        'Department is required.',
         'Permanent Address is required.',
         'IFSC must look like SBIN0001234.',
       ]),

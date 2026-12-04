@@ -56,6 +56,9 @@ export const SERVER_EMPLOYMENT_STATUSES: EmploymentStatus[] = [
   'Terminated',
 ]
 
+/** Sensible defaults when onboarding via POST /employees (Swagger). */
+export const CREATE_ONBOARDING_EMPLOYMENT_STATUSES: EmploymentStatus[] = ['Probation', 'Active']
+
 export function toFrontendStatus(status: string): EmploymentStatus {
   return STATUS_TO_FRONTEND[status as BackendEmploymentStatus] ?? 'Inactive'
 }
@@ -92,6 +95,9 @@ export type EmployeeServerInfo = {
   deviceSyncError: string | null
   deviceSyncedAt: string | null
   hasLoginAccount: boolean
+  /** Linked login user id when `hasLoginAccount` is true. */
+  linkedUserId: string | null
+  linkedUserEmail: string | null
   hasBankDetail: boolean
   permanentAddress: AddressInput | null
   currentAddress: AddressInput | null
@@ -163,10 +169,12 @@ export function mapEmployee(employee: BackendEmployee, apiBaseUrl: string): Empl
     id: employee.id,
     employeeId: employee.employeeCode,
     employeeCode: employee.employeeCode,
-    firstName: employee.firstName,
-    lastName: employee.lastName,
+    firstName: employee.firstName ?? '',
+    lastName: employee.lastName ?? '',
     profilePictureName: employee.photoUrl ? employee.photoUrl.split('/').pop() ?? '' : '',
-    profilePictureUrl: employee.photoUrl ?? '',
+    profilePictureUrl: employee.photoUrl
+      ? resolveServerFileUrl(employee.photoUrl, apiBaseUrl)
+      : '',
     dateOfBirth: isoToDateInput(employee.dateOfBirth),
     gender: employee.gender ?? '',
     maritalStatus: employee.maritalStatus ?? '',
@@ -201,6 +209,8 @@ export function mapEmployee(employee: BackendEmployee, apiBaseUrl: string): Empl
       deviceSyncError: employee.deviceSyncError ?? null,
       deviceSyncedAt: employee.deviceSyncedAt ?? null,
       hasLoginAccount: Boolean(employee.user),
+      linkedUserId: employee.user?.id ?? null,
+      linkedUserEmail: employee.user?.email ?? null,
       hasBankDetail: Boolean(employee.bankDetail),
       permanentAddress: permanent,
       currentAddress: current,

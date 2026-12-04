@@ -1,8 +1,11 @@
 import { ChevronDown, Info } from 'lucide-react'
 
+import { cn } from '@/lib/utils'
+
 import type { LeaveEmployee } from '../../../types/employee'
-import { OnBehalfDialogField } from './OnBehalfDialogField'
-import { obSectionTitleClass, obSelectClass } from './onBehalfDialogUi'
+import { LeaveDialogField } from '../../shared/LeaveDialogField'
+import { LEAVE_DIALOG_SELECT } from '../../shared/leaveUi'
+import { ApplyLeaveSectionTitle } from '../ApplyLeaveSectionTitle'
 
 type OnBehalfEmployeeSectionProps = {
   options: LeaveEmployee[]
@@ -12,6 +15,8 @@ type OnBehalfEmployeeSectionProps = {
   submitterName?: string
 }
 
+const SECTION_CLASS = 'space-y-2.5 rounded-xl border border-hrms-border/70 bg-hrms-muted-bg/25 p-4'
+
 export function OnBehalfEmployeeSection({
   options,
   value,
@@ -20,25 +25,25 @@ export function OnBehalfEmployeeSection({
   submitterName,
 }: OnBehalfEmployeeSectionProps) {
   return (
-    <section className="space-y-4 border-b border-[#E2E6EF] px-6 py-[22px] max-[480px]:px-4">
-      <h3 className={obSectionTitleClass}>Employee</h3>
-      <div className="flex items-center gap-3 rounded-xl border border-[#E2E6EF] bg-white px-3.5 py-3">
+    <section className={cn(SECTION_CLASS, 'mx-5 mt-4 sm:mx-6')}>
+      <ApplyLeaveSectionTitle>Employee</ApplyLeaveSectionTitle>
+      <div className="flex items-center gap-3 rounded-xl border border-hrms-border/80 bg-white px-3.5 py-3">
         <span
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F0EDFF] text-sm font-semibold text-[#5938DB]"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-hrms-lavender text-sm font-semibold text-hrms-primary"
           aria-hidden
         >
           {initials(employee.name)}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-[#17213A]">{employee.name}</p>
-          <p className="truncate text-xs text-[#667085]">{employee.department}</p>
+          <p className="truncate text-sm font-semibold text-hrms-navy">{employee.name}</p>
+          <p className="truncate text-xs text-hrms-text-muted">{employee.department}</p>
         </div>
       </div>
-      <OnBehalfDialogField label="Change employee" htmlFor="apply-for-employee">
+      <LeaveDialogField label="Change employee" htmlFor="apply-for-employee">
         <div className="relative">
           <select
             id="apply-for-employee"
-            className={obSelectClass}
+            className={LEAVE_DIALOG_SELECT}
             value={value}
             onChange={(event) => onChange(event.target.value)}
           >
@@ -49,17 +54,17 @@ export function OnBehalfEmployeeSection({
             ))}
           </select>
           <ChevronDown
-            className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#98A2B3]"
+            className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-hrms-text-muted"
             aria-hidden
           />
         </div>
-      </OnBehalfDialogField>
+      </LeaveDialogField>
       {submitterName ? (
-        <p className="flex items-start gap-1.5 text-[12.5px] leading-snug text-[#667085]">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#7055EB]" aria-hidden />
+        <p className="flex items-start gap-1.5 text-xs leading-snug text-hrms-text-secondary">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-hrms-primary" aria-hidden />
           <span>
             This request will be recorded by{' '}
-            <span className="font-semibold text-[#17213A]">{submitterName}</span>.
+            <span className="font-semibold text-hrms-navy">{submitterName}</span>.
           </span>
         </p>
       ) : null}

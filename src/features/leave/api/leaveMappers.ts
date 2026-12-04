@@ -257,11 +257,22 @@ const DIRECTORY_STATUS: Record<string, Exclude<EmploymentStatus, 'ON_LEAVE'>> = 
 /** A leave-screen employee from a mapped `/employees` record (Stage 4.6 EmployeeRecord). */
 export function leaveEmployeeFromDirectory(record: {
   server: { id: string }
-  profile: { firstName: string; lastName: string; department: string; designation: string; dateOfJoining: string; employmentStatus: string }
+  profile: {
+    firstName: string
+    lastName: string
+    employeeCode?: string
+    employeeId?: string
+    department: string
+    designation: string
+    dateOfJoining: string
+    employmentStatus: string
+  }
 }): LeaveEmployee {
   const { profile } = record
+  const code = profile.employeeCode?.trim() || profile.employeeId?.trim() || undefined
   return {
     id: record.server.id,
+    employeeCode: code,
     name: `${profile.firstName} ${profile.lastName}`.trim() || record.server.id,
     department: profile.department,
     gender: 'Other',
@@ -584,9 +595,11 @@ export function readLeaveBalance(value: unknown): BackendLeaveBalance | null {
 
 export function mapLeaveBalanceRows(balance: BackendLeaveBalance, types: LeaveTypeOption[]): LeaveBalanceRow[] {
   const byId = new Map(types.map((type) => [type.id, type]))
-  return balance.items.map((item) => {
+  const rows: LeaveBalanceRow[] = []
+  for (const item of balance.items) {
     const type = byId.get(item.leaveTypeId)
-    return {
+    if (type && !type.isActive) continue
+    rows.push({
       leaveTypeId: item.leaveTypeId,
       leaveTypeCode: type?.code ?? item.leaveTypeId,
       leaveTypeName: type?.name ?? item.leaveTypeName,
@@ -595,8 +608,9 @@ export function mapLeaveBalanceRows(balance: BackendLeaveBalance, types: LeaveTy
       used: item.usedLeaves,
       pending: item.pendingLeaves,
       available: item.availableLeaves,
-    }
-  })
+    })
+  }
+  return rows
 }
 
 /** Available paid days per leave type code (pending requests already reserved by the server). */
