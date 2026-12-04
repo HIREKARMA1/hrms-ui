@@ -2,16 +2,11 @@
  * Permission Management catalogue: `GET /permissions` (permissions:read).
  * Informational only — does not grant access. Session RBAC still uses /auth/me.
  */
-import { Search } from 'lucide-react'
+import { RefreshCw, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  SmoothRefreshButton,
-  SmoothRefreshFrame,
-  useSmoothRefresh,
-} from '@/components/ui/smooth-refresh'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -22,7 +17,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { TablePagination } from '@/components/ui/table-pagination'
 import { getApiErrorMessage } from '@/services/api/errors'
 
 import { PERMISSIONS_PAGE_SIZE, useListPermissionsQuery } from '../api/permissionsApi'
@@ -55,9 +49,6 @@ export function PermissionsPage() {
   const items = list.data?.items ?? []
   const pagination = list.data?.pagination
   const totalPages = pagination?.totalPages ?? 0
-  const refresh = useSmoothRefresh({
-    isFetching: list.isFetching && Boolean(list.data),
-  })
 
   return (
     <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-6">
@@ -69,11 +60,15 @@ export function PermissionsPage() {
             change your access; your session permissions still come from sign-in / profile.
           </p>
         </div>
-        <SmoothRefreshButton
-          isRefreshing={refresh.isRefreshing}
-          disabled={list.isLoading}
-          onRefresh={() => void refresh.run(() => list.refetch())}
-        />
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => void list.refetch()}
+          disabled={list.isFetching}
+        >
+          <RefreshCw className={`mr-2 h-4 w-4 ${list.isFetching ? 'animate-spin' : ''}`} />
+          Refresh
+        </Button>
       </div>
 
       <div className="grid gap-3 rounded-2xl border border-border-soft bg-white p-4 shadow-sm sm:grid-cols-2">
@@ -101,10 +96,7 @@ export function PermissionsPage() {
         </label>
       </div>
 
-      <SmoothRefreshFrame
-        refreshing={refresh.isRefreshing}
-        className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm"
-      >
+      <div className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm">
         {list.isLoading ? (
           <div className="space-y-3 p-4" data-testid="permissions-loading">
             <Skeleton className="h-10 w-full" />
@@ -157,16 +149,34 @@ export function PermissionsPage() {
             </TableBody>
           </Table>
         )}
-      </SmoothRefreshFrame>
+      </div>
 
       {pagination && totalPages > 0 ? (
-        <TablePagination
-          page={page}
-          totalPages={totalPages}
-          total={pagination.total}
-          itemLabel="permissions"
-          onPageChange={setPage}
-        />
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
+          <span>
+            Page {pagination.page} of {totalPages} · {pagination.total} permissions
+          </span>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={page <= 1 || list.isFetching}
+              onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+            >
+              Previous
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={page >= totalPages || list.isFetching}
+              onClick={() => setPage((prev) => prev + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
       ) : null}
     </div>
   )

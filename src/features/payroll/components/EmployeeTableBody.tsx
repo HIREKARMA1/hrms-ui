@@ -51,9 +51,7 @@ export function EmployeeTableBody({
             }
           }}
         >
-          <td className="px-4 py-3 text-sm font-mono text-hrms-text-secondary whitespace-nowrap">
-            {employee.employeeCode || employee.id}
-          </td>
+          <td className="px-4 py-3 text-sm text-hrms-text-secondary whitespace-nowrap">{employee.id}</td>
           <td className="px-4 py-3 text-sm font-medium text-hrms-navy whitespace-nowrap">{employee.name}</td>
           <td className="px-4 py-3 text-sm text-hrms-text-secondary whitespace-nowrap">{employee.department}</td>
           <td className="px-4 py-3 text-right text-sm tabular-nums whitespace-nowrap">

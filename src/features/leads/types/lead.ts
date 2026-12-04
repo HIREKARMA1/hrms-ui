@@ -1,6 +1,5 @@
 /**
- * Lead management domain types for CRM lifecycle UI.
- * Backend enums live in `api/leadsApi.types.ts`; UI uses display labels.
+ * Lead management domain types for CRM lifecycle UI and mock service.
  */
 
 export type LeadPriority = 'High' | 'Medium' | 'Low'
@@ -55,30 +54,12 @@ export type Lead = {
   website: string
   industry: string
   companySize: string
-  position: string
-  vacancy: string
-  remarks: string
-  leadDate: string | null
-  callStatusId: string | null
-  callStatusName: string | null
-  sheetSource: string | null
-  /** Display name from taxonomy. */
   source: string
-  sourceId: string
-  /** Display name from taxonomy. */
   category: string
-  categoryId: string | null
   priority: LeadPriority
   status: LeadStatus
-  estimatedValue: string | null
-  attachmentUrl: string | null
   assignedEmployeeId: string | null
   assignedEmployeeName: string | null
-  /** Who performed the last assignment (or creator on auto-assign). */
-  assignedByEmployeeId: string | null
-  assignedByEmployeeName: string | null
-  createdByEmployeeId: string | null
-  createdByEmployeeName: string | null
   description: string
   requirements: string
   notes: LeadNote[]

@@ -1,12 +1,10 @@
 /**
  * Filter grid for Attendance Reports (policy) — presentational layout only.
  */
-import { ChevronDown, Search } from 'lucide-react'
+import { Calendar, ChevronDown, RefreshCw, Search } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { DatePicker } from '@/components/ui/date-picker'
-import { SmoothRefreshButton, useSmoothRefresh } from '@/components/ui/smooth-refresh'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -56,6 +54,32 @@ function FieldLabel({ htmlFor, children }: { htmlFor?: string; children: React.R
   )
 }
 
+function DateField({
+  id,
+  value,
+  onChange,
+}: {
+  id: string
+  value: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <div className="relative">
+      <Input
+        id={id}
+        type="date"
+        value={value}
+        className={cn(policyControlClass, 'pr-10')}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <Calendar
+        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#98A2B3]"
+        aria-hidden
+      />
+    </div>
+  )
+}
+
 export function AttendancePolicyReportFilterGrid({
   mode,
   onModeChange,
@@ -74,7 +98,6 @@ export function AttendancePolicyReportFilterGrid({
   refreshDisabled = false,
   isFetching = false,
 }: AttendancePolicyReportFilterGridProps) {
-  const refresh = useSmoothRefresh({ isFetching })
   return (
     <div className={policyFilterGridClass}>
       <div>
@@ -133,20 +156,18 @@ export function AttendancePolicyReportFilterGrid({
 
       <div>
         <FieldLabel htmlFor={`${idPrefix}-from`}>From</FieldLabel>
-        <DatePicker
+        <DateField
           id={`${idPrefix}-from`}
           value={range.fromDate}
           onChange={(fromDate) => onRangeChange({ ...range, fromDate })}
-          placeholder="From date"
         />
       </div>
       <div>
         <FieldLabel htmlFor={`${idPrefix}-to`}>To</FieldLabel>
-        <DatePicker
+        <DateField
           id={`${idPrefix}-to`}
           value={range.toDate}
           onChange={(toDate) => onRangeChange({ ...range, toDate })}
-          placeholder="To date"
         />
       </div>
       <div>
@@ -166,12 +187,15 @@ export function AttendancePolicyReportFilterGrid({
         </Select>
       </div>
       <div>
-        <SmoothRefreshButton
+        <Button
+          type="button"
           className={policySecondaryButtonClass}
           disabled={refreshDisabled}
-          isRefreshing={refresh.isRefreshing}
-          onRefresh={() => void refresh.run(() => onRefresh())}
-        />
+          onClick={onRefresh}
+        >
+          <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} aria-hidden />
+          Refresh
+        </Button>
       </div>
     </div>
   )

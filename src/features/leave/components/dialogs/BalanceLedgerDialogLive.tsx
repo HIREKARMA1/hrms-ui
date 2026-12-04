@@ -47,7 +47,7 @@ export function BalanceLedgerDialogLive({
       <LeaveDialogContent size="lg">
         <LeaveDialogHeader
           title={`${employeeName} — balances & history`}
-          subtitle="Balances and leave requests for this employee."
+          subtitle="Balances and leave requests from the live API."
           icon={BookOpen}
         />
         <LeaveDialogBody className="space-y-6">

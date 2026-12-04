@@ -12,7 +12,6 @@ import { baseApi } from '@/services/api/baseApi'
 import type {
   BackendPermission,
   ListPermissionsArgs,
-  PermissionRelatedRole,
   PermissionsPage,
   PermissionsPagination,
 } from './permissionsApi.types'
@@ -79,11 +78,8 @@ export function normalizePermission(raw: unknown): BackendPermission | null {
       : readString(descriptionRaw)
 
   const countBag = asRecord(row._count)
-  const relatedRoles = normalizeRelatedRoles(row.relatedRoles)
   const roleCount = readCount(
-    row.roleCount !== undefined
-      ? row.roleCount
-      : (countBag?.roles ?? relatedRoles.length),
+    row.roleCount !== undefined ? row.roleCount : countBag?.roles,
   )
 
   const createdAt = readString(row.createdAt) ?? ''
@@ -97,23 +93,7 @@ export function normalizePermission(raw: unknown): BackendPermission | null {
     createdAt,
     updatedAt,
     roleCount,
-    relatedRoles,
   }
-}
-
-function normalizeRelatedRoles(raw: unknown): PermissionRelatedRole[] {
-  if (!Array.isArray(raw)) return []
-  const roles: PermissionRelatedRole[] = []
-  for (const entry of raw) {
-    const row = asRecord(entry)
-    if (!row) continue
-    const id = readString(row.id)
-    const code = readString(row.code)
-    const name = readString(row.name)
-    if (!id || !code || !name) continue
-    roles.push({ id, code, name })
-  }
-  return roles
 }
 
 function normalizePagination(raw: unknown, itemCount: number): PermissionsPagination {
@@ -153,15 +133,6 @@ function pageTags(page: PermissionsPage | undefined) {
   ]
 }
 
-/** When the API omits totalPages but total > 0, still walk every page. */
-function effectiveCatalogTotalPages(pagination: PermissionsPagination, itemCount: number) {
-  if (pagination.totalPages > 0) return pagination.totalPages
-  if (pagination.total > 0) {
-    return Math.ceil(pagination.total / Math.max(pagination.limit, 1))
-  }
-  return itemCount > 0 ? 1 : 0
-}
-
 export const permissionsApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     /** GET /permissions (permissions:read) — catalogue only. */
@@ -196,12 +167,9 @@ export const permissionsApi = baseApi.injectEndpoints({
 
           const normalized = normalizePermissionsPage(result.data)
           collected.push(...normalized.items)
-          totalPages = effectiveCatalogTotalPages(
-            normalized.pagination,
-            normalized.items.length,
-          )
+          totalPages = Math.max(normalized.pagination.totalPages, 1)
           page += 1
-        } while (page <= totalPages && totalPages > 0)
+        } while (page <= totalPages)
 
         return { data: collected }
       },

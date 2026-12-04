@@ -11,7 +11,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { cn } from '@/lib/utils'
 
 import { SERVER_EMPLOYMENT_STATUSES } from '../api/employeeMappers'
 import {
@@ -31,8 +30,6 @@ type EmployeeProfileFormProps = {
   readOnly?: boolean
   /** Which required-field set to mark with *. Defaults to create. */
   mode?: 'create' | 'update'
-  /** Wizard step for Add Employee; only fields sent on POST /employees are shown. */
-  registrationStep?: 1 | 2 | 3
   /** Employment status choices; defaults to backend-supported statuses. */
   statusOptions?: EmploymentStatus[]
   /** Department options from GET /departments; when set (including empty), uses the API list. */
@@ -100,7 +97,6 @@ export function EmployeeProfileForm({
   onDepartmentIdChange,
   departmentsLoading = false,
   departmentsError,
-  registrationStep,
 }: EmployeeProfileFormProps) {
   const set = <K extends keyof EmployeeProfileFormState>(
     key: K,
@@ -113,20 +109,13 @@ export function EmployeeProfileForm({
   const requiredFields =
     mode === 'update' ? UPDATE_REQUIRED_PROFILE_FIELDS : CREATE_REQUIRED_PROFILE_FIELDS
   const isRequired = (name: FormField) => requiredFields.has(name)
-  const isWizard = registrationStep !== undefined
-  const showPersonal = !isWizard || registrationStep === 1
-  const showContact = !isWizard || registrationStep === 3
-  const showEmployment = !isWizard || registrationStep === 2
 
   return (
     <div className="space-y-8">
-      {showPersonal ? (
       <section className="space-y-4">
-        {!isWizard ? (
-          <h3 className="text-sm font-semibold tracking-wide text-navy uppercase">
-            Personal Information
-          </h3>
-        ) : null}
+        <h3 className="text-sm font-semibold tracking-wide text-navy uppercase">
+          Personal Information
+        </h3>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Employee Code" name="employeeCode" required={isRequired('employeeCode')}>
             <Input
@@ -145,16 +134,14 @@ export function EmployeeProfileForm({
               onChange={(e) => set('firstName', e.target.value)}
             />
           </Field>
-          {!isWizard ? (
-            <Field label="Middle Name" name="middleName" required={false}>
-              <Input
-                id="middleName"
-                disabled={disabled}
-                value={value.middleName}
-                onChange={(e) => set('middleName', e.target.value)}
-              />
-            </Field>
-          ) : null}
+          <Field label="Middle Name" name="middleName" required={false}>
+            <Input
+              id="middleName"
+              disabled={disabled}
+              value={value.middleName}
+              onChange={(e) => set('middleName', e.target.value)}
+            />
+          </Field>
           <Field label="Last Name" name="lastName" required={isRequired('lastName')}>
             <Input
               id="lastName"
@@ -163,47 +150,36 @@ export function EmployeeProfileForm({
               onChange={(e) => set('lastName', e.target.value)}
             />
           </Field>
-        </div>
-        <div
-          className={cn(
-            'space-y-2',
-            isWizard &&
-              'rounded-xl border border-border-soft bg-muted/40 p-4 sm:flex sm:items-start sm:gap-4',
-          )}
-        >
-          <Label className={cn(isWizard && 'sm:min-w-[7rem]')}>
-            Profile photo
-            {isRequired('profilePictureUrl') ? (
-              <span className="text-rose-600"> *</span>
-            ) : null}
-          </Label>
-          <EmployeeProfilePhotoEditor
-            employeeId={value.employeeCode}
-            firstName={value.firstName}
-            lastName={value.lastName}
-            pictureName={value.profilePictureName}
-            pictureUrl={value.profilePictureUrl}
-            readOnly={disabled}
-            variant={isWizard ? 'registration' : 'default'}
-            onPhotoChange={({ name, url }) =>
-              onChange({
-                ...value,
-                profilePictureName: name,
-                profilePictureUrl: url,
-              })
-            }
-          />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="sm:col-span-2 lg:col-span-3 space-y-2">
+            <Label>
+              Profile Photo
+              {isRequired('profilePictureUrl') ? (
+                <span className="text-rose-600"> *</span>
+              ) : null}
+            </Label>
+            <EmployeeProfilePhotoEditor
+              employeeId={value.employeeCode}
+              firstName={value.firstName}
+              lastName={value.lastName}
+              pictureName={value.profilePictureName}
+              pictureUrl={value.profilePictureUrl}
+              readOnly={disabled}
+              onPhotoChange={({ name, url }) =>
+                onChange({
+                  ...value,
+                  profilePictureName: name,
+                  profilePictureUrl: url,
+                })
+              }
+            />
+          </div>
           <Field label="Date of Birth" name="dateOfBirth" required={false}>
             <DatePicker
               id="dateOfBirth"
-              birthDate
               disabled={disabled}
               value={value.dateOfBirth}
               maxDate={new Date().toISOString().slice(0, 10)}
               placeholder="Select date of birth"
-              popoverModal={isWizard}
               onChange={(next) => set('dateOfBirth', next)}
             />
           </Field>
@@ -259,42 +235,34 @@ export function EmployeeProfileForm({
               onChange={(e) => set('nationality', e.target.value)}
             />
           </Field>
-          {!isWizard ? (
-            <Field label="Personal Email" name="personalEmail" required={false}>
-              <Input
-                id="personalEmail"
-                disabled={disabled}
-                type="email"
-                value={value.personalEmail}
-                onChange={(e) => set('personalEmail', e.target.value)}
-              />
-            </Field>
-          ) : null}
-          {!isWizard ? (
-            <Field
-              label="Personal Mobile Number"
-              name="personalMobile"
-              required={isRequired('personalMobile')}
-            >
-              <Input
-                id="personalMobile"
-                disabled={disabled}
-                value={value.personalMobile}
-                onChange={(e) => set('personalMobile', e.target.value)}
-              />
-            </Field>
-          ) : null}
+          <Field label="Personal Email" name="personalEmail" required={false}>
+            <Input
+              id="personalEmail"
+              disabled={disabled}
+              type="email"
+              value={value.personalEmail}
+              onChange={(e) => set('personalEmail', e.target.value)}
+            />
+          </Field>
+          <Field
+            label="Personal Mobile Number"
+            name="personalMobile"
+            required={isRequired('personalMobile')}
+          >
+            <Input
+              id="personalMobile"
+              disabled={disabled}
+              value={value.personalMobile}
+              onChange={(e) => set('personalMobile', e.target.value)}
+            />
+          </Field>
         </div>
       </section>
-      ) : null}
 
-      {showContact ? (
       <section className="space-y-4">
-        {!isWizard ? (
-          <h3 className="text-sm font-semibold tracking-wide text-navy uppercase">
-            Contact Information
-          </h3>
-        ) : null}
+        <h3 className="text-sm font-semibold tracking-wide text-navy uppercase">
+          Contact Information
+        </h3>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Current Address" name="currentAddress" required={false}>
             <Textarea
@@ -350,64 +318,42 @@ export function EmployeeProfileForm({
               onChange={(e) => set('pinCode', e.target.value)}
             />
           </Field>
-          {!isWizard ? (
-            <>
-              <Field label="Emergency Contact Person" name="emergencyContactPerson" required={false}>
-                <Input
-                  id="emergencyContactPerson"
-                  disabled={disabled}
-                  value={value.emergencyContactPerson}
-                  onChange={(e) => set('emergencyContactPerson', e.target.value)}
-                />
-              </Field>
-              <Field label="Emergency Contact Number" name="emergencyContactNumber" required={false}>
-                <Input
-                  id="emergencyContactNumber"
-                  disabled={disabled}
-                  value={value.emergencyContactNumber}
-                  onChange={(e) => set('emergencyContactNumber', e.target.value)}
-                />
-              </Field>
-              <Field
-                label="Relationship with Emergency Contact"
-                name="emergencyRelationship"
-                required={false}
-              >
-                <Input
-                  id="emergencyRelationship"
-                  disabled={disabled}
-                  value={value.emergencyRelationship}
-                  onChange={(e) => set('emergencyRelationship', e.target.value)}
-                />
-              </Field>
-            </>
-          ) : null}
+          <Field label="Emergency Contact Person" name="emergencyContactPerson" required={false}>
+            <Input
+              id="emergencyContactPerson"
+              disabled={disabled}
+              value={value.emergencyContactPerson}
+              onChange={(e) => set('emergencyContactPerson', e.target.value)}
+            />
+          </Field>
+          <Field label="Emergency Contact Number" name="emergencyContactNumber" required={false}>
+            <Input
+              id="emergencyContactNumber"
+              disabled={disabled}
+              value={value.emergencyContactNumber}
+              onChange={(e) => set('emergencyContactNumber', e.target.value)}
+            />
+          </Field>
+          <Field
+            label="Relationship with Emergency Contact"
+            name="emergencyRelationship"
+            required={false}
+          >
+            <Input
+              id="emergencyRelationship"
+              disabled={disabled}
+              value={value.emergencyRelationship}
+              onChange={(e) => set('emergencyRelationship', e.target.value)}
+            />
+          </Field>
         </div>
       </section>
-      ) : null}
 
-      {showEmployment ? (
       <section className="space-y-4">
-        {!isWizard ? (
-          <h3 className="text-sm font-semibold tracking-wide text-navy uppercase">
-            Employment Information
-          </h3>
-        ) : null}
+        <h3 className="text-sm font-semibold tracking-wide text-navy uppercase">
+          Employment Information
+        </h3>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {isWizard ? (
-            <Field
-              label="Mobile number"
-              name="personalMobile"
-              required={isRequired('personalMobile')}
-            >
-              <Input
-                id="personalMobile"
-                disabled={disabled}
-                value={value.personalMobile}
-                onChange={(e) => set('personalMobile', e.target.value)}
-              />
-            </Field>
-          ) : null}
           <Field
             label="Date of Joining"
             name="dateOfJoining"
@@ -418,31 +364,28 @@ export function EmployeeProfileForm({
               disabled={disabled}
               value={value.dateOfJoining}
               placeholder="Select joining date"
-              popoverModal={isWizard}
               onChange={(next) => set('dateOfJoining', next)}
             />
           </Field>
-          {!isWizard ? (
-            <Field label="Employment Type" name="employmentType" required={false}>
-              <Select
-                disabled={disabled}
-                value={value.employmentType}
-                onValueChange={(v) => set('employmentType', v as EmploymentType)}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {employmentTypes.map((t) => (
-                    <SelectItem key={t} value={t}>
-                      {t}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-          ) : null}
-          <Field label="Department" name="department" required={isWizard || isRequired('department')}>
+          <Field label="Employment Type" name="employmentType" required={false}>
+            <Select
+              disabled={disabled}
+              value={value.employmentType}
+              onValueChange={(v) => set('employmentType', v as EmploymentType)}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {employmentTypes.map((t) => (
+                  <SelectItem key={t} value={t}>
+                    {t}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="Department" name="department" required={false}>
             {useServerDepartments ? (
               <div className="space-y-1.5">
                 <Select
@@ -484,8 +427,6 @@ export function EmployeeProfileForm({
                   </p>
                 ) : null}
               </div>
-            ) : isWizard ? (
-              <p className="text-sm text-rose-600">Departments could not be loaded. Add one under Organization.</p>
             ) : (
               <Select
                 disabled={disabled}
@@ -513,55 +454,47 @@ export function EmployeeProfileForm({
               onChange={(e) => set('designation', e.target.value)}
             />
           </Field>
-          {!isWizard ? (
-            <>
-              <Field label="Job Role" name="jobRole" required={false}>
-                <Input
-                  id="jobRole"
-                  disabled={disabled}
-                  value={value.jobRole}
-                  onChange={(e) => set('jobRole', e.target.value)}
-                />
-              </Field>
-              <Field label="Reporting Manager" name="reportingManager" required={false}>
-                <Input
-                  id="reportingManager"
-                  disabled={disabled}
-                  value={value.reportingManager}
-                  onChange={(e) => set('reportingManager', e.target.value)}
-                />
-              </Field>
-              <Field label="Team Leader" name="teamLeader" required={false}>
-                <Input
-                  id="teamLeader"
-                  disabled={disabled}
-                  value={value.teamLeader}
-                  onChange={(e) => set('teamLeader', e.target.value)}
-                />
-              </Field>
-              <Field label="Work Location" name="workLocation" required={false}>
-                <Input
-                  id="workLocation"
-                  disabled={disabled}
-                  value={value.workLocation}
-                  onChange={(e) => set('workLocation', e.target.value)}
-                />
-              </Field>
-              <Field label="Branch" name="branch" required={false}>
-                <Input
-                  id="branch"
-                  disabled={disabled}
-                  value={value.branch}
-                  onChange={(e) => set('branch', e.target.value)}
-                />
-              </Field>
-            </>
-          ) : null}
-          <Field
-            label={isWizard ? 'Work email' : 'Work Email'}
-            name="workEmail"
-            required={isRequired('workEmail')}
-          >
+          <Field label="Job Role" name="jobRole" required={false}>
+            <Input
+              id="jobRole"
+              disabled={disabled}
+              value={value.jobRole}
+              onChange={(e) => set('jobRole', e.target.value)}
+            />
+          </Field>
+          <Field label="Reporting Manager" name="reportingManager" required={false}>
+            <Input
+              id="reportingManager"
+              disabled={disabled}
+              value={value.reportingManager}
+              onChange={(e) => set('reportingManager', e.target.value)}
+            />
+          </Field>
+          <Field label="Team Leader" name="teamLeader" required={false}>
+            <Input
+              id="teamLeader"
+              disabled={disabled}
+              value={value.teamLeader}
+              onChange={(e) => set('teamLeader', e.target.value)}
+            />
+          </Field>
+          <Field label="Work Location" name="workLocation" required={false}>
+            <Input
+              id="workLocation"
+              disabled={disabled}
+              value={value.workLocation}
+              onChange={(e) => set('workLocation', e.target.value)}
+            />
+          </Field>
+          <Field label="Branch" name="branch" required={false}>
+            <Input
+              id="branch"
+              disabled={disabled}
+              value={value.branch}
+              onChange={(e) => set('branch', e.target.value)}
+            />
+          </Field>
+          <Field label="Work Email" name="workEmail" required={isRequired('workEmail')}>
             <Input
               id="workEmail"
               disabled={disabled}
@@ -570,16 +503,14 @@ export function EmployeeProfileForm({
               onChange={(e) => set('workEmail', e.target.value)}
             />
           </Field>
-          {!isWizard ? (
-            <Field label="Work Phone" name="workPhone" required={false}>
-              <Input
-                id="workPhone"
-                disabled={disabled}
-                value={value.workPhone}
-                onChange={(e) => set('workPhone', e.target.value)}
-              />
-            </Field>
-          ) : null}
+          <Field label="Work Phone" name="workPhone" required={false}>
+            <Input
+              id="workPhone"
+              disabled={disabled}
+              value={value.workPhone}
+              onChange={(e) => set('workPhone', e.target.value)}
+            />
+          </Field>
           <Field
             label="Employment Status"
             name="employmentStatus"
@@ -604,37 +535,33 @@ export function EmployeeProfileForm({
               </SelectContent>
             </Select>
           </Field>
-          {!isWizard ? (
-            <>
-              <Field label="Probation Start Date" name="probationStartDate" required={false}>
-                <DatePicker
-                  id="probationStartDate"
-                  disabled={disabled}
-                  value={value.probationStartDate}
-                  placeholder="Select start date"
-                  onChange={(next) => set('probationStartDate', next)}
-                />
-              </Field>
-              <Field label="Probation End Date" name="probationEndDate" required={false}>
-                <DatePicker
-                  id="probationEndDate"
-                  disabled={disabled}
-                  value={value.probationEndDate}
-                  placeholder="Select end date"
-                  onChange={(next) => set('probationEndDate', next)}
-                />
-              </Field>
-              <Field label="Confirmation Date" name="confirmationDate" required={false}>
-                <DatePicker
-                  id="confirmationDate"
-                  disabled={disabled}
-                  value={value.confirmationDate}
-                  placeholder="Select confirmation date"
-                  onChange={(next) => set('confirmationDate', next)}
-                />
-              </Field>
-            </>
-          ) : null}
+          <Field label="Probation Start Date" name="probationStartDate" required={false}>
+            <DatePicker
+              id="probationStartDate"
+              disabled={disabled}
+              value={value.probationStartDate}
+              placeholder="Select start date"
+              onChange={(next) => set('probationStartDate', next)}
+            />
+          </Field>
+          <Field label="Probation End Date" name="probationEndDate" required={false}>
+            <DatePicker
+              id="probationEndDate"
+              disabled={disabled}
+              value={value.probationEndDate}
+              placeholder="Select end date"
+              onChange={(next) => set('probationEndDate', next)}
+            />
+          </Field>
+          <Field label="Confirmation Date" name="confirmationDate" required={false}>
+            <DatePicker
+              id="confirmationDate"
+              disabled={disabled}
+              value={value.confirmationDate}
+              placeholder="Select confirmation date"
+              onChange={(next) => set('confirmationDate', next)}
+            />
+          </Field>
           <Field label="Notice Period" name="noticePeriod" required={false}>
             <Input
               id="noticePeriod"
@@ -646,7 +573,6 @@ export function EmployeeProfileForm({
           </Field>
         </div>
       </section>
-      ) : null}
     </div>
   )
 }

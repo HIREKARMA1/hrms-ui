@@ -55,17 +55,6 @@ const authSlice = createSlice({
     clearRefreshToken(state) {
       state.refreshToken = null
     },
-    /**
-     * Patch fields on the signed-in user (e.g. email after admin update).
-     * Ignored when no session exists or the id does not match.
-     */
-    patchCurrentUser(
-      state,
-      action: PayloadAction<{ id: string } & Partial<Omit<AuthUser, 'id'>>>,
-    ) {
-      if (!state.user || state.user.id !== action.payload.id) return
-      state.user = { ...state.user, ...action.payload }
-    },
   },
   extraReducers: (builder) => {
     builder.addMatcher(
@@ -99,12 +88,7 @@ const authSlice = createSlice({
   },
 })
 
-export const {
-  setCredentials,
-  clearCredentials,
-  clearRefreshToken,
-  patchCurrentUser,
-} = authSlice.actions
+export const { setCredentials, clearCredentials, clearRefreshToken } = authSlice.actions
 export const { selectCurrentUser, selectAccessToken, selectIsAuthenticated } =
   authSlice.selectors
 export const authReducer = authSlice.reducer

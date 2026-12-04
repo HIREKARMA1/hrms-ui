@@ -3,9 +3,6 @@ import { Copy, GitBranch, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 import type { LeadsPageTabId } from '../../hooks/useLeadsPageTabs'
-import { LeadSheetsImportControls } from '../LeadSheetsImportControls'
-import { LeadCallStatusAddControls } from '../taxonomy/LeadCallStatusAddControls'
-import { LeadTaxonomyAddControls } from '../taxonomy/LeadTaxonomyAddControls'
 import { OVERVIEW_FOCUS, OVERVIEW_MOTION } from './leadsOverviewUi'
 
 type LeadsOverviewQuickActionsProps = {
@@ -36,16 +33,13 @@ export function LeadsOverviewQuickActions({
               ACTION_BASE,
               OVERVIEW_MOTION,
               OVERVIEW_FOCUS,
-              'bg-[#0F766E] text-white hover:bg-[#7055EB]',
+              'bg-[#5938DB] text-white hover:bg-[#7055EB]',
             )}
           >
             <Plus className="h-4 w-4" aria-hidden />
             Create lead
           </button>
         ) : null}
-        <LeadTaxonomyAddControls variant="overview" />
-        <LeadCallStatusAddControls variant="overview" />
-        <LeadSheetsImportControls />
         <button
           type="button"
           onClick={() => onNavigate('Pipeline')}
@@ -53,7 +47,7 @@ export function LeadsOverviewQuickActions({
             ACTION_BASE,
             OVERVIEW_MOTION,
             OVERVIEW_FOCUS,
-            'bg-[#CCFBF1] text-[#0F766E] hover:bg-[#E8E4FF]',
+            'bg-[#F0EDFF] text-[#5938DB] hover:bg-[#E8E4FF]',
           )}
         >
           <GitBranch className="h-4 w-4" aria-hidden />

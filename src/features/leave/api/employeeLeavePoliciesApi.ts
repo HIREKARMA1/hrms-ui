@@ -31,10 +31,6 @@ import type {
   EmployeeLeavePolicyListData,
   EmployeeLeavePolicyListQuery,
 } from '../types/api/employeeLeavePolicyList.types'
-import type {
-  AssignEmployeeLeaveDefaultsBody,
-  AssignEmployeeLeavePolicyBody,
-} from '../types/api/employeeLeavePolicyMutations.types'
 
 
 
@@ -76,28 +72,6 @@ function normalizeEmployeeLeavePolicyDefaults(raw: unknown): EmployeeLeavePolicy
 
 
 
-function readHrOverviewPageMeta(
-  body: Record<string, unknown>,
-  itemsLength: number,
-): Pick<EmployeeLeavePolicyHrOverviewData, 'total' | 'page' | 'limit' | 'totalPages'> {
-  const pagination = body.pagination
-  if (pagination && typeof pagination === 'object') {
-    const pg = pagination as Record<string, unknown>
-    return {
-      total: typeof pg.total === 'number' ? pg.total : itemsLength,
-      page: typeof pg.page === 'number' ? pg.page : 1,
-      limit: typeof pg.limit === 'number' ? pg.limit : itemsLength || 20,
-      totalPages: typeof pg.totalPages === 'number' ? pg.totalPages : undefined,
-    }
-  }
-  return {
-    total: typeof body.total === 'number' ? body.total : itemsLength,
-    page: typeof body.page === 'number' ? body.page : 1,
-    limit: typeof body.limit === 'number' ? body.limit : itemsLength || 20,
-    totalPages: typeof body.totalPages === 'number' ? body.totalPages : undefined,
-  }
-}
-
 function normalizeHrOverviewList(raw: unknown): EmployeeLeavePolicyHrOverviewData {
 
   const empty = (items: ApiEmployeeLeavePolicyHrOverviewItem[]): EmployeeLeavePolicyHrOverviewData => ({
@@ -127,13 +101,18 @@ function normalizeHrOverviewList(raw: unknown): EmployeeLeavePolicyHrOverviewDat
     const body = raw as EmployeeLeavePolicyHrOverviewData
 
     const items = Array.isArray(body.items) ? body.items : []
-    const pageMeta = readHrOverviewPageMeta(body as unknown as Record<string, unknown>, items.length)
 
     return {
 
       items,
 
-      ...pageMeta,
+      total: typeof body.total === 'number' ? body.total : items.length,
+
+      page: typeof body.page === 'number' ? body.page : 1,
+
+      limit: typeof body.limit === 'number' ? body.limit : items.length || 20,
+
+      totalPages: body.totalPages,
 
     }
 
@@ -287,18 +266,6 @@ function normalizeEmployeeLeavePolicyDashboard(raw: unknown): ApiEmployeeLeavePo
   return {}
 }
 
-function employeePolicyInvalidates(employeeId: string) {
-  return [
-    { type: 'Leave' as const, id: 'EMPLOYEE-POLICY-LIST' },
-    { type: 'Leave' as const, id: 'EMPLOYEE-POLICY-HR-OVERVIEW' },
-    { type: 'Leave' as const, id: 'EMPLOYEE-POLICY-DASHBOARD' },
-    { type: 'Leave' as const, id: `EMPLOYEE-DASHBOARD-${employeeId}` },
-    { type: 'Leave' as const, id: `EMPLOYEE-POLICY-${employeeId}` },
-    { type: 'Leave' as const, id: 'BALANCE' },
-    { type: 'Leave' as const, id: 'LIST' },
-  ]
-}
-
 export const employeeLeavePoliciesApi = baseApi.injectEndpoints({
 
   endpoints: (build) => ({
@@ -420,24 +387,6 @@ export const employeeLeavePoliciesApi = baseApi.injectEndpoints({
       ],
     }),
 
-  /** POST /employee-leave-policies — assign or update an employee leave policy. */
-  assignEmployeeLeavePolicy: build.mutation<ApiEmployeeLeavePolicyItem, AssignEmployeeLeavePolicyBody>({
-    query: (body) => ({ url: '/employee-leave-policies', method: 'POST', body }),
-    transformResponse: (response: ApiResponse<unknown>) => {
-      const raw = unwrapData(response)
-      if (raw && typeof raw === 'object') return raw as ApiEmployeeLeavePolicyItem
-      return {}
-    },
-    invalidatesTags: (_result, _error, arg) => employeePolicyInvalidates(arg.employeeId),
-  }),
-
-  /** POST /employee-leave-policies/assign-defaults */
-  assignEmployeeLeaveDefaults: build.mutation<unknown, AssignEmployeeLeaveDefaultsBody>({
-    query: (body) => ({ url: '/employee-leave-policies/assign-defaults', method: 'POST', body }),
-    transformResponse: (response: ApiResponse<unknown>) => unwrapData(response),
-    invalidatesTags: (_result, _error, arg) => employeePolicyInvalidates(arg.employeeId),
-  }),
-
   }),
 
 })
@@ -452,6 +401,4 @@ export const {
 
   useGetEmployeeLeavePoliciesQuery,
   useGetEmployeeLeavePolicyDashboardQuery,
-  useAssignEmployeeLeavePolicyMutation,
-  useAssignEmployeeLeaveDefaultsMutation,
 } = employeeLeavePoliciesApi

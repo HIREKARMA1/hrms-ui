@@ -7,7 +7,6 @@ import { ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-import { useLeave } from '../../hooks/useLeave'
 import { LEAVE_SECONDARY_BUTTON } from '../shared/leaveUi'
 
 type SuperAdminScopeBannerProps = {
@@ -15,9 +14,6 @@ type SuperAdminScopeBannerProps = {
 }
 
 export function SuperAdminScopeBanner({ onViewAudit }: SuperAdminScopeBannerProps) {
-  const { snapshot } = useLeave()
-  const serverMode = Boolean(snapshot?.api)
-
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-hrms-primary/20 bg-hrms-lavender/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex gap-3">
@@ -27,9 +23,7 @@ export function SuperAdminScopeBanner({ onViewAudit }: SuperAdminScopeBannerProp
         <div>
           <p className="text-sm font-semibold text-hrms-navy">Super Admin view</p>
           <p className="text-sm text-hrms-text-secondary">
-            {serverMode
-              ? 'Full HR leave controls with server-backed overview, requests, and policy. Use Audit for compliance tracking when history is available.'
-              : 'Full HR leave controls plus audit history and access planning in the unsigned demo workspace.'}
+            Full HR leave controls plus audit history, access planning, and demo data reset.
           </p>
         </div>
       </div>

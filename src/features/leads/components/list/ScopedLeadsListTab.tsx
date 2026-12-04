@@ -1,32 +1,28 @@
+import { Plus, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import type { UserRole } from '@/features/leave/constants/userRoles'
+import { Input } from '@/components/ui/input'
 
 import type { LeadsListScope } from '../../constants/leadsDemoActor'
-import { LEAD_PRIORITIES } from '../../constants/leadOptions'
-import { useListLeadCallStatusesQuery } from '../../api/leadCallStatusesApi'
-import { useLeadsScope } from '../../hooks/useLeadsScope'
 import type { Lead } from '../../types/lead'
-import { leadCompanyLabel } from '../../utils/leadDisplay'
-import { LeadCallStatusPill } from '../LeadCallStatusPill'
-import { LeadDeleteConfirmDialog } from '../LeadDeleteConfirmDialog'
+import { LEAD_PRIORITIES, LEAD_STATUSES } from '../../constants/leadOptions'
+import { useLeadsScope } from '../../hooks/useLeadsScope'
+import type { UserRole } from '@/features/leave/constants/userRoles'
 import { LeadPriorityPill } from '../LeadPriorityPill'
+import { LeadStatusPill } from '../LeadStatusPill'
+import { LeadsMockBanner } from '../LeadsMockBanner'
+import { LeadsListRowActions } from './LeadsListRowActions'
 import {
-  LeadSheetsImportControls,
-  LeadSheetsSyncMeta,
-} from '../LeadSheetsImportControls'
-import { LeadCallStatusAddControls } from '../taxonomy/LeadCallStatusAddControls'
-import { LeadTaxonomyAddControls } from '../taxonomy/LeadTaxonomyAddControls'
-import {
+  LEADS_FILTER_BAR,
+  LEADS_FILTER_INPUT,
+  LEADS_FILTER_SELECT,
   LEADS_TABLE_ROW,
   LEADS_TABLE_ROW_ODD,
   LEADS_TABLE_SHELL,
   LEADS_TABLE_THEAD,
 } from '../shared/leadsUi'
-import { AssignLeadDialog } from './AssignLeadDialog'
-import { LeadsListRowActions } from './LeadsListRowActions'
-import { LeadsListToolbar } from './LeadsListToolbar'
 
 type ScopedLeadsListTabProps = {
   role: UserRole
@@ -50,76 +46,85 @@ export function ScopedLeadsListTab({
     canCreateLeads,
     canEditLead,
     canDeleteLeads,
-    canAssignLeads,
   } = useLeadsScope(role, scope)
-  const showActions = canEditLead || canDeleteLeads || canAssignLeads
+  const showActions = canEditLead || canDeleteLeads
   const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('All')
   const [priorityFilter, setPriorityFilter] = useState('All')
-  const [callStatusFilter, setCallStatusFilter] = useState('All')
-  const [assignLead, setAssignLead] = useState<Lead | null>(null)
-  const [deleteTarget, setDeleteTarget] = useState<Lead | null>(null)
-  const [deleting, setDeleting] = useState(false)
-  const { data: callStatusesPage } = useListLeadCallStatusesQuery({ isActive: true })
-  const callStatuses = callStatusesPage?.items ?? []
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return scopedLeads.filter((lead) => {
+      if (statusFilter !== 'All' && lead.status !== statusFilter) return false
       if (priorityFilter !== 'All' && lead.priority !== priorityFilter) return false
-      if (callStatusFilter !== 'All' && lead.callStatusId !== callStatusFilter) return false
       if (!q) return true
       return (
         lead.id.toLowerCase().includes(q) ||
         lead.leadName.toLowerCase().includes(q) ||
         lead.companyName.toLowerCase().includes(q) ||
-        lead.email.toLowerCase().includes(q) ||
-        lead.phone.toLowerCase().includes(q) ||
-        lead.position.toLowerCase().includes(q) ||
-        (lead.callStatusName ?? '').toLowerCase().includes(q)
+        lead.email.toLowerCase().includes(q)
       )
     })
-  }, [scopedLeads, search, priorityFilter, callStatusFilter])
+  }, [scopedLeads, search, statusFilter, priorityFilter])
 
   return (
     <div className="space-y-4">
+      <LeadsMockBanner />
       <p className="text-base font-semibold text-hrms-navy">{title}</p>
-      <LeadsListToolbar
-        search={search}
-        onSearchChange={setSearch}
-        statusValue={callStatusFilter}
-        onStatusChange={setCallStatusFilter}
-        statusOptions={callStatuses.map((item) => ({
-          value: item.id,
-          label: item.name,
-        }))}
-        priorityValue={priorityFilter}
-        onPriorityChange={setPriorityFilter}
-        priorityOptions={LEAD_PRIORITIES.map((item) => ({
-          value: item,
-          label: item,
-        }))}
-        actions={
-          <>
-            <LeadTaxonomyAddControls variant="toolbar" />
-            <LeadCallStatusAddControls variant="toolbar" />
-            <LeadSheetsImportControls variant="toolbar" hideSyncMeta />
-          </>
-        }
-        meta={<LeadSheetsSyncMeta />}
-        onOpenCreate={canCreateLeads ? onOpenCreate : undefined}
-      />
+      <div className={`${LEADS_FILTER_BAR} flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between`}>
+        <div className="relative max-w-md flex-1">
+          <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-hrms-text-muted" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by name, company, email, ID…"
+            className={LEADS_FILTER_INPUT}
+          />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <select
+            className={LEADS_FILTER_SELECT}
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            <option value="All">All statuses</option>
+            {LEAD_STATUSES.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+          <select
+            className={LEADS_FILTER_SELECT}
+            value={priorityFilter}
+            onChange={(e) => setPriorityFilter(e.target.value)}
+          >
+            <option value="All">All priorities</option>
+            {LEAD_PRIORITIES.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+          {canCreateLeads && onOpenCreate ? (
+            <Button type="button" className="gap-2" onClick={onOpenCreate}>
+              <Plus className="h-4 w-4" />
+              Create lead
+            </Button>
+          ) : null}
+        </div>
+      </div>
       <div className={LEADS_TABLE_SHELL}>
-        <table className="w-full min-w-[1100px] text-left text-sm">
+        <table className="w-full min-w-[960px] text-left text-sm">
           <thead className={LEADS_TABLE_THEAD}>
             <tr>
-              <th className="px-4 py-3 font-medium">Company</th>
-              <th className="px-4 py-3 font-medium">Mail id</th>
-              <th className="px-4 py-3 font-medium">Contact Number</th>
-              <th className="px-4 py-3 font-medium">Position</th>
-              <th className="px-4 py-3 font-medium">Status</th>
+              <th className="px-4 py-3 font-medium">Lead ID</th>
+              <th className="px-4 py-3 font-medium">Lead / company</th>
+              <th className="px-4 py-3 font-medium">Contact</th>
+              <th className="px-4 py-3 font-medium">Source</th>
               <th className="px-4 py-3 font-medium">Priority</th>
+              <th className="px-4 py-3 font-medium">Status</th>
               <th className="px-4 py-3 font-medium">Owner</th>
-              <th className="px-4 py-3 font-medium">Assigned by</th>
               {showActions ? <th className="px-4 py-3 font-medium">Actions</th> : null}
             </tr>
           </thead>
@@ -130,36 +135,35 @@ export function ScopedLeadsListTab({
                 className={cn(LEADS_TABLE_ROW, index % 2 === 1 && LEADS_TABLE_ROW_ODD)}
                 onClick={() => setSelectedLeadId(lead.id)}
               >
+                <td className="px-4 py-3 font-mono text-xs text-hrms-text-secondary">{lead.id}</td>
                 <td className="px-4 py-3">
-                  <p className="font-medium text-hrms-navy">{leadCompanyLabel(lead)}</p>
+                  <p className="font-medium text-hrms-navy">{lead.leadName}</p>
+                  <p className="text-xs text-hrms-text-muted">{lead.companyName}</p>
                 </td>
-                <td className="px-4 py-3 text-hrms-text-secondary">{lead.email || '—'}</td>
-                <td className="px-4 py-3 text-hrms-text-secondary">{lead.phone || '—'}</td>
-                <td className="px-4 py-3 text-hrms-text-secondary">{lead.position || '—'}</td>
-                <td className="px-4 py-3">
-                  <LeadCallStatusPill name={lead.callStatusName} />
+                <td className="px-4 py-3 text-hrms-text-secondary">
+                  <p>{lead.contactPerson}</p>
+                  <p className="text-xs">{lead.email}</p>
                 </td>
+                <td className="px-4 py-3 text-hrms-text-secondary">{lead.source}</td>
                 <td className="px-4 py-3">
                   <LeadPriorityPill priority={lead.priority} />
+                </td>
+                <td className="px-4 py-3">
+                  <LeadStatusPill status={lead.status} />
                 </td>
                 <td className="px-4 py-3 text-hrms-text-secondary">
                   {lead.assignedEmployeeName ?? '—'}
                 </td>
-                <td className="px-4 py-3 text-hrms-text-secondary">
-                  {lead.assignedByEmployeeName ?? '—'}
-                </td>
                 {showActions ? (
                   <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                     <LeadsListRowActions
-                      leadLabel={leadCompanyLabel(lead)}
-                      onAssign={() => setAssignLead(lead)}
+                      leadLabel={lead.leadName}
                       onEdit={() => onOpenEdit(lead)}
                       onDelete={() => {
                         if (!canDeleteLeads) return
-                        setDeleteTarget(lead)
+                        if (!window.confirm(`Delete lead ${lead.id}?`)) return
+                        void deleteLead(lead.id)
                       }}
-                      showMove={false}
-                      showAssign={canAssignLeads}
                       showEdit={canEditLead}
                       showDelete={canDeleteLeads}
                     />
@@ -175,33 +179,6 @@ export function ScopedLeadsListTab({
           </p>
         ) : null}
       </div>
-      {canAssignLeads ? (
-        <AssignLeadDialog
-          lead={assignLead}
-          open={Boolean(assignLead)}
-          onOpenChange={(open) => {
-            if (!open) setAssignLead(null)
-          }}
-        />
-      ) : null}
-      <LeadDeleteConfirmDialog
-        lead={deleteTarget}
-        open={Boolean(deleteTarget)}
-        loading={deleting}
-        onOpenChange={(open) => {
-          if (!open && !deleting) setDeleteTarget(null)
-        }}
-        onConfirm={async () => {
-          if (!deleteTarget || !canDeleteLeads) return
-          setDeleting(true)
-          try {
-            await deleteLead(deleteTarget.id)
-            setDeleteTarget(null)
-          } finally {
-            setDeleting(false)
-          }
-        }}
-      />
     </div>
   )
 }

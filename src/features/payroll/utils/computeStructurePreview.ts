@@ -16,7 +16,6 @@ export function computeStructurePreview(
   return computePayrollFields(
     {
       id: structure.employeeId,
-      employeeCode: structure.employeeCode || structure.employeeId,
       name: structure.employeeName,
       department: structure.department,
       structureId: structure.id,

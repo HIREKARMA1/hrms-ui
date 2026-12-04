@@ -1,336 +1,91 @@
 /**
- * Provider state for LeadsProvider — wired to RTK Query leads API.
+ * Provider state for LeadsProvider.
  */
 
-import { useCallback, useMemo, useState } from 'react'
-
-import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
-import { EMPLOYEE_MAX_TAKE, useListEmployeesQuery } from '@/features/employees/api/employeesApi'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import {
-  LEADS_MAX_LIMIT,
-  getLeadErrorMessage,
-  useAddLeadNoteMutation,
-  useAssignLeadMutation,
-  useCheckLeadDuplicatesMutation,
-  useCreateLeadMutation,
-  useDeleteLeadMutation,
-  useGetLeadAnalyticsQuery,
-  useLazyGetLeadQuery,
-  useListLeadsQuery,
-  useUpdateLeadMutation,
-  useUpdateLeadPriorityMutation,
-  useUpdateLeadStatusMutation,
-} from '../api/leadsApi'
-import type { LeadsListQuery } from '../context/leadsContext'
-import type { Lead, LeadDuplicateMatch, LeadInput, LeadPriority, LeadStatus } from '../types/lead'
-import {
-  buildCreateLeadBody,
-  buildUpdateLeadBody,
-  leadPriorityToApi,
-  leadStatusToApi,
-  mapBackendLeadToUi,
-} from '../utils/mapLeadFromApi'
-import { summarizeLeads } from '../utils/summarizeLeads'
-
-const DEFAULT_QUERY: LeadsListQuery = {
-  page: 1,
-  limit: LEADS_MAX_LIMIT,
-  search: '',
-  status: 'All',
-  priority: 'All',
-}
+  addLeadAttachment,
+  addLeadNote,
+  checkLeadDuplicates,
+  createLead,
+  deleteLead,
+  fetchLeads,
+  summarizeLeads,
+  updateLead,
+} from '../services/leadsService'
+import type { LeadInput } from '../types/lead'
 
 export function useLeadsProviderState() {
-  const { user } = useAuthenticatedUser()
-  const [listQuery, setListQueryState] = useState<LeadsListQuery>(DEFAULT_QUERY)
+  const [leads, setLeads] = useState<Awaited<ReturnType<typeof fetchLeads>>>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null)
 
-  const listArgs = useMemo(
-    () => ({
-      page: listQuery.page,
-      limit: listQuery.limit,
-      search: listQuery.search.trim() || undefined,
-      status: listQuery.status === 'All' ? undefined : leadStatusToApi(listQuery.status),
-      priority:
-        listQuery.priority === 'All' ? undefined : leadPriorityToApi(listQuery.priority),
-      assignedEmployeeId: listQuery.assignedEmployeeId,
-    }),
-    [listQuery],
-  )
+  const load = useCallback(() => {
+    setLoading(true)
+    setError(null)
+    fetchLeads()
+      .then((data) => {
+        setLeads(data)
+        setLoading(false)
+      })
+      .catch((cause: Error) => {
+        setError(cause.message)
+        setLoading(false)
+      })
+  }, [])
 
-  const {
-    data: page,
-    isLoading,
-    isFetching,
-    error: listError,
-    refetch,
-  } = useListLeadsQuery(listArgs)
-
-  const canViewAnalytics = Boolean(user?.permissions?.includes('leads:analytics'))
-  const { data: analytics, isLoading: analyticsLoading } = useGetLeadAnalyticsQuery(
-    undefined,
-    { skip: !canViewAnalytics },
-  )
-
-  const [createLeadMutation] = useCreateLeadMutation()
-  const [updateLeadMutation] = useUpdateLeadMutation()
-  const [deleteLeadMutation] = useDeleteLeadMutation()
-  const [assignLeadMutation] = useAssignLeadMutation()
-  const [updateStatusMutation] = useUpdateLeadStatusMutation()
-  const [updatePriorityMutation] = useUpdateLeadPriorityMutation()
-  const [addNoteMutation] = useAddLeadNoteMutation()
-  const [checkDuplicatesMutation] = useCheckLeadDuplicatesMutation()
-  const [fetchLead] = useLazyGetLeadQuery()
-
-  // Prefetch employees for assignee labels when the viewer can list them.
-  useListEmployeesQuery(
-    { skip: 0, take: EMPLOYEE_MAX_TAKE },
-    { skip: !user?.permissions?.includes('employees:read') },
-  )
-
-  const leads = useMemo(
-    () => (page?.items ?? []).map(mapBackendLeadToUi),
-    [page?.items],
-  )
+  useEffect(() => {
+    const handle = window.setTimeout(() => load(), 0)
+    return () => window.clearTimeout(handle)
+  }, [load])
 
   const summary = useMemo(() => summarizeLeads(leads), [leads])
 
-  const pagination = page?.pagination ?? {
-    page: listQuery.page,
-    limit: listQuery.limit,
-    total: 0,
-    totalPages: 0,
-  }
-
-  const setListQuery = useCallback((patch: Partial<LeadsListQuery>) => {
-    setListQueryState((current) => ({
-      ...current,
-      ...patch,
-      page:
-        patch.page ??
-        (patch.search !== undefined ||
-        patch.status ||
-        patch.priority ||
-        patch.assignedEmployeeId !== undefined
-          ? 1
-          : current.page),
-    }))
+  const handleCreate = useCallback(async (input: LeadInput) => {
+    const saved = await createLead(input)
+    setLeads((current) => [saved, ...current])
+    return saved
   }, [])
 
-  const createLead = useCallback(
-    async (input: LeadInput) => {
-      const created = await createLeadMutation(buildCreateLeadBody(input)).unwrap()
-      let result = created
-      if (
-        input.assignedEmployeeId &&
-        input.assignedEmployeeId !== created.assignedEmployee?.id
-      ) {
-        result = await assignLeadMutation({
-          id: created.id,
-          body: { employeeId: input.assignedEmployeeId },
-        }).unwrap()
-      }
-      return mapBackendLeadToUi(result)
-    },
-    [assignLeadMutation, createLeadMutation],
-  )
-
-  const updateLead = useCallback(
-    async (id: string, input: LeadInput) => {
-      let result = await updateLeadMutation({
-        id,
-        body: buildUpdateLeadBody(input),
-      }).unwrap()
-
-      const current = mapBackendLeadToUi(result)
-      if (input.priority !== current.priority) {
-        result = await updatePriorityMutation({
-          id,
-          body: { priority: leadPriorityToApi(input.priority) },
-        }).unwrap()
-      }
-      if (input.status !== current.status) {
-        result = await updateStatusMutation({
-          id,
-          body: { status: leadStatusToApi(input.status) },
-        }).unwrap()
-      }
-      if (
-        input.assignedEmployeeId &&
-        input.assignedEmployeeId !== result.assignedEmployee?.id
-      ) {
-        result = await assignLeadMutation({
-          id,
-          body: { employeeId: input.assignedEmployeeId },
-        }).unwrap()
-      }
-      return mapBackendLeadToUi(result)
-    },
-    [assignLeadMutation, updateLeadMutation, updatePriorityMutation, updateStatusMutation],
-  )
-
-  const updateLeadStatus = useCallback(
-    async (id: string, status: LeadStatus) => {
-      const result = await updateStatusMutation({
-        id,
-        body: { status: leadStatusToApi(status) },
-      }).unwrap()
-      return mapBackendLeadToUi(result)
-    },
-    [updateStatusMutation],
-  )
-
-  const updateLeadPriority = useCallback(
-    async (id: string, priority: LeadPriority) => {
-      const result = await updatePriorityMutation({
-        id,
-        body: { priority: leadPriorityToApi(priority) },
-      }).unwrap()
-      return mapBackendLeadToUi(result)
-    },
-    [updatePriorityMutation],
-  )
-
-  const assignLead = useCallback(
-    async (id: string, employeeId: string) => {
-      const result = await assignLeadMutation({
-        id,
-        body: { employeeId },
-      }).unwrap()
-      return mapBackendLeadToUi(result)
-    },
-    [assignLeadMutation],
-  )
-
-  const deleteLead = useCallback(
-    async (id: string) => {
-      await deleteLeadMutation(id).unwrap()
-      setSelectedLeadId((current) => (current === id ? null : current))
-    },
-    [deleteLeadMutation],
-  )
-
-  const addNote = useCallback(
-    async (leadId: string, text: string) => {
-      const result = await addNoteMutation({
-        id: leadId,
-        body: { body: text.trim() },
-      }).unwrap()
-      return mapBackendLeadToUi(result)
-    },
-    [addNoteMutation],
-  )
-
-  const addAttachment = useCallback(async (_leadId: string, _fileName: string) => {
-    throw new Error(
-      'File uploads are not available yet. Set attachmentUrl when creating or updating a lead.',
-    )
+  const handleUpdate = useCallback(async (id: string, input: LeadInput) => {
+    const saved = await updateLead(id, input)
+    setLeads((current) => current.map((item) => (item.id === id ? saved : item)))
+    return saved
   }, [])
 
-  const checkDuplicates = useCallback(
-    async (
-      input: Pick<Lead, 'email' | 'phone' | 'companyName' | 'position'>,
-      excludeId?: string,
-    ): Promise<LeadDuplicateMatch[]> => {
-      const email = input.email.trim()
-      const phone = input.phone.trim()
-      const companyName = input.companyName.trim()
-      const position = input.position.trim()
-      if (!email && !phone && !(companyName && position)) return []
-      const result = await checkDuplicatesMutation({
-        ...(email ? { email: email.toLowerCase() } : {}),
-        ...(phone ? { phone } : {}),
-        ...(companyName ? { companyName } : {}),
-        ...(position ? { position } : {}),
-      }).unwrap()
-      return result.matches
-        .filter((match) => match.id !== excludeId)
-        .map((match) => ({
-          lead: {
-            id: match.id,
-            leadName: match.fullName,
-            companyName: match.companyName ?? '',
-            contactPerson: match.fullName,
-            email: match.email,
-            phone: match.phone,
-            website: '',
-            industry: '',
-            companySize: '',
-            position: match.position ?? '',
-            vacancy: '',
-            remarks: '',
-            leadDate: null,
-            callStatusId: null,
-            callStatusName: null,
-            sheetSource: null,
-            source: '',
-            sourceId: '',
-            category: '',
-            categoryId: null,
-            priority: 'Medium' as LeadPriority,
-            status: 'New' as LeadStatus,
-            estimatedValue: null,
-            attachmentUrl: null,
-            assignedEmployeeId: match.assignedEmployeeId,
-            assignedEmployeeName: null,
-            assignedByEmployeeId: null,
-            assignedByEmployeeName: null,
-            createdByEmployeeId: null,
-            createdByEmployeeName: null,
-            description: '',
-            requirements: '',
-            notes: [],
-            activities: [],
-            attachments: [],
-            createdAt: '',
-            updatedAt: '',
-          },
-          reasons: [
-            ...(match.matchReasons ?? []),
-            match.isOwnedByOther ? 'owned by another user' : null,
-          ].filter(Boolean) as string[],
-        }))
-    },
-    [checkDuplicatesMutation],
-  )
+  const handleDelete = useCallback(async (id: string) => {
+    await deleteLead(id)
+    setLeads((current) => current.filter((item) => item.id !== id))
+    setSelectedLeadId((current) => (current === id ? null : current))
+  }, [])
 
-  const getLeadDetail = useCallback(
-    async (id: string) => {
-      const result = await fetchLead(id).unwrap()
-      return mapBackendLeadToUi(result)
-    },
-    [fetchLead],
-  )
+  const handleNote = useCallback(async (leadId: string, text: string) => {
+    const saved = await addLeadNote(leadId, text)
+    setLeads((current) => current.map((item) => (item.id === leadId ? saved : item)))
+    return saved
+  }, [])
 
-  const error = listError
-    ? getLeadErrorMessage(listError, 'Failed to load leads')
-    : null
+  const handleAttachment = useCallback(async (leadId: string, fileName: string) => {
+    const saved = await addLeadAttachment(leadId, fileName)
+    setLeads((current) => current.map((item) => (item.id === leadId ? saved : item)))
+    return saved
+  }, [])
 
   return {
     leads,
-    loading: isLoading || (isFetching && !page),
+    loading,
     error,
     summary,
-    analytics: analytics ?? null,
-    analyticsLoading,
-    pagination,
-    listQuery,
-    setListQuery,
-    reload: () => {
-      void refetch()
-    },
-    createLead,
-    updateLead,
-    updateLeadStatus,
-    updateLeadPriority,
-    assignLead,
-    deleteLead,
-    addNote,
-    addAttachment,
-    checkDuplicates,
+    reload: load,
+    createLead: handleCreate,
+    updateLead: handleUpdate,
+    deleteLead: handleDelete,
+    addNote: handleNote,
+    addAttachment: handleAttachment,
+    checkDuplicates: checkLeadDuplicates,
     selectedLeadId,
     setSelectedLeadId,
-    getLeadDetail,
   }
 }

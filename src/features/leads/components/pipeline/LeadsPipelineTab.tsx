@@ -7,7 +7,8 @@ import type { LeadsListScope } from '../../constants/leadsDemoActor'
 import { useLeads } from '../../hooks/useLeads'
 import { useLeadsScope } from '../../hooks/useLeadsScope'
 import type { Lead, LeadStatus } from '../../types/lead'
-import { LeadDeleteConfirmDialog } from '../LeadDeleteConfirmDialog'
+import { leadToInput } from '../../utils/leadForm'
+import { LeadsMockBanner } from '../LeadsMockBanner'
 import { LeadsPipelineClosedSection } from './LeadsPipelineClosedSection'
 import { LeadsPipelineTable } from './LeadsPipelineTable'
 import { ACTIVE_PIPELINE_STATUSES } from './pipelineStages'
@@ -35,12 +36,10 @@ export function LeadsPipelineTab({ role, onOpenEdit }: LeadsPipelineTabProps) {
     canEditLead,
     canDeleteLeads,
   } = useLeadsScope(role, scope)
-  const { updateLeadStatus } = useLeads()
+  const { updateLead } = useLeads()
 
   const [search, setSearch] = useState('')
   const [priorityFilter, setPriorityFilter] = useState('All')
-  const [deleteTarget, setDeleteTarget] = useState<Lead | null>(null)
-  const [deleting, setDeleting] = useState(false)
   const [statusFilter, setStatusFilter] = useState<PipelineStatusFilter>('All active')
 
   const filteredLeads = useMemo(() => {
@@ -52,7 +51,7 @@ export function LeadsPipelineTab({ role, onOpenEdit }: LeadsPipelineTabProps) {
         lead.id.toLowerCase().includes(q) ||
         lead.leadName.toLowerCase().includes(q) ||
         lead.companyName.toLowerCase().includes(q) ||
-        lead.email.toLowerCase().includes(q)
+        lead.contactPerson.toLowerCase().includes(q)
       )
     })
   }, [scopedLeads, search, priorityFilter])
@@ -85,23 +84,27 @@ export function LeadsPipelineTab({ role, onOpenEdit }: LeadsPipelineTabProps) {
   const handleMove = useCallback(
     async (lead: Lead, status: LeadStatus) => {
       if (!canEditLead) return
-      await updateLeadStatus(lead.id, status)
+      const input = leadToInput(lead)
+      input.status = status
+      await updateLead(lead.id, input)
     },
-    [canEditLead, updateLeadStatus],
+    [canEditLead, updateLead],
   )
 
-  const handleDeleteRequest = useCallback(
-    (lead: Lead) => {
+  const handleDelete = useCallback(
+    async (lead: Lead) => {
       if (!canDeleteLeads) return
-      setDeleteTarget(lead)
+      if (!window.confirm(`Delete lead ${lead.id}?`)) return
+      await deleteLead(lead.id)
     },
-    [canDeleteLeads],
+    [canDeleteLeads, deleteLead],
   )
 
   const openLead = useCallback((id: string) => setSelectedLeadId(id), [setSelectedLeadId])
 
   return (
     <div className="space-y-4">
+      <LeadsMockBanner />
       <LeadsPipelineToolbar
         search={search}
         onSearchChange={setSearch}
@@ -131,11 +134,11 @@ export function LeadsPipelineTab({ role, onOpenEdit }: LeadsPipelineTabProps) {
           emptyMessage="No active leads match your filters. Try another stage or clear search."
           onOpenLead={openLead}
           onOpenEdit={onOpenEdit}
-          canMove={false}
+          canMove={canEditLead}
           canEdit={canEditLead}
           canDelete={canDeleteLeads}
           onMove={handleMove}
-          onDelete={handleDeleteRequest}
+          onDelete={handleDelete}
         />
       </section>
 
@@ -145,30 +148,11 @@ export function LeadsPipelineTab({ role, onOpenEdit }: LeadsPipelineTabProps) {
         lostCount={lostCount}
         onOpenLead={openLead}
         onOpenEdit={onOpenEdit}
-        canMove={false}
+        canMove={canEditLead}
         canEdit={canEditLead}
         canDelete={canDeleteLeads}
         onMoveLead={handleMove}
-        onDeleteLead={handleDeleteRequest}
-      />
-
-      <LeadDeleteConfirmDialog
-        lead={deleteTarget}
-        open={Boolean(deleteTarget)}
-        loading={deleting}
-        onOpenChange={(open) => {
-          if (!open && !deleting) setDeleteTarget(null)
-        }}
-        onConfirm={async () => {
-          if (!deleteTarget || !canDeleteLeads) return
-          setDeleting(true)
-          try {
-            await deleteLead(deleteTarget.id)
-            setDeleteTarget(null)
-          } finally {
-            setDeleting(false)
-          }
-        }}
+        onDeleteLead={handleDelete}
       />
     </div>
   )

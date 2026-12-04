@@ -3,8 +3,6 @@
  */
 import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 
-import { store } from '@/app/store'
-
 import {
   useCreateHolidayMutation,
   useDeleteHolidayMutation,
@@ -62,9 +60,6 @@ export function useOfficeCalendarHolidayBranch(
         if (savedYear && savedYear !== holidayYear) setHolidayYear(savedYear)
         return saved
       }
-      if (store.getState().auth.accessToken) {
-        throw new Error('You do not have permission to manage holidays from the server.')
-      }
       const saved = await upsertOfficeHoliday(input, id)
       demo.setDemoHolidays((current) => {
         if (id) return current.map((item) => (item.id === id ? saved : item))
@@ -80,9 +75,6 @@ export function useOfficeCalendarHolidayBranch(
       if (shouldFetchHolidays) {
         await deleteHoliday({ id, listYear: holidayYear }).unwrap()
         return
-      }
-      if (store.getState().auth.accessToken) {
-        throw new Error('You do not have permission to manage holidays from the server.')
       }
       await deleteOfficeHoliday(id)
       demo.setDemoHolidays((current) => current.filter((item) => item.id !== id))

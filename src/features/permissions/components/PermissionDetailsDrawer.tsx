@@ -1,8 +1,12 @@
-import { Clock3, RefreshCw, Shield, Users } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import {
+  CalendarDays,
+  Clock3,
+  RefreshCw,
+  Shield,
+  Users,
+} from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import {
   Sheet,
   SheetContent,
@@ -17,9 +21,6 @@ import {
   formatPermissionDate,
   getModuleBadgeClass,
 } from '../utils/moduleBadgeStyles'
-import { getModuleIcon } from '../utils/moduleIcons'
-
-const VISIBLE_ROLE_BADGES = 3
 
 type PermissionDetailsDrawerProps = {
   permission: ManagedPermission | null
@@ -32,16 +33,6 @@ export function PermissionDetailsDrawer({
   open,
   onOpenChange,
 }: PermissionDetailsDrawerProps) {
-  const ModuleIcon = permission
-    ? getModuleIcon(permission.module)
-    : Shield
-  const relatedRoles = permission?.relatedRoles ?? []
-  const visibleRoles = relatedRoles.slice(0, VISIBLE_ROLE_BADGES)
-  const hiddenRoleCount = Math.max(
-    relatedRoles.length - VISIBLE_ROLE_BADGES,
-    0,
-  )
-
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -50,7 +41,7 @@ export function PermissionDetailsDrawer({
       >
         <SheetHeader className="border-b border-border-soft px-4 py-5 pr-12 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#CCFBF1] text-brand-500">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F0EDFF] text-brand-500">
               <Shield className="h-5 w-5" strokeWidth={1.9} />
             </span>
             <SheetTitle className="truncate text-xl font-bold text-navy">
@@ -62,12 +53,12 @@ export function PermissionDetailsDrawer({
         {permission ? (
           <div className="flex-1 space-y-6 overflow-y-auto px-4 py-5 sm:px-6">
             <div className="flex items-start gap-3">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#CCFBF1] text-brand-500">
-                <ModuleIcon className="h-6 w-6" strokeWidth={1.8} />
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F0EDFF] text-brand-500">
+                <CalendarDays className="h-6 w-6" strokeWidth={1.8} />
               </span>
               <div className="min-w-0 space-y-2">
                 <p
-                  className="truncate font-mono text-lg font-bold tracking-tight text-navy"
+                  className="truncate text-lg font-bold tracking-tight text-navy"
                   title={permission.code}
                 >
                   {permission.code}
@@ -135,44 +126,21 @@ export function PermissionDetailsDrawer({
               <p className="mb-3 text-sm font-semibold text-navy">
                 Related Roles
               </p>
-              {relatedRoles.length === 0 ? (
+              {permission.roleCount === 0 ? (
                 <p className="rounded-xl border border-border-soft bg-[#FAFBFD] px-3 py-4 text-sm text-text-secondary">
                   This permission is not assigned to any roles.
                 </p>
               ) : (
-                <div className="flex flex-wrap gap-2">
-                  {visibleRoles.map((role) => (
-                    <Badge
-                      key={role.id}
-                      variant="secondary"
-                      className="border border-border-soft bg-white px-2.5 py-1 font-mono text-xs font-semibold tracking-wide text-navy"
-                      title={role.name}
-                    >
-                      {role.code}
-                    </Badge>
-                  ))}
-                  {hiddenRoleCount > 0 ? (
-                    <Badge
-                      variant="secondary"
-                      className="border-0 bg-[#CCFBF1] px-2.5 py-1 text-xs font-semibold text-brand-500"
-                    >
-                      +{hiddenRoleCount} more
-                    </Badge>
-                  ) : null}
-                </div>
+                <p className="rounded-xl border border-border-soft bg-[#FAFBFD] px-3 py-4 text-sm text-text-secondary">
+                  Assigned to{' '}
+                  <span className="font-semibold text-navy tabular-nums">
+                    {permission.roleCount}
+                  </span>{' '}
+                  {permission.roleCount === 1 ? 'role' : 'roles'} across the
+                  organization.
+                </p>
               )}
             </div>
-          </div>
-        ) : null}
-
-        {permission ? (
-          <div className="border-t border-border-soft bg-white px-4 py-4 sm:px-6">
-            <Button asChild variant="outline" className="w-full border-border-soft">
-              <Link to="/superadmin/roles">Open Role Management</Link>
-            </Button>
-            <p className="mt-2 text-center text-xs text-text-secondary">
-              Edit a role to add or remove this permission from role assignments.
-            </p>
           </div>
         ) : null}
       </SheetContent>

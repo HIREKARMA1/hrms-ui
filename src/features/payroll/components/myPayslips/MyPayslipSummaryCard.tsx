@@ -12,6 +12,7 @@ import type { EmployeeWithComputed } from '../../types/payroll'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { formatDate } from '../../utils/formatDate'
 import { formatMonth } from '../../utils/formatMonth'
+import { usePayrollToast } from '../../hooks/usePayrollToast'
 import { StatusPill } from '../StatusPill'
 import { PAYROLL_SECONDARY_BUTTON } from '../shared/payrollUi'
 
@@ -22,6 +23,7 @@ type MyPayslipSummaryCardProps = {
 }
 
 export function MyPayslipSummaryCard({ employee, payrollMonth, onViewDetails }: MyPayslipSummaryCardProps) {
+  const { showToast } = usePayrollToast()
   const monthLabel = formatMonth(payrollMonth)
 
   const paymentLine = [
@@ -43,7 +45,7 @@ export function MyPayslipSummaryCard({ employee, payrollMonth, onViewDetails }: 
               </span>
               <p className="mt-2 text-base font-semibold text-hrms-navy">{employee.name}</p>
               <p className="text-sm text-hrms-text-muted">
-                {employee.employeeCode || employee.id} · {employee.department}
+                {employee.id} · {employee.department}
               </p>
             </div>
             <StatusPill status={employee.status} />
@@ -63,8 +65,7 @@ export function MyPayslipSummaryCard({ employee, payrollMonth, onViewDetails }: 
             type="button"
             variant="outline"
             className={cn(PAYROLL_SECONDARY_BUTTON, 'gap-2 sm:min-w-[9.5rem]')}
-            disabled
-            title="Open My Payslips from the live list to download PDF"
+            onClick={() => showToast('PDF download will be available with the API.')}
           >
             <Download className="h-4 w-4" aria-hidden />
             Download PDF

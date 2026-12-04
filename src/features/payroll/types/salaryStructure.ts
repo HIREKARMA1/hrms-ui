@@ -50,8 +50,6 @@ export type SalaryStructure = {
 
   employeeId: string
 
-  employeeCode?: string
-
   employeeName: string
 
   department: Department
@@ -61,9 +59,6 @@ export type SalaryStructure = {
   flags: SalaryStructureFlags
 
   statutoryOverrides?: StructureStatutoryOverrides
-
-  /** Pay cycle day configured on the structure (10 or 20). Used when generating slips. */
-  defaultPayCycleDay?: 10 | 20
 
   effectiveFrom: string
 

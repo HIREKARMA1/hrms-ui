@@ -12,13 +12,7 @@ export function HistorySettingsSection() {
   const rows = [...(snapshot?.settingsHistory ?? [])].sort((a, b) => b.savedAt.localeCompare(a.savedAt))
 
   if (rows.length === 0) {
-    return (
-      <p className="text-sm text-hrms-text-secondary">
-        {snapshot?.api
-          ? 'No settings change history is available from the server.'
-          : 'No saved changes yet. Updates appear here after you click Save settings in the demo workspace.'}
-      </p>
-    )
+    return <p className="text-sm text-hrms-text-secondary">No saved changes yet. Updates appear here after you click Save settings.</p>
   }
 
   return (

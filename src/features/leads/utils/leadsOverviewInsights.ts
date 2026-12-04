@@ -2,47 +2,17 @@
  * Derived metrics for Leads Overview (mock-friendly, no API).
  */
 
+import { LEAD_STATUSES } from '../constants/leadOptions'
 import type { Lead, LeadActivity } from '../types/lead'
 import { collectLeadDuplicatePairs } from './leadDuplicatePairs'
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 
-export type CallStatusFunnelRow = {
-  status: string
-  count: number
-}
-
-export function buildLeadCallStatusFunnel(
-  leads: Lead[],
-  statusNames: string[] = [],
-): CallStatusFunnelRow[] {
-  const counts = new Map<string, number>()
-  leads.forEach((lead) => {
-    const key = lead.callStatusName?.trim() || 'Unset'
-    counts.set(key, (counts.get(key) ?? 0) + 1)
-  })
-
-  const ordered = statusNames.length
-    ? statusNames.map((name) => ({ status: name, count: counts.get(name) ?? 0 }))
-    : Array.from(counts.entries())
-        .filter(([status]) => status !== 'Unset')
-        .map(([status, count]) => ({ status, count }))
-        .sort((a, b) => b.count - a.count || a.status.localeCompare(b.status))
-
-  const unset = counts.get('Unset') ?? 0
-  if (unset > 0 || !statusNames.length) {
-    const withoutUnset = ordered.filter((row) => row.status !== 'Unset')
-    return unset > 0 ? [...withoutUnset, { status: 'Unset', count: unset }] : withoutUnset
-  }
-  return ordered
-}
-
-export function countLeadsByCallStatus(leads: Lead[]): Record<string, number> {
-  return leads.reduce<Record<string, number>>((acc, lead) => {
-    const key = lead.callStatusName?.trim() || 'Unset'
-    acc[key] = (acc[key] ?? 0) + 1
-    return acc
-  }, {})
+export function buildLeadStatusFunnel(leads: Lead[]) {
+  return LEAD_STATUSES.map((status) => ({
+    status,
+    count: leads.filter((item) => item.status === status).length,
+  }))
 }
 
 export function buildLeadSourceBreakdown(leads: Lead[]) {
@@ -78,6 +48,7 @@ export function recentLeadActivities(leads: Lead[], limit = 8): LeadActivityRow[
 export function leadsNeedingAttention(leads: Lead[]): Lead[] {
   const now = Date.now()
   return leads.filter((lead) => {
+    if (lead.status === 'Won' || lead.status === 'Lost') return false
     if (!lead.assignedEmployeeId) return true
     if (lead.priority === 'High') {
       const updated = new Date(lead.updatedAt).getTime()

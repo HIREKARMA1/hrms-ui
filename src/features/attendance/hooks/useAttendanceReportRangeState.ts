@@ -4,7 +4,7 @@
 import { useState } from 'react'
 
 import {
-  isoDateLocal,
+  defaultBiometricAttendanceRange,
   validateBiometricDateRange,
 } from '@/features/biometric/utils/biometricAttendanceDates'
 
@@ -17,10 +17,7 @@ export type AttendanceReportRangeState = {
 }
 
 export function useAttendanceReportRangeState() {
-  const [range, setRange] = useState<AttendanceReportRangeState>(() => {
-    const today = isoDateLocal(new Date())
-    return { fromDate: today, toDate: today }
-  })
+  const [range, setRange] = useState<AttendanceReportRangeState>(() => defaultBiometricAttendanceRange())
   const [source, setSource] = useState<AttendanceReportSource>(DEFAULT_ATTENDANCE_REPORT_SOURCE)
   const rangeError = validateBiometricDateRange(range.fromDate, range.toDate)
   const singleDay = range.fromDate === range.toDate && Boolean(range.fromDate)

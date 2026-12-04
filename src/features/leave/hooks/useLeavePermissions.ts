@@ -25,7 +25,6 @@ export function useLeavePermissions() {
       canRejectEncashment: canAccess('leave.encashments.reject'),
       canAdjustBalance: canAccess('leave.balances.adjust'),
       canViewPolicyDefaults: canAccess('leave.balances'),
-      canUpdatePolicyDefaults: canAccess('leave.balances.assign'),
       canUpdateLeaveTypes: canAccess('leave.types.update'),
     }),
     [canAccess],

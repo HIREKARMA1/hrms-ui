@@ -55,7 +55,6 @@ export type AttendanceDayRecord = {
   isRegularised?: boolean
   flags?: string[]
   issues?: string[]
-  regularisedIssues?: string[]
   checkIn?: string | null
   checkOut?: string | null
   lateMinutes?: number

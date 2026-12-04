@@ -48,7 +48,7 @@ export function AccrualPoliciesLiveTable() {
         ) : null}
         {!isFetching && rows.length === 0 ? (
           <div className="p-4">
-            <LeaveEmptyState message="No accrual policies configured." />
+            <LeaveEmptyState message="No accrual policies returned from the API." />
           </div>
         ) : (
           <div className="min-w-0 overflow-x-auto">

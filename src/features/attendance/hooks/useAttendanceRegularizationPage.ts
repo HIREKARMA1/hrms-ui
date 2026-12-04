@@ -9,11 +9,6 @@ import { getApiErrorMessage } from '@/services/api/errors'
 
 import type { AttendanceRegularizationFormValues } from '../components/regularization/AttendanceRegularizationForm'
 import {
-  useListAttendanceRegularizationRequestsQuery,
-  useListMyAttendanceRegularizationRequestsQuery,
-  useReviewAttendanceRegularizationRequestMutation,
-} from '../api/attendanceRegularizationApi'
-import {
   useAttendanceRegularizationList,
   useAttendanceRegularizationMutations,
 } from './useAttendanceRegularizationQueries'
@@ -37,16 +32,6 @@ export function useAttendanceRegularizationPage() {
   const list = useAttendanceRegularizationList(listQuery)
   const { createRegularization, revokeRegularization, canRegularize, isCreating, isRevoking } =
     useAttendanceRegularizationMutations()
-  const canSubmitRequest = canRegularize || isEmployeeWorkspace
-  const pendingRequests = useListAttendanceRegularizationRequestsQuery(
-    { status: 'PENDING', page: 1, limit: 100 },
-    { skip: !canRegularize },
-  )
-  const myRequests = useListMyAttendanceRegularizationRequestsQuery(
-    { page: 1, limit: 100 },
-    { skip: !linkedEmployeeId },
-  )
-  const [reviewRequest, reviewState] = useReviewAttendanceRegularizationRequestMutation()
 
   const [revokeTargetId, setRevokeTargetId] = useState<string | null>(null)
 
@@ -58,7 +43,7 @@ export function useAttendanceRegularizationPage() {
 
   const submitCreate = useCallback(
     async (values: AttendanceRegularizationFormValues) => {
-      if (!canSubmitRequest) return { ok: false as const, message: 'Permission denied.' }
+      if (!canRegularize) return { ok: false as const, message: 'Permission denied.' }
       const employeeId = createTargetEmployeeId(values)
       if (!employeeId) {
         return {
@@ -68,31 +53,23 @@ export function useAttendanceRegularizationPage() {
             : 'Employee ID is required.',
         }
       }
-      if (!values.type.trim()) return { ok: false as const, message: 'Type is required.' }
+      if (!values.type) return { ok: false as const, message: 'Type is required.' }
       try {
         await createRegularization({
           employeeId,
           body: {
-            type: values.type.trim(),
+            type: values.type,
             dates: [values.attendanceDate],
             reason: values.reason.trim(),
           },
         }).unwrap()
-        await Promise.all([list.refetch(), myRequests.refetch(), pendingRequests.refetch()])
-        return { ok: true as const, message: 'Request submitted for HR approval.' }
+        await list.refetch()
+        return { ok: true as const, message: 'Regularization submitted.' }
       } catch (error) {
         return { ok: false as const, message: getApiErrorMessage(error, 'Could not submit.') }
       }
     },
-    [
-      canSubmitRequest,
-      createRegularization,
-      createTargetEmployeeId,
-      isEmployeeWorkspace,
-      list,
-      myRequests,
-      pendingRequests,
-    ],
+    [canRegularize, createRegularization, createTargetEmployeeId, isEmployeeWorkspace, list],
   )
 
   const confirmRevoke = useCallback(
@@ -110,27 +87,10 @@ export function useAttendanceRegularizationPage() {
     [list, revokeRegularization, revokeTargetId],
   )
 
-  const submitReview = useCallback(
-    async (id: string, decision: 'APPROVE' | 'REJECT', reason?: string) => {
-      try {
-        await reviewRequest({ id, body: { decision, ...(reason ? { reason } : {}) } }).unwrap()
-        await Promise.all([pendingRequests.refetch(), list.refetch(), myRequests.refetch()])
-        return {
-          ok: true as const,
-          message: decision === 'APPROVE' ? 'Request approved.' : 'Request rejected.',
-        }
-      } catch (error) {
-        return { ok: false as const, message: getApiErrorMessage(error, 'Could not review request.') }
-      }
-    },
-    [list, myRequests, pendingRequests, reviewRequest],
-  )
-
   return {
     isEmployeeWorkspace,
     linkedEmployeeId,
     canRegularize,
-    canSubmitRequest,
     list,
     items: list.data?.items ?? [],
     isCreating,
@@ -139,10 +99,5 @@ export function useAttendanceRegularizationPage() {
     setRevokeTargetId,
     submitCreate,
     confirmRevoke,
-    pendingRequests,
-    myRequests,
-    submitReview,
-    isReviewing: reviewState.isLoading,
-    reviewRequestId: reviewState.originalArgs?.id ?? null,
   }
 }

@@ -6,7 +6,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 
-import type { AttendanceDayRecord } from '../../types/api/attendanceReport.types'
+import type { AttendanceDayRecord, AttendanceReportResult } from '../../types/api/attendanceReport.types'
 import { formatAttendanceDate } from '../../utils/attendanceReportDisplay'
 import { AttendancePolicyDayDetailBody } from './AttendancePolicyDayDetailBody'
 
@@ -14,6 +14,7 @@ type AttendancePolicyDayDetailDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   day: AttendanceDayRecord | null
+  policy?: AttendanceReportResult['policy']
   timezone?: string
 }
 
@@ -21,6 +22,7 @@ export function AttendancePolicyDayDetailDialog({
   open,
   onOpenChange,
   day,
+  policy,
   timezone,
 }: AttendancePolicyDayDetailDialogProps) {
   return (
@@ -31,9 +33,11 @@ export function AttendancePolicyDayDetailDialog({
             {day ? formatAttendanceDate(day.date) : 'Day detail'}
             {day?.weekday ? ` · ${day.weekday}` : ''}
           </DialogTitle>
-          <DialogDescription>Day attendance and punches{timezone ? ` · ${timezone}` : ''}.</DialogDescription>
+          <DialogDescription>
+            Policy attendance detail{timezone ? ` · ${timezone}` : ''}.
+          </DialogDescription>
         </DialogHeader>
-        {day ? <AttendancePolicyDayDetailBody day={day} /> : null}
+        {day ? <AttendancePolicyDayDetailBody day={day} policy={policy} /> : null}
       </DialogContent>
     </Dialog>
   )

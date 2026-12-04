@@ -48,7 +48,7 @@ export function CarryForwardPoliciesLiveTable() {
         ) : null}
         {!isFetching && rows.length === 0 ? (
           <div className="p-4">
-            <LeaveEmptyState message="No carry-forward policies configured." />
+            <LeaveEmptyState message="No carry-forward policies returned from the API." />
           </div>
         ) : (
           <div className="min-w-0 overflow-x-auto">
