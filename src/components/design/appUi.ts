@@ -35,9 +35,15 @@ export const APP_CHART_COLORS = [
 export const APP_PAGE_SHELL =
   'mx-auto flex w-full max-w-[1400px] flex-col gap-5 pb-8 sm:gap-6'
 
-export const APP_PAGE_TITLE = 'text-2xl font-bold tracking-tight text-navy'
+/** Desktop-only page titles — mobile shell already shows the navy welcome header. */
+export const APP_PAGE_TITLE =
+  'hidden text-2xl font-bold tracking-tight text-navy lg:block'
 
-export const APP_PAGE_SUBTITLE = 'mt-1 text-sm text-text-secondary'
+export const APP_PAGE_SUBTITLE =
+  'mt-1 hidden text-sm text-text-secondary lg:block'
+
+/** Wrap page title + subtitle + desktop-only actions so mobile matches dashboard top. */
+export const APP_PAGE_INTRO = 'hidden lg:block'
 
 export const APP_SECTION_TITLE = 'text-base font-semibold text-navy'
 

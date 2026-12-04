@@ -6,11 +6,18 @@ import {
   UserX,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 
 import { Card, CardContent } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  EMP_MOBILE_CARD_FLAT,
+  EMP_MOBILE_MUTED,
+} from '@/features/employee/components/mobile/employeeMobileUi'
 import { useOptionalFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess'
+import { useOptionalRbacSession } from '@/features/rbac/hooks/useRbacSession'
+import { cn } from '@/lib/utils'
 import { getApiErrorMessage } from '@/services/api/errors'
 
 import {
@@ -20,6 +27,10 @@ import {
   useGetPresentTodayQuery,
 } from '../api/employeeDashboardApi'
 import { useEmployeeSummary } from '../hooks/useEmployeeSummary'
+import {
+  attendanceOverviewStatPath,
+  employeeOverviewStatPath,
+} from '../utils/employeeOverviewStatLinks'
 
 function percentOf(value: number, total: number) {
   return total > 0 ? Math.round((value / total) * 100) : 0
@@ -28,9 +39,13 @@ function percentOf(value: number, total: number) {
 /**
  * Headcount from GET /dashboard/summary.
  * Present / absent / late / on-leave today from dedicated dashboard attendance & leave APIs.
+ * Mobile cards match the dashboard stacked StatCard layout (label / value / hint).
  */
 export function EmployeeStatsCards() {
   const { canAccess } = useOptionalFeatureAccess()
+  const prefix = useOptionalRbacSession()?.routePrefix
+  const linkBase =
+    prefix === '/hradmin' || prefix === '/superadmin' ? prefix : undefined
   const canReadLeaves = canAccess('employee.leaveAnalytics')
   const { summary, isLoading, isError, error } = useEmployeeSummary()
 
@@ -69,6 +84,47 @@ export function EmployeeStatsCards() {
         )
       : null
 
+  const mobileCards = [
+    {
+      label: 'Total employees',
+      value: isLoading ? null : totalEmployees,
+      hint: 'all records',
+      to: linkBase ? employeeOverviewStatPath(linkBase, 'total') : undefined,
+    },
+    {
+      label: 'Active employees',
+      value: isLoading ? null : activeEmployees,
+      hint: 'currently active',
+      to: linkBase ? employeeOverviewStatPath(linkBase, 'activeInactive') : undefined,
+    },
+    {
+      label: 'Present today',
+      value: presentQuery.isLoading ? null : presentToday,
+      hint: `${presentPercent}% of workforce`,
+      to: linkBase ? attendanceOverviewStatPath(linkBase, 'present') : undefined,
+    },
+    {
+      label: 'Absent today',
+      value: absentQuery.isLoading ? null : absentToday,
+      hint: `${absentPercent}% of workforce`,
+      to: linkBase ? attendanceOverviewStatPath(linkBase, 'absent') : undefined,
+    },
+    {
+      label: 'On leave',
+      value: (canReadLeaves ? onLeaveQuery.isLoading : isLoading) ? null : onLeave,
+      hint: canReadLeaves
+        ? `${onLeavePercent}% on approved leave`
+        : `${onLeavePercent}% with On Leave status`,
+      to: linkBase ? employeeOverviewStatPath(linkBase, 'onLeave') : undefined,
+    },
+    {
+      label: 'Late arrivals',
+      value: lateQuery.isLoading ? null : lateArrivals,
+      hint: 'today',
+      to: linkBase ? attendanceOverviewStatPath(linkBase, 'late') : undefined,
+    },
+  ] as const
+
   return (
     <div className="space-y-2">
       {isError ? (
@@ -77,7 +133,22 @@ export function EmployeeStatsCards() {
         </p>
       ) : null}
       {attendanceError ? <p className="text-xs text-rose-700">{attendanceError}</p> : null}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
+      {/* Mobile — same stacked cards as dashboard (label / value / hint). */}
+      <div className="grid grid-cols-2 gap-3 lg:hidden">
+        {mobileCards.map((card) => (
+          <MobileStatCard
+            key={card.label}
+            label={card.label}
+            value={card.value}
+            hint={card.hint}
+            to={card.to}
+          />
+        ))}
+      </div>
+
+      {/* Desktop — existing detailed cards. */}
+      <div className="hidden gap-4 sm:grid-cols-2 xl:grid-cols-3 lg:grid">
         <Card className="border-border-soft shadow-sm">
           <CardContent className="flex items-start justify-between gap-3 p-5">
             <div>
@@ -195,6 +266,57 @@ export function EmployeeStatsCards() {
           </CardContent>
         </Card>
       </div>
+    </div>
+  )
+}
+
+function MobileStatCard({
+  label,
+  value,
+  hint,
+  to,
+}: {
+  label: string
+  value: number | null
+  hint: string
+  to?: string
+}) {
+  const body = (
+    <>
+      <p className={EMP_MOBILE_MUTED}>{label}</p>
+      {value == null ? (
+        <Skeleton className="mt-1.5 h-7 w-14" />
+      ) : (
+        <p className="mt-1.5 truncate text-[22px] font-bold leading-none tracking-tight text-[#17213A]">
+          {value}
+        </p>
+      )}
+      <p className={cn(EMP_MOBILE_MUTED, 'mt-1.5')}>{hint}</p>
+    </>
+  )
+
+  if (to) {
+    return (
+      <Link
+        to={to}
+        className={cn(
+          EMP_MOBILE_CARD_FLAT,
+          'flex min-h-[104px] flex-col justify-center px-3.5 py-3.5 no-underline',
+        )}
+      >
+        {body}
+      </Link>
+    )
+  }
+
+  return (
+    <div
+      className={cn(
+        EMP_MOBILE_CARD_FLAT,
+        'flex min-h-[104px] flex-col justify-center px-3.5 py-3.5',
+      )}
+    >
+      {body}
     </div>
   )
 }

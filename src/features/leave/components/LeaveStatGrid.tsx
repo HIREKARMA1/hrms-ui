@@ -4,15 +4,12 @@
  */
 
 import type { LucideIcon } from 'lucide-react'
-import { OverviewStatLink } from '@/components/navigation/OverviewStatLink'
 
+import { OverviewStatLink } from '@/components/navigation/OverviewStatLink'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
 export type LeaveStatTone = 'neutral' | 'primary' | 'warning' | 'success' | 'danger'
-
-/** `number` = large metric; `text` = dates, ranges, or short phrases. */
-export type LeaveStatValueVariant = 'number' | 'text'
 
 export type LeaveStatItem = {
   label: string
@@ -20,20 +17,11 @@ export type LeaveStatItem = {
   detail?: string
   icon: LucideIcon
   tone: LeaveStatTone
-  valueVariant?: LeaveStatValueVariant
-  /** In-app navigation when the overview stat is clickable (HR / Super Admin). */
+  /** Optional deep link for overview chrome tiles. */
   to?: string
 }
 
 const toneTile: Record<LeaveStatTone, string> = {
-  neutral: 'bg-[#EEF0F6] text-[#667085]',
-  primary: 'bg-[#CCFBF1] text-[#0F766E]',
-  warning: 'bg-[#F59E0B1F] text-[#F59E0B]',
-  success: 'bg-[#16A34A1A] text-[#16A34A]',
-  danger: 'bg-hrms-danger/10 text-hrms-danger',
-}
-
-const toneTileDefault: Record<LeaveStatTone, string> = {
   neutral: 'bg-hrms-muted-bg text-hrms-text-secondary',
   primary: 'bg-hrms-lavender text-hrms-primary',
   warning: 'bg-hrms-warning/10 text-hrms-warning',
@@ -41,22 +29,13 @@ const toneTileDefault: Record<LeaveStatTone, string> = {
   danger: 'bg-hrms-danger/10 text-hrms-danger',
 }
 
-const valueStyles: Record<LeaveStatValueVariant, string> = {
-  number: 'text-2xl font-bold tabular-nums tracking-tight text-hrms-navy',
-  text: 'text-base font-semibold leading-snug text-hrms-navy',
-}
-
 type LeaveStatGridProps = {
   items: LeaveStatItem[]
   loading?: boolean
   chrome?: 'default' | 'overview'
-  /** Max stat cards to show (default 4). Pass a higher value for server-driven dashboards. */
-  itemLimit?: number
-  /** Skeleton card count while loading (defaults to itemLimit or 4). */
-  skeletonCount?: number
 }
 
-function LeaveStatGridSkeleton({ overview, count = 4 }: { overview?: boolean; count?: number }) {
+function LeaveStatGridSkeleton({ overview }: { overview?: boolean }) {
   const cardClass = overview
     ? 'rounded-[14px] border border-[#E2E6EF] bg-white shadow-none'
     : 'rounded-2xl border-border-soft shadow-sm'
@@ -69,7 +48,7 @@ function LeaveStatGridSkeleton({ overview, count = 4 }: { overview?: boolean; co
       aria-busy="true"
       aria-label="Loading summary"
     >
-      {Array.from({ length: count }, (_, key) => key).map((key) => (
+      {[0, 1, 2, 3].map((key) => (
         <Card key={key} className={cardClass}>
           <CardContent className="flex items-start justify-between gap-3 p-5">
             <div className="min-w-0 flex-1 space-y-2">
@@ -84,19 +63,11 @@ function LeaveStatGridSkeleton({ overview, count = 4 }: { overview?: boolean; co
   )
 }
 
-export function LeaveStatGrid({
-  items,
-  loading = false,
-  chrome = 'default',
-  itemLimit = 4,
-  skeletonCount,
-}: LeaveStatGridProps) {
+export function LeaveStatGrid({ items, loading = false, chrome = 'default' }: LeaveStatGridProps) {
   const overview = chrome === 'overview'
-  const visible = items.slice(0, itemLimit)
-  const loadCount = skeletonCount ?? Math.min(itemLimit, 6)
 
   if (loading) {
-    return <LeaveStatGridSkeleton overview={overview} count={loadCount} />
+    return <LeaveStatGridSkeleton overview={overview} />
   }
 
   if (overview) {
@@ -148,30 +119,21 @@ export function LeaveStatGrid({
     )
   }
 
-  const colClass =
-    visible.length >= 6 ? 'lg:grid-cols-3' : visible.length < 4 ? 'xl:grid-cols-3' : 'xl:grid-cols-4'
+  const colClass = items.length < 4 ? 'xl:grid-cols-3' : 'xl:grid-cols-4'
 
   return (
     <div className={cn('grid gap-4 sm:grid-cols-2', colClass)}>
-      {visible.map((item, index) => {
+      {items.slice(0, 4).map((item) => {
         const Icon = item.icon
-        const variant = item.valueVariant ?? 'number'
         return (
-          <Card key={`${item.label}-${index}`} className="rounded-2xl border-border-soft bg-white shadow-sm">
+          <Card key={item.label} className="rounded-2xl border-border-soft bg-white shadow-sm">
             <CardContent className="flex items-start justify-between gap-3 p-5">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0">
                 <p className="text-sm font-medium text-hrms-text-secondary">{item.label}</p>
-                <p className={cn('mt-2', valueStyles[variant])}>{item.value}</p>
-                {item.detail ? (
-                  <p className="mt-1.5 text-xs leading-relaxed text-hrms-text-secondary">{item.detail}</p>
-                ) : null}
+                <p className="mt-2 text-2xl font-bold tabular-nums text-hrms-navy">{item.value}</p>
+                {item.detail ? <p className="mt-1 text-xs text-hrms-text-secondary">{item.detail}</p> : null}
               </div>
-              <div
-                className={cn(
-                  'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
-                  toneTileDefault[item.tone],
-                )}
-              >
+              <div className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl', toneTile[item.tone])}>
                 <Icon className="h-5 w-5" aria-hidden />
               </div>
             </CardContent>

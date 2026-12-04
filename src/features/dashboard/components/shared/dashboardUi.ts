@@ -6,14 +6,15 @@ import {
   APP_CHART_COLORS,
   APP_CHART_TOOLTIP,
   APP_COLORS,
-  APP_PAGE_SHELL,
   APP_PAGE_SUBTITLE,
   APP_PAGE_TITLE,
   APP_SECTION_DESC,
   APP_SECTION_TITLE,
 } from '@/components/design/appUi'
 
-export const DASH_SHELL = APP_PAGE_SHELL
+/** Extra bottom breathing room so charts/actions aren’t flush with the viewport. */
+export const DASH_SHELL =
+  'mx-auto flex w-full max-w-[1400px] flex-col gap-5 pb-14 sm:gap-6 lg:pb-16'
 
 export const DASH_CARD = APP_CARD
 

@@ -2,6 +2,8 @@
  * Period (standalone) and department filters for attendance analytics.
  */
 
+import { useState } from 'react'
+
 import {
   Select,
   SelectContent,
@@ -39,9 +41,17 @@ export function AttendanceAnalyticsToolbar({
   departments,
   departmentsLoading,
 }: Props) {
+  const [departmentOpen, setDepartmentOpen] = useState(false)
+  const [periodOpen, setPeriodOpen] = useState(false)
+
   return (
     <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-      <Select value={departmentId} onValueChange={onDepartmentChange}>
+      <Select
+        open={departmentOpen}
+        onOpenChange={setDepartmentOpen}
+        value={departmentId}
+        onValueChange={onDepartmentChange}
+      >
         <SelectTrigger className="w-full sm:w-[190px]">
           <SelectValue placeholder="Department" />
         </SelectTrigger>
@@ -62,7 +72,12 @@ export function AttendanceAnalyticsToolbar({
       </Select>
 
       {showPeriodPresets ? (
-        <Select value={period} onValueChange={(value) => onPeriodChange(value as Props['period'])}>
+        <Select
+          open={periodOpen}
+          onOpenChange={setPeriodOpen}
+          value={period}
+          onValueChange={(value) => onPeriodChange(value as Props['period'])}
+        >
           <SelectTrigger className="w-full sm:w-[160px]">
             <SelectValue placeholder="Period" />
           </SelectTrigger>
@@ -72,9 +87,6 @@ export function AttendanceAnalyticsToolbar({
                 {option.label}
               </SelectItem>
             ))}
-            <SelectItem value="custom" disabled>
-              Custom range
-            </SelectItem>
           </SelectContent>
         </Select>
       ) : null}

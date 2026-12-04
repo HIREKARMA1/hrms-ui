@@ -153,10 +153,16 @@ function SidebarNavItem({
     ) ?? false
   const parentActive = isPathActive(location.pathname, item.path) || childActive
   const [open, setOpen] = useState(childActive)
+  /** Lets the user collapse an active section; auto-opens only when a new child activates. */
+  const [userCollapsed, setUserCollapsed] = useState(false)
 
   useEffect(() => {
-    if (childActive) setOpen(true)
-  }, [childActive])
+    if (childActive && !userCollapsed) setOpen(true)
+    if (!childActive) {
+      setUserCollapsed(false)
+      setOpen(false)
+    }
+  }, [childActive, userCollapsed])
 
   // Close nested menus while the rail is collapsed so height eases with width.
   const submenuOpen = open && !collapsed
@@ -202,7 +208,13 @@ function SidebarNavItem({
   ) : (
     <button
       type="button"
-      onClick={() => setOpen((prev) => !prev)}
+      onClick={() => {
+        setOpen((prev) => {
+          const next = !prev
+          setUserCollapsed(childActive && !next)
+          return next
+        })
+      }}
       className={linkClass(
         Boolean(parentActive && !childActive) ||
           Boolean(childActive && collapsed),

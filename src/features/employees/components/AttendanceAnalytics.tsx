@@ -43,6 +43,7 @@ const periodOptions: { value: Exclude<DateRangePreset, 'custom'>; label: string 
 export function AttendanceAnalytics() {
   const [period, setPeriod] =
     useState<Exclude<DateRangePreset, 'custom'>>('this-month')
+  const [periodOpen, setPeriodOpen] = useState(false)
   const range = useMemo(() => dashboardPeriodRange(period), [period])
   const { data, isLoading, isError, isFetching, error } =
     useGetAttendanceAnalyticsQuery(range)
@@ -68,6 +69,8 @@ export function AttendanceAnalytics() {
           <CardDescription>Present, absent, leave and late trends</CardDescription>
         </div>
         <Select
+          open={periodOpen}
+          onOpenChange={setPeriodOpen}
           value={period}
           onValueChange={(value) =>
             setPeriod(value as Exclude<DateRangePreset, 'custom'>)
@@ -82,9 +85,6 @@ export function AttendanceAnalytics() {
                 {option.label}
               </SelectItem>
             ))}
-            <SelectItem value="custom" disabled>
-              Custom Range
-            </SelectItem>
           </SelectContent>
         </Select>
       </CardHeader>

@@ -1,6 +1,6 @@
 import { Outlet, useLocation } from 'react-router-dom'
 
-import type { CSSProperties } from 'react'
+import { useEffect, type CSSProperties } from 'react'
 
 import { AdminBottomNav } from '@/features/admin/components/mobile/AdminBottomNav'
 import { EmployeeBottomNav } from '@/features/employee/components/mobile/EmployeeBottomNav'
@@ -39,11 +39,19 @@ function isEmbeddedMobileHome(pathname: string) {
 
 function MainLayoutShell() {
   const { sidebarWidthPx } = useLayout()
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   const shellKind = useMobileShellKind()
   const mobileShell = shellKind !== null
-  // Embedded homes render their own navy header; other routes use the shell header.
+  // Embedded homes render their own navy welcome header; other routes use the shell header.
   const showShellMobileHeader = mobileShell && !isEmbeddedMobileHome(pathname)
+
+  // Land at the top of each section unless a hash targets a subsection.
+  useEffect(() => {
+    if (hash) return
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+    const main = document.querySelector('main')
+    if (main instanceof HTMLElement) main.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+  }, [pathname, hash])
 
   return (
     <div
@@ -67,7 +75,7 @@ function MainLayoutShell() {
           <>
             {showShellMobileHeader ? (
               <div className="lg:hidden">
-                <EmployeeMobileHeader />
+                <EmployeeMobileHeader overlap />
               </div>
             ) : null}
             <div className="hidden lg:block">
@@ -90,7 +98,19 @@ function MainLayoutShell() {
               : 'bg-app-bg p-4 sm:p-6 lg:p-8',
           )}
         >
-          <Outlet />
+          {showShellMobileHeader ? (
+            <div
+              className={cn(
+                'relative z-10 -mt-10 space-y-3.5 px-4 lg:mt-0 lg:space-y-0 lg:px-0',
+                // Match dashboard: navy welcome header only — hide bulky page H1 intros on mobile.
+                'max-lg:[&_h1.tracking-tight]:hidden max-lg:[&_h1.tracking-tight+p]:hidden',
+              )}
+            >
+              <Outlet />
+            </div>
+          ) : (
+            <Outlet />
+          )}
         </main>
 
         {shellKind === 'employee' ? <EmployeeBottomNav /> : null}
