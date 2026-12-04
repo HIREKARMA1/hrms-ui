@@ -52,9 +52,11 @@ export function EmployeeLeaveDashboardLiveSection({
       view.lopCount > 0)
 
   return (
-    <Card>
-      <CardHeader className="border-b border-hrms-border pb-3">
-        <CardTitle className="text-base font-semibold text-hrms-navy">Leave dashboard (live)</CardTitle>
+    <Card className="rounded-[1.25rem] border-[#E8EBF2] shadow-[0_2px_8px_rgba(23,33,58,0.04)]">
+      <CardHeader className="border-b border-[#EEF0F6] pb-3">
+        <CardTitle className="text-base font-semibold text-[#17213A]">
+          Leave dashboard (live)
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 p-4 text-sm">
         {errorMessage ? (
@@ -65,22 +67,29 @@ export function EmployeeLeaveDashboardLiveSection({
             {errorMessage}
           </p>
         ) : null}
-        {isFetching ? <p className="text-xs text-hrms-text-muted">Loading leave dashboard…</p> : null}
+        {isFetching ? <p className="text-xs text-[#98A2B3]">Loading leave dashboard…</p> : null}
         {!isFetching && !hasContent && !errorMessage ? (
-          <p className="text-xs text-hrms-text-muted">No leave dashboard data for this year.</p>
+          <p className="text-xs text-[#98A2B3]">No leave dashboard data for this year.</p>
         ) : null}
         {view && view.summaryCards.length > 0 ? (
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {view.summaryCards.map((card) => (
-              <div key={card.id} className="rounded-xl bg-hrms-muted-bg px-3 py-2 text-center text-xs">
-                <p className="font-semibold text-hrms-navy">{formatDashboardSummaryLabel(card.label)}</p>
-                <p className="mt-1 tabular-nums text-hrms-text-secondary">{card.value}</p>
+              <div
+                key={card.id}
+                className="rounded-xl bg-[#F7F8FC] px-3 py-3 text-center"
+              >
+                <p className="text-[11px] font-medium leading-snug text-[#667085]">
+                  {formatDashboardSummaryLabel(card.label)}
+                </p>
+                <p className="mt-1.5 text-[20px] font-bold tabular-nums text-[#0F766E]">
+                  {card.value}
+                </p>
               </div>
             ))}
           </div>
         ) : null}
         {view && view.typeRows.length > 0 ? (
-          <div className="min-w-0 overflow-x-auto">
+          <div className="hidden min-w-0 overflow-x-auto lg:block">
             <table className={cn(LEAVE_TABLE_BASE, 'min-w-0 text-xs')}>
               <thead className={LEAVE_TABLE_THEAD}>
                 <tr>
@@ -109,10 +118,12 @@ export function EmployeeLeaveDashboardLiveSection({
           </div>
         ) : null}
         {view ? (
-          <div className="flex flex-wrap gap-3 text-xs text-hrms-text-secondary">
-            <span>Accrual history: {view.accrualCount} item(s)</span>
-            <span>Applications: {view.applicationsCount} item(s)</span>
-            <span>LOP history: {view.lopCount} item(s)</span>
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-[#667085]">
+            <span>Accrued leaves: {view.accrualCount}</span>
+            <span>·</span>
+            <span>Applications: {view.applicationsCount}</span>
+            <span>·</span>
+            <span>LOP historical: {view.lopCount}</span>
           </div>
         ) : null}
       </CardContent>

@@ -24,8 +24,10 @@ import {
 } from 'recharts'
 
 import { Button } from '@/components/ui/button'
+import { AdminMobileHome } from '@/features/admin/components/mobile/AdminMobileHome'
 import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
 import { getUserDisplayName } from '@/features/auth/utils/authUser'
+import { cn } from '@/lib/utils'
 import { useGetDashboardSummaryQuery } from '@/features/dashboard/api/dashboardApi'
 import { useGetPayrollDashboardQuery } from '@/features/payroll/api/payrollApi'
 import { useOptionalFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess'
@@ -106,7 +108,12 @@ export function AdminDashboardPage() {
     })) ?? []
 
   return (
-    <div className={DASH_SHELL}>
+    <>
+      <div className="lg:hidden">
+        <AdminMobileHome prefix={HR_ADMIN_BASE} variant="hr" />
+      </div>
+
+      <div className={cn(DASH_SHELL, 'hidden lg:block')}>
       <WelcomeSection
         title={`Welcome Back, ${displayName}`}
         subtitle="Here's what's happening across your organization."
@@ -351,6 +358,7 @@ export function AdminDashboardPage() {
         </div>
       </div>
     </div>
+    </>
   )
 }
 

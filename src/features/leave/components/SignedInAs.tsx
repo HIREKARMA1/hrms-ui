@@ -30,7 +30,9 @@ export function SignedInAs({ viewer }: { viewer: LeaveViewer }) {
       </span>
       <span className="flex flex-wrap items-center gap-2">
         {viewer.source === 'demo' ? 'Demo view as' : 'Signed in as'}{' '}
-        <span className="font-medium text-hrms-navy">{viewer.displayName}</span>
+        <span className="font-medium text-hrms-navy">
+          {viewer.email?.trim() || viewer.displayName}
+        </span>
         <RolePill role={viewer.role} />
       </span>
     </div>

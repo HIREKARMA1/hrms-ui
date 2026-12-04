@@ -19,8 +19,10 @@ import {
 } from 'recharts'
 
 import { Button } from '@/components/ui/button'
+import { AdminMobileHome } from '@/features/admin/components/mobile/AdminMobileHome'
 import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
 import { getUserDisplayName } from '@/features/auth/utils/authUser'
+import { cn } from '@/lib/utils'
 import { useGetDashboardSummaryQuery } from '@/features/dashboard/api/dashboardApi'
 import {
   DashboardChartCard,
@@ -83,7 +85,12 @@ export function SuperAdminDashboardPage() {
       })) ?? []
 
   return (
-    <div className={DASH_SHELL}>
+    <>
+      <div className="lg:hidden">
+        <AdminMobileHome prefix="/superadmin" variant="superadmin" />
+      </div>
+
+      <div className={cn(DASH_SHELL, 'hidden lg:block')}>
       <WelcomeSection
         title={`Welcome Back, ${displayName}`}
         subtitle="Monitor your HRMS organization and system-wide activities."
@@ -275,6 +282,7 @@ export function SuperAdminDashboardPage() {
         </div>
       </div>
     </div>
+    </>
   )
 }
 

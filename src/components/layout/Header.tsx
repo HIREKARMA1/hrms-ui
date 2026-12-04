@@ -45,20 +45,27 @@ export function Header() {
   // Workspace label for a role the user holds (RoleLayout enforces that).
   const roleLabel = rbac?.roleLabel ?? user?.role ?? ''
   const initials = user ? getUserInitials(user) : 'U'
+  const roleMobileShell =
+    rbac?.routePrefix === '/employee' ||
+    rbac?.routePrefix === '/hradmin' ||
+    rbac?.routePrefix === '/superadmin' ||
+    rbac?.routePrefix === '/manager'
 
   return (
     <header className="sticky top-0 z-20 border-b border-border-soft bg-white/95 backdrop-blur">
       <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          className="shrink-0 lg:hidden"
-          onClick={() => setMobileOpen(true)}
-          aria-label="Open navigation menu"
-        >
-          <Menu className="h-5 w-5" />
-        </Button>
+        {!roleMobileShell ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="shrink-0 lg:hidden"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open navigation menu"
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
+        ) : null}
 
         <div className="relative min-w-0 flex-1 max-w-xl">
           <Search

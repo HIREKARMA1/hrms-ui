@@ -76,7 +76,7 @@ export function MyAttendanceMonthCalendar({
   )
 
   return (
-    <section className="flex h-[420px] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border-soft bg-white p-3 shadow-[0_1px_2px_rgba(23,33,58,0.04)] sm:h-[460px] sm:p-4">
+    <section className="flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border-soft bg-white p-3 shadow-[0_1px_2px_rgba(23,33,58,0.04)] lg:h-[460px] sm:p-4">
       <h3 className="mb-2 shrink-0 px-1 text-base font-semibold text-navy">Attendance Calendar</h3>
       <div className="min-h-0 flex-1 overflow-y-auto">
       <Calendar

@@ -56,6 +56,7 @@ import { getApiErrorMessage } from '@/services/api/errors'
   TableHeader,
   TableRow} from '@/components/ui/table'
 import { cn } from '@/lib/utils'
+import { EmployeeMobileHome } from '../components/mobile/EmployeeMobileHome'
 import { useEmployeeDashboardData } from '../hooks/useEmployeeDashboardData'
 
 function formatBalanceTotal(items: Array<{ availableLeaves?: number | null }> | undefined) {
@@ -157,7 +158,18 @@ function EmployeeDashboardPageContent() {
   }
 
   return (
-    <div className={DASH_SHELL}>
+    <>
+      <div className="lg:hidden">
+        <EmployeeMobileHome
+          onApplyLeave={
+            employeeId && permissions.canCreate
+              ? () => setApplyLeaveOpen(true)
+              : undefined
+          }
+        />
+      </div>
+
+      <div className={cn(DASH_SHELL, 'hidden lg:block')}>
       <WelcomeSection
         title={`Welcome Back, ${displayName}`}
         subtitle="Here's your personal workspace overview."
@@ -337,12 +349,6 @@ function EmployeeDashboardPageContent() {
               </ul>
             )}
           </DashboardChartCard>
-          <MyLeaveApplyLeaveDialogHost
-            open={applyLeaveOpen}
-            onOpenChange={setApplyLeaveOpen}
-            year={String(year)}
-            onApplied={handleLeaveApplied}
-          />
           <Card className="border-border-soft shadow-sm">
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
               <div>
@@ -566,6 +572,14 @@ function EmployeeDashboardPageContent() {
       ) : null}
     </div>
     </div>
+
+      <MyLeaveApplyLeaveDialogHost
+        open={applyLeaveOpen}
+        onOpenChange={setApplyLeaveOpen}
+        year={String(year)}
+        onApplied={handleLeaveApplied}
+      />
+    </>
   )
 }
 

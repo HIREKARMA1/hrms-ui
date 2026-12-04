@@ -162,7 +162,7 @@ function LeavePagePanels() {
 
   return (
 
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 overflow-x-hidden">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 overflow-x-hidden px-4 pb-2 lg:px-0">
 
       <LeavePageChrome header={<LeavePageHeader viewer={viewer} role={role} onRoleChange={onRoleChange} />} />
 

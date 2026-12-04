@@ -18,8 +18,35 @@ function readFlag(name: keyof ImportMetaEnv): boolean {
   return typeof value === 'string' && value.trim().toLowerCase() === 'true'
 }
 
+/**
+ * When the UI is opened via LAN IP (phone/tablet), rewrite localhost API hosts
+ * to the same hostname so login does not hit the device itself.
+ */
+function resolveApiBaseUrl(): string {
+  const configured = requireEnv('API_BASE_URL').replace(/\/+$/, '')
+  if (typeof window === 'undefined') return configured
+
+  try {
+    const apiUrl = new URL(configured)
+    const pageHost = window.location.hostname
+    const apiIsLoopback =
+      apiUrl.hostname === 'localhost' || apiUrl.hostname === '127.0.0.1'
+    const pageIsLoopback =
+      pageHost === 'localhost' || pageHost === '127.0.0.1'
+
+    if (apiIsLoopback && !pageIsLoopback) {
+      apiUrl.hostname = pageHost
+      return apiUrl.toString().replace(/\/+$/, '')
+    }
+  } catch {
+    // Keep configured URL if parsing fails.
+  }
+
+  return configured
+}
+
 export const env = {
-  apiBaseUrl: requireEnv('API_BASE_URL').replace(/\/+$/, ''),
+  apiBaseUrl: resolveApiBaseUrl(),
   publicFrontendBaseUrl: (
     import.meta.env.VITE_PUBLIC_FRONTEND_BASE_URL?.trim() ||
     (typeof window === 'undefined' ? '' : window.location.origin)
