@@ -29,7 +29,7 @@ export function PayrollPageHeader({ viewer, role, onRoleChange }: PayrollPageHea
         </h1>
         <SignedInAs viewer={viewer} />
       </div>
-      <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+      <div className="flex w-full min-w-0 flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:flex-nowrap sm:items-center sm:justify-end">
         {viewer.source === 'demo' ? <LeaveDemoViewSelect value={role} onChange={onRoleChange} /> : null}
         {hrView ? <PayrollHrToolbar /> : <PayrollMonthField />}
       </div>
