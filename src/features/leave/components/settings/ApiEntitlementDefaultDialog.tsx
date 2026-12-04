@@ -8,7 +8,11 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { cn } from '@/lib/utils'
 
-import type { BackendGrantMode, BackendLeavePolicyDefault } from '../../api/leaveApi.types'
+import type {
+  BackendGrantMode,
+  BackendLeavePolicyDefault,
+  UpdateLeavePolicyDefaultBody,
+} from '../../api/leaveApi.types'
 import {
   entitlementFormFromDefault,
   validateEntitlementDefaultForm,

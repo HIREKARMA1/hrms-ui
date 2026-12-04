@@ -50,9 +50,13 @@ type LeaveStatGridProps = {
   items: LeaveStatItem[]
   loading?: boolean
   chrome?: 'default' | 'overview'
+  /** Max stat cards to show (default 4). Pass a higher value for server-driven dashboards. */
+  itemLimit?: number
+  /** Skeleton card count while loading (defaults to itemLimit or 4). */
+  skeletonCount?: number
 }
 
-function LeaveStatGridSkeleton({ overview }: { overview?: boolean }) {
+function LeaveStatGridSkeleton({ overview, count = 4 }: { overview?: boolean; count?: number }) {
   const cardClass = overview
     ? 'rounded-[14px] border border-[#E2E6EF] bg-white shadow-none'
     : 'rounded-2xl border-border-soft shadow-sm'
@@ -65,7 +69,7 @@ function LeaveStatGridSkeleton({ overview }: { overview?: boolean }) {
       aria-busy="true"
       aria-label="Loading summary"
     >
-      {[0, 1, 2, 3].map((key) => (
+      {Array.from({ length: count }, (_, key) => key).map((key) => (
         <Card key={key} className={cardClass}>
           <CardContent className="flex items-start justify-between gap-3 p-5">
             <div className="min-w-0 flex-1 space-y-2">
@@ -80,11 +84,19 @@ function LeaveStatGridSkeleton({ overview }: { overview?: boolean }) {
   )
 }
 
-export function LeaveStatGrid({ items, loading = false, chrome = 'default' }: LeaveStatGridProps) {
+export function LeaveStatGrid({
+  items,
+  loading = false,
+  chrome = 'default',
+  itemLimit = 4,
+  skeletonCount,
+}: LeaveStatGridProps) {
   const overview = chrome === 'overview'
+  const visible = items.slice(0, itemLimit)
+  const loadCount = skeletonCount ?? Math.min(itemLimit, 6)
 
   if (loading) {
-    return <LeaveStatGridSkeleton overview={overview} />
+    return <LeaveStatGridSkeleton overview={overview} count={loadCount} />
   }
 
   if (overview) {
@@ -136,15 +148,16 @@ export function LeaveStatGrid({ items, loading = false, chrome = 'default' }: Le
     )
   }
 
-  const colClass = items.length < 4 ? 'xl:grid-cols-3' : 'xl:grid-cols-4'
+  const colClass =
+    visible.length >= 6 ? 'lg:grid-cols-3' : visible.length < 4 ? 'xl:grid-cols-3' : 'xl:grid-cols-4'
 
   return (
     <div className={cn('grid gap-4 sm:grid-cols-2', colClass)}>
-      {items.slice(0, 4).map((item) => {
+      {visible.map((item, index) => {
         const Icon = item.icon
         const variant = item.valueVariant ?? 'number'
         return (
-          <Card key={item.label} className="rounded-2xl border-border-soft bg-white shadow-sm">
+          <Card key={`${item.label}-${index}`} className="rounded-2xl border-border-soft bg-white shadow-sm">
             <CardContent className="flex items-start justify-between gap-3 p-5">
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-hrms-text-secondary">{item.label}</p>

@@ -2,8 +2,8 @@
  * Left column form fields for ApplyLeaveDialog.
  */
 
-import { Paperclip } from 'lucide-react'
-import { useMemo } from 'react'
+import { ChevronDown, Paperclip } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -15,6 +15,7 @@ import type { LeaveSettings, LeaveTypePolicy } from '../../types/leaveSettings'
 import type { HalfDayPortion } from '../../types/leaveRequest'
 import type { LeaveValidationResult } from '../../utils/validateLeaveRequest'
 import { applyLeavePolicyDisplayHint } from '../../utils/applyLeavePolicyDisplayHint'
+import { showZeroPaidBalanceHint } from '../../utils/applyLeaveZeroBalanceHint'
 import { leaveTodayIso } from '../../utils/leaveToday'
 import { ApplyLeaveBalanceStrip } from './ApplyLeaveBalanceStrip'
 import { LeaveDialogField } from '../shared/LeaveDialogField'
@@ -45,11 +46,15 @@ type ApplyLeaveFormColumnProps = {
   touched: Record<string, boolean>
   setTouched: (fn: (t: Record<string, boolean>) => Record<string, boolean>) => void
   compactAttachment?: boolean
-  onBehalf?: boolean
   /** From GET leave balance; `null`/`undefined` = demo settings list */
   balanceTypeOptions?: ApplyLeaveTypeOption[] | null
   balanceTypesLoading?: boolean
+  datesSectionId?: string
+  notesSectionId?: string
+  validationAttempted?: boolean
 }
+
+const SECTION_CLASS = 'space-y-2.5 rounded-xl border border-hrms-border/70 bg-hrms-muted-bg/25 p-4'
 
 export function ApplyLeaveFormColumn(props: ApplyLeaveFormColumnProps) {
   const balanceOptions = props.balanceTypeOptions
@@ -73,10 +78,23 @@ export function ApplyLeaveFormColumn(props: ApplyLeaveFormColumnProps) {
   const needCert =
     props.policy?.medicalCertificateAfterDays !== null &&
     (props.preview?.daysCounted ?? 0) >= (props.policy?.medicalCertificateAfterDays ?? 999)
+  const zeroPaidBalance = showZeroPaidBalanceHint(props.policy, props.leaveTypeCode, selectedAvail)
+
+  const [halfDayOpen, setHalfDayOpen] = useState(() => props.portion !== 'full')
+  useEffect(() => {
+    if (!props.halfDayAvailable) {
+      setHalfDayOpen(false)
+      return
+    }
+    if (props.portion !== 'full') setHalfDayOpen(true)
+  }, [props.halfDayAvailable, props.portion])
+
+  const reasonMissing = !props.reason.trim()
+  const showReasonError = reasonMissing && (props.touched.reason || props.validationAttempted)
 
   return (
-    <div className="flex flex-col gap-4 px-6 py-4">
-      <section className="space-y-2.5">
+    <div className="flex flex-col gap-4 px-5 py-4 pb-8 sm:px-6">
+      <section className={SECTION_CLASS}>
         <ApplyLeaveSectionTitle>Leave details</ApplyLeaveSectionTitle>
         <LeaveDialogField label="Leave type" htmlFor="leave-type" required>
           <ApplyLeaveTypeSelect
@@ -95,9 +113,19 @@ export function ApplyLeaveFormColumn(props: ApplyLeaveFormColumnProps) {
           pending={selectedBalanceRow?.pending}
         />
         {policyHint ? <p className="text-xs text-hrms-text-muted">{policyHint}</p> : null}
+        {zeroPaidBalance ? (
+          <p
+            className="rounded-lg border border-amber-200/80 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-950"
+            role="status"
+          >
+            You have <span className="font-semibold">0 days</span> available for this paid leave type. Extra time is
+            recorded as <span className="font-semibold">loss of pay</span>, or switch to{' '}
+            <span className="font-semibold">Leave without pay / LOP</span> if that fits your case.
+          </p>
+        ) : null}
       </section>
 
-      <section className="space-y-2.5">
+      <section id={props.datesSectionId} className={SECTION_CLASS}>
         <ApplyLeaveSectionTitle>Dates</ApplyLeaveSectionTitle>
         <div className="grid gap-3 grid-cols-2">
           <LeaveDialogField label="From" htmlFor="from-date" required>
@@ -123,37 +151,64 @@ export function ApplyLeaveFormColumn(props: ApplyLeaveFormColumnProps) {
           </LeaveDialogField>
         </div>
         {props.halfDayAvailable ? (
-          <LeaveDialogField label="Duration" htmlFor="leave-portion">
-            <select
-              id="leave-portion"
-              className={LEAVE_DIALOG_SELECT}
-              value={props.portion}
-              onChange={(e) => props.setPortion(e.target.value as HalfDayPortion)}
-            >
-              <option value="full">Full day</option>
-              <option value="first_half">First half</option>
-              <option value="second_half">Second half</option>
-            </select>
-          </LeaveDialogField>
+          <div className="space-y-2">
+            {!halfDayOpen ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hrms-border/80 bg-white px-3 py-2">
+                <span className="text-sm text-hrms-text-secondary">
+                  Duration: <span className="font-medium text-hrms-navy">Full day</span>
+                </span>
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-hrms-primary hover:underline"
+                  onClick={() => setHalfDayOpen(true)}
+                >
+                  Half day (optional)
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              </div>
+            ) : (
+              <LeaveDialogField label="Duration (optional)" htmlFor="leave-portion">
+                <select
+                  id="leave-portion"
+                  className={LEAVE_DIALOG_SELECT}
+                  value={props.portion}
+                  onChange={(e) => {
+                    const next = e.target.value as HalfDayPortion
+                    props.setPortion(next)
+                    if (next === 'full') setHalfDayOpen(false)
+                  }}
+                >
+                  <option value="full">Full day</option>
+                  <option value="first_half">First half</option>
+                  <option value="second_half">Second half</option>
+                </select>
+              </LeaveDialogField>
+            )}
+          </div>
         ) : null}
-        {props.fromDate && props.toDate && !props.onBehalf ? (
-          <p className="text-center text-xs tabular-nums text-hrms-text-secondary">{props.preview?.daysCounted ?? 0} day(s)</p>
-        ) : null}
+        {props.fromDate && props.toDate ? (
+          <p className="rounded-lg bg-white px-3 py-2 text-center text-sm tabular-nums font-medium text-hrms-navy">
+            {props.preview?.daysCounted ?? 0} working day{(props.preview?.daysCounted ?? 0) === 1 ? '' : 's'} counted
+          </p>
+        ) : (
+          <p className="text-xs text-hrms-text-muted">Pick from and to dates. Half-day is available for single-day leave when allowed.</p>
+        )}
       </section>
 
-      <section className="space-y-2.5">
+      <section id={props.notesSectionId} className={SECTION_CLASS}>
         <ApplyLeaveSectionTitle>Notes</ApplyLeaveSectionTitle>
         <LeaveDialogField
           label="Reason"
           htmlFor="leave-reason"
           required
-          touched={props.touched.reason}
-          error={props.touched.reason && !props.reason.trim() ? 'Reason is required.' : undefined}
+          touched={showReasonError}
+          error={showReasonError ? 'Reason is required.' : undefined}
         >
           <textarea
             id="leave-reason"
             maxLength={200}
             rows={3}
+            placeholder="e.g. medical appointment, family event, travel"
             className={LEAVE_DIALOG_TEXTAREA}
             value={props.reason}
             onChange={(e) => props.setReason(e.target.value)}

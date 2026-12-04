@@ -156,6 +156,8 @@ export function useApiLeaveTypeDialogState(
       id: initial.id,
       body,
       entitlement: entitlementPayload,
+      entitlementBody:
+        showEntitlementFields && !entitlementDefault && entitlementBody ? entitlementBody : undefined,
       entitlementUnsaved: entitlementUnsaved || undefined,
     })
   }

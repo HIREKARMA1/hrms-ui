@@ -31,5 +31,23 @@ export function applyLeaveTypeOptionsFromBalance(
       pending: row.pending,
     })
   }
-  return out.sort((a, b) => a.label.localeCompare(b.label))
+  return out.sort((a, b) => {
+    const aUsable = a.available > 0 ? 1 : 0
+    const bUsable = b.available > 0 ? 1 : 0
+    if (bUsable !== aUsable) return bUsable - aUsable
+    return a.label.localeCompare(b.label)
+  })
+}
+
+export function partitionApplyLeaveTypeOptions(options: ApplyLeaveTypeOption[]): {
+  withBalance: ApplyLeaveTypeOption[]
+  withoutBalance: ApplyLeaveTypeOption[]
+} {
+  const withBalance: ApplyLeaveTypeOption[] = []
+  const withoutBalance: ApplyLeaveTypeOption[] = []
+  for (const row of options) {
+    if (row.available > 0) withBalance.push(row)
+    else withoutBalance.push(row)
+  }
+  return { withBalance, withoutBalance }
 }
