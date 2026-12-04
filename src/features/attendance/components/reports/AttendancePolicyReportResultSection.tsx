@@ -34,6 +34,7 @@ export function AttendancePolicyReportResultSection({
           if (!open) setSelectedDay(null)
         }}
         day={selectedDay}
+        policy={data.policy}
         timezone={data.timezone}
       />
     </div>

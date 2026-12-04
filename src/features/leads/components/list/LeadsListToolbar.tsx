@@ -24,6 +24,11 @@ type LeadsListToolbarProps = {
   priorityValue: string
   onPriorityChange: (value: string) => void
   priorityOptions: SelectOption[]
+  /** Owner / assignee filter (employee id). Omit to hide. */
+  ownerValue?: string
+  onOwnerChange?: (employeeId: string) => void
+  ownerOptions?: SelectOption[]
+  ownerLabel?: string
   actions?: ReactNode
   meta?: ReactNode
   onOpenCreate?: () => void
@@ -40,6 +45,10 @@ export function LeadsListToolbar({
   priorityValue,
   onPriorityChange,
   priorityOptions,
+  ownerValue,
+  onOwnerChange,
+  ownerOptions,
+  ownerLabel = 'All employees',
   actions,
   meta,
   onOpenCreate,
@@ -85,6 +94,22 @@ export function LeadsListToolbar({
             </option>
           ))}
         </select>
+
+        {onOwnerChange && ownerOptions ? (
+          <select
+            className={cn(LEADS_FILTER_SELECT, LEADS_TOOLBAR_CONTROL, 'min-w-[12rem]')}
+            value={ownerValue ?? 'All'}
+            onChange={(e) => onOwnerChange(e.target.value)}
+            aria-label="Filter by employee owner"
+          >
+            <option value="All">{ownerLabel}</option>
+            {ownerOptions.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        ) : null}
 
         {actions}
 

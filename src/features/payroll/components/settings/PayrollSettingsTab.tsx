@@ -26,10 +26,7 @@ import { usePayrollSettingsLeaveBlocker } from '../../hooks/usePayrollSettingsLe
 
 import { usePayrollSettingsNavigate } from '../../hooks/usePayrollSettingsNavigate'
 
-import { usePayroll } from '../../hooks/usePayroll'
 import { usePayrollToast } from '../../hooks/usePayrollToast'
-
-import { AdminWorkspaceNotice } from '@/features/rbac/components/AdminWorkspaceNotice'
 
 import { PayrollSettingsIntroCard } from './PayrollSettingsIntroCard'
 
@@ -44,8 +41,9 @@ import { PayrollSettingsSectionFrame } from './shared/PayrollSettingsSectionFram
 
 
 export function PayrollSettingsTab() {
-  const { settingsReadOnly, settingsNotice } = usePayroll()
+
   const { draft, setDraft, isDirty, fieldErrors, issues, slabErrorsById, handleSave, discard } =
+
     usePayrollSettingsForm()
 
   const { showToast } = usePayrollToast()
@@ -77,10 +75,7 @@ export function PayrollSettingsTab() {
 
 
   async function onSave() {
-    if (settingsReadOnly) {
-      showToast('Payroll company settings are read-only until a server settings API is available.')
-      return
-    }
+
     const result = await handleSave()
 
     if (!result.ok) {
@@ -102,36 +97,28 @@ export function PayrollSettingsTab() {
   return (
 
     <div className="pb-28">
-      {settingsReadOnly && settingsNotice ? (
-        <AdminWorkspaceNotice title="Read-only company policy" variant="read-only" className="mb-4">
-          {settingsNotice}
-        </AdminWorkspaceNotice>
-      ) : null}
 
-      <PayrollSettingsIntroCard
-        onNavigateTab={navigateToTab}
-        serverNotice={settingsReadOnly ? settingsNotice : null}
-      />
+      <PayrollSettingsIntroCard onNavigateTab={navigateToTab} />
 
       <div className="mt-5 flex min-w-0 flex-col gap-6 lg:flex-row lg:items-start">
 
         <PayrollSettingsSectionMenu active={active} onSelect={setActive} issues={issues} isDirty={isDirty} />
 
-        <section
-          aria-label="Active settings section"
-          className="min-w-0 flex-1 rounded-xl border border-hrms-border bg-white p-4 shadow-sm sm:p-6"
-        >
+        <section aria-label="Active settings section" className="min-w-0 flex-1 rounded-xl border border-hrms-border bg-white p-4 shadow-sm sm:p-6">
 
           <PayrollSettingsSectionFrame sectionId={active} onNavigateTab={navigateToTab}>
 
-            <fieldset disabled={settingsReadOnly} className="min-w-0 border-0 p-0 m-0">
-              <PayrollSettingsSectionPanel
-                sectionId={active}
-                draft={draft}
-                slabErrorsById={slabErrorsById}
-                onChange={setDraft}
-              />
-            </fieldset>
+            <PayrollSettingsSectionPanel
+
+              sectionId={active}
+
+              draft={draft}
+
+              slabErrorsById={slabErrorsById}
+
+              onChange={setDraft}
+
+            />
 
           </PayrollSettingsSectionFrame>
 
@@ -139,13 +126,7 @@ export function PayrollSettingsTab() {
 
       </div>
 
-      <SettingsSaveBar
-        isDirty={isDirty}
-        errors={fieldErrors}
-        onSave={() => void onSave()}
-        onDiscard={discard}
-        saveDisabled={settingsReadOnly}
-      />
+      <SettingsSaveBar isDirty={isDirty} errors={fieldErrors} onSave={() => void onSave()} onDiscard={discard} />
 
     </div>
 

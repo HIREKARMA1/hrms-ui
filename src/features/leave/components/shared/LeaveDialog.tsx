@@ -112,12 +112,18 @@ export function LeaveDialogFooterActions({
   primaryLabel,
   onPrimary,
   primaryDisabled,
+  primaryDisabledTitle,
+  onDisabledPrimaryPress,
   loading,
   primaryVariant = 'default',
 }: {
   primaryLabel: string
   onPrimary: () => void
   primaryDisabled?: boolean
+  /** Shown on hover/focus when the primary action is disabled. */
+  primaryDisabledTitle?: string
+  /** Fires on press when primary is disabled (e.g. show validation). */
+  onDisabledPrimaryPress?: () => void
   loading?: boolean
   primaryVariant?: 'default' | 'danger'
 }) {
@@ -133,6 +139,10 @@ export function LeaveDialogFooterActions({
         variant="default"
         className={primaryVariant === 'danger' ? 'bg-hrms-danger text-white hover:bg-hrms-danger/90' : undefined}
         disabled={primaryDisabled || loading}
+        title={primaryDisabled && !loading ? primaryDisabledTitle : undefined}
+        onPointerDown={() => {
+          if (primaryDisabled && !loading) onDisabledPrimaryPress?.()
+        }}
         onClick={onPrimary}
       >
         {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}

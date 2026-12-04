@@ -8,6 +8,7 @@ import { useLeads } from '../../hooks/useLeads'
 import { useLeadsScope } from '../../hooks/useLeadsScope'
 import type { Lead, LeadStatus } from '../../types/lead'
 import { LeadDeleteConfirmDialog } from '../LeadDeleteConfirmDialog'
+import { LeadsPipelineMobileView } from '../mobile/LeadsPipelineMobileView'
 import { LeadsPipelineClosedSection } from './LeadsPipelineClosedSection'
 import { LeadsPipelineTable } from './LeadsPipelineTable'
 import { ACTIVE_PIPELINE_STATUSES } from './pipelineStages'
@@ -52,7 +53,8 @@ export function LeadsPipelineTab({ role, onOpenEdit }: LeadsPipelineTabProps) {
         lead.id.toLowerCase().includes(q) ||
         lead.leadName.toLowerCase().includes(q) ||
         lead.companyName.toLowerCase().includes(q) ||
-        lead.email.toLowerCase().includes(q)
+        lead.email.toLowerCase().includes(q) ||
+        lead.contactPerson.toLowerCase().includes(q)
       )
     })
   }, [scopedLeads, search, priorityFilter])
@@ -82,6 +84,11 @@ export function LeadsPipelineTab({ role, onOpenEdit }: LeadsPipelineTabProps) {
     return sortPipelineLeads(rows)
   }, [filteredLeads, statusFilter])
 
+  const mobilePipelineLeads = useMemo(
+    () => filteredLeads.filter((lead) => ACTIVE_PIPELINE_STATUSES.includes(lead.status)),
+    [filteredLeads],
+  )
+
   const handleMove = useCallback(
     async (lead: Lead, status: LeadStatus) => {
       if (!canEditLead) return
@@ -102,19 +109,30 @@ export function LeadsPipelineTab({ role, onOpenEdit }: LeadsPipelineTabProps) {
 
   return (
     <div className="space-y-4">
-      <LeadsPipelineToolbar
-        search={search}
-        onSearchChange={setSearch}
-        priorityFilter={priorityFilter}
-        onPriorityChange={setPriorityFilter}
-        statusFilter={statusFilter}
-        onStatusFilterChange={setStatusFilter}
-        activeCount={activeCount}
-        wonCount={wonCount}
-        lostCount={lostCount}
+      <div className="hidden lg:block">
+        <LeadsPipelineToolbar
+          search={search}
+          onSearchChange={setSearch}
+          priorityFilter={priorityFilter}
+          onPriorityChange={setPriorityFilter}
+          statusFilter={statusFilter}
+          onStatusFilterChange={setStatusFilter}
+          activeCount={activeCount}
+          wonCount={wonCount}
+          lostCount={lostCount}
+        />
+      </div>
+
+      {/* Mobile stage pills + cards */}
+      <LeadsPipelineMobileView
+        leads={mobilePipelineLeads}
+        onOpenLead={openLead}
+        canMove={canEditLead}
+        onMoveLead={canEditLead ? handleMove : undefined}
       />
 
-      <section aria-label="Active pipeline">
+      {/* Desktop table */}
+      <section aria-label="Active pipeline" className="hidden lg:block">
         <div className="mb-2 flex items-baseline justify-between gap-2">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-hrms-text-secondary">
@@ -139,18 +157,20 @@ export function LeadsPipelineTab({ role, onOpenEdit }: LeadsPipelineTabProps) {
         />
       </section>
 
-      <LeadsPipelineClosedSection
-        leadsByStatus={leadsByStatus}
-        wonCount={wonCount}
-        lostCount={lostCount}
-        onOpenLead={openLead}
-        onOpenEdit={onOpenEdit}
-        canMove={false}
-        canEdit={canEditLead}
-        canDelete={canDeleteLeads}
-        onMoveLead={handleMove}
-        onDeleteLead={handleDeleteRequest}
-      />
+      <div className="hidden lg:block">
+        <LeadsPipelineClosedSection
+          leadsByStatus={leadsByStatus}
+          wonCount={wonCount}
+          lostCount={lostCount}
+          onOpenLead={openLead}
+          onOpenEdit={onOpenEdit}
+          canMove={false}
+          canEdit={canEditLead}
+          canDelete={canDeleteLeads}
+          onMoveLead={handleMove}
+          onDeleteLead={handleDeleteRequest}
+        />
+      </div>
 
       <LeadDeleteConfirmDialog
         lead={deleteTarget}

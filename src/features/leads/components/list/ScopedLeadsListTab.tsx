@@ -1,13 +1,17 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
+import { TablePagination } from '@/components/ui/table-pagination'
 import { cn } from '@/lib/utils'
+import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
+import { EMPLOYEE_MAX_TAKE, useListEmployeesQuery } from '@/features/employees/api/employeesApi'
 import type { UserRole } from '@/features/leave/constants/userRoles'
 
+import { useListLeadCallStatusesQuery } from '../../api/leadCallStatusesApi'
+import { LEADS_MAX_LIMIT, LEADS_PAGE_SIZE } from '../../api/leadsApi'
 import type { LeadsListScope } from '../../constants/leadsDemoActor'
 import { LEAD_PRIORITIES } from '../../constants/leadOptions'
-import { useListLeadCallStatusesQuery } from '../../api/leadCallStatusesApi'
 import { useLeadsScope } from '../../hooks/useLeadsScope'
-import type { Lead } from '../../types/lead'
+import type { Lead, LeadPriority } from '../../types/lead'
 import { leadCompanyLabel } from '../../utils/leadDisplay'
 import { LeadCallStatusPill } from '../LeadCallStatusPill'
 import { LeadDeleteConfirmDialog } from '../LeadDeleteConfirmDialog'
@@ -51,34 +55,66 @@ export function ScopedLeadsListTab({
     canEditLead,
     canDeleteLeads,
     canAssignLeads,
+    actorId,
+    listQuery,
+    setListQuery,
+    pagination,
+    loading,
   } = useLeadsScope(role, scope)
   const showActions = canEditLead || canDeleteLeads || canAssignLeads
-  const [search, setSearch] = useState('')
-  const [priorityFilter, setPriorityFilter] = useState('All')
+  const showOwnerFilter = scope === 'team' || scope === 'org'
+  const [search, setSearch] = useState(listQuery.search)
   const [callStatusFilter, setCallStatusFilter] = useState('All')
   const [assignLead, setAssignLead] = useState<Lead | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Lead | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const { user } = useAuthenticatedUser()
+  const canListEmployees = Boolean(user?.permissions?.includes('employees:read'))
   const { data: callStatusesPage } = useListLeadCallStatusesQuery({ isActive: true })
   const callStatuses = callStatusesPage?.items ?? []
+  const { data: employeesPage } = useListEmployeesQuery(
+    { skip: 0, take: EMPLOYEE_MAX_TAKE },
+    { skip: !showOwnerFilter || !canListEmployees },
+  )
+
+  useEffect(() => {
+    if (scope === 'my' && actorId) {
+      setListQuery({ assignedEmployeeId: actorId, page: 1 })
+      return
+    }
+    if (scope === 'team' || scope === 'org') {
+      setListQuery({ assignedEmployeeId: undefined, page: 1 })
+    }
+  }, [scope, actorId, setListQuery])
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => {
+      if (search !== listQuery.search) {
+        setListQuery({ search })
+      }
+    }, 300)
+    return () => window.clearTimeout(handle)
+  }, [search, listQuery.search, setListQuery])
+
+  const ownerOptions = useMemo(() => {
+    return (employeesPage?.items ?? [])
+      .map((item) => {
+        const name =
+          `${item.profile.firstName} ${item.profile.lastName}`.trim() ||
+          item.server.employeeCode
+        return {
+          value: item.server.id,
+          label: `${item.server.employeeCode} — ${name}`,
+          code: item.server.employeeCode,
+        }
+      })
+      .sort((a, b) => a.code.localeCompare(b.code))
+  }, [employeesPage?.items])
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return scopedLeads.filter((lead) => {
-      if (priorityFilter !== 'All' && lead.priority !== priorityFilter) return false
-      if (callStatusFilter !== 'All' && lead.callStatusId !== callStatusFilter) return false
-      if (!q) return true
-      return (
-        lead.id.toLowerCase().includes(q) ||
-        lead.leadName.toLowerCase().includes(q) ||
-        lead.companyName.toLowerCase().includes(q) ||
-        lead.email.toLowerCase().includes(q) ||
-        lead.phone.toLowerCase().includes(q) ||
-        lead.position.toLowerCase().includes(q) ||
-        (lead.callStatusName ?? '').toLowerCase().includes(q)
-      )
-    })
-  }, [scopedLeads, search, priorityFilter, callStatusFilter])
+    if (callStatusFilter === 'All') return scopedLeads
+    return scopedLeads.filter((lead) => lead.callStatusId === callStatusFilter)
+  }, [scopedLeads, callStatusFilter])
 
   return (
     <div className="space-y-4">
@@ -92,12 +128,25 @@ export function ScopedLeadsListTab({
           value: item.id,
           label: item.name,
         }))}
-        priorityValue={priorityFilter}
-        onPriorityChange={setPriorityFilter}
+        priorityValue={listQuery.priority}
+        onPriorityChange={(value) =>
+          setListQuery({ priority: value as LeadPriority | 'All' })
+        }
         priorityOptions={LEAD_PRIORITIES.map((item) => ({
           value: item,
           label: item,
         }))}
+        ownerValue={listQuery.assignedEmployeeId ?? 'All'}
+        onOwnerChange={
+          showOwnerFilter && canListEmployees
+            ? (value) =>
+                setListQuery({
+                  assignedEmployeeId: value === 'All' ? undefined : value,
+                })
+            : undefined
+        }
+        ownerOptions={ownerOptions}
+        ownerLabel="All employees (owner)"
         actions={
           <>
             <LeadTaxonomyAddControls variant="toolbar" />
@@ -169,12 +218,44 @@ export function ScopedLeadsListTab({
             ))}
           </tbody>
         </table>
-        {filtered.length === 0 ? (
+        {!loading && filtered.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-hrms-text-muted">
             No leads in this view.
           </p>
         ) : null}
       </div>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <label className="flex items-center gap-2 text-sm text-hrms-text-secondary">
+          <span className="whitespace-nowrap">Rows per page</span>
+          <select
+            className="h-9 rounded-xl border border-hrms-border bg-white px-3 text-sm text-hrms-navy"
+            value={listQuery.limit}
+            onChange={(event) => setListQuery({ limit: Number(event.target.value) })}
+            aria-label="Rows per page"
+          >
+            {[LEADS_PAGE_SIZE, 50, LEADS_MAX_LIMIT]
+              .filter((value, index, all) => all.indexOf(value) === index)
+              .map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+          </select>
+        </label>
+        {pagination.totalPages > 0 ? (
+          <TablePagination
+            className="sm:ml-auto"
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            total={pagination.total}
+            itemLabel="leads"
+            disabled={loading}
+            onPageChange={(page) => setListQuery({ page })}
+          />
+        ) : null}
+      </div>
+
       {canAssignLeads ? (
         <AssignLeadDialog
           lead={assignLead}

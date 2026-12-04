@@ -17,16 +17,14 @@ import { PayrollSettingsModuleLink } from './PayrollSettingsModuleLink'
 
 
 type PayrollSettingsIntroCardProps = {
+
   onNavigateTab: (tab: PayrollPageTabId) => void
-  serverNotice?: string | null
+
 }
 
 
 
-export function PayrollSettingsIntroCard({
-  onNavigateTab,
-  serverNotice,
-}: PayrollSettingsIntroCardProps) {
+export function PayrollSettingsIntroCard({ onNavigateTab }: PayrollSettingsIntroCardProps) {
 
   return (
 
@@ -40,16 +38,7 @@ export function PayrollSettingsIntroCard({
 
         Assign pay amounts per employee on <span className="font-medium text-hrms-navy">Salary Structures</span>.
 
-        Enter monthly overtime, bonuses, and incentives on{' '}
-        <span className="font-medium text-hrms-navy">Variable Pay</span>.
-        {serverNotice ? (
-          <>
-            {' '}
-            {serverNotice}
-          </>
-        ) : (
-          <> Company defaults are stored locally until a settings API is available.</>
-        )}
+        Enter monthly overtime, bonuses, and incentives on <span className="font-medium text-hrms-navy">Variable Pay</span>.
 
       </p>
 
@@ -75,11 +64,11 @@ export function PayrollSettingsIntroCard({
 
       <p className="mt-4 text-sm text-hrms-text-muted">{CA_COMPLIANCE_NOTICE}</p>
 
-      {!serverNotice ? (
-        <p className="mt-2 text-xs text-hrms-text-muted">
-          Saved in this demo workspace until the payroll API is connected.
-        </p>
-      ) : null}
+      <p className="mt-2 text-xs text-hrms-text-muted">
+
+        Saved in this demo workspace until the payroll API is connected.
+
+      </p>
 
     </div>
 

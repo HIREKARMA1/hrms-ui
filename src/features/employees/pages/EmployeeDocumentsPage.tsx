@@ -1,8 +1,7 @@
-import { Download, Eye, FileText, Loader2, MoreHorizontal, Search, Upload } from 'lucide-react'
+import { Download, Eye, FileText, MoreHorizontal, Search } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
-import { Feature } from '@/features/rbac/components/Feature'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -19,7 +18,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -30,26 +28,12 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { getApiErrorMessage } from '@/services/api/errors'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 
 import {
   EMPLOYEE_MAX_TAKE,
   useGetEmployeeQuery,
   useListEmployeesQuery,
-  useUploadEmployeeDocumentMutation,
 } from '../api/employeesApi'
-import {
-  EMPLOYEE_DOCUMENT_FIELDS,
-  EMPLOYEE_DOCUMENT_MAX_BYTES,
-  EMPLOYEE_DOCUMENT_MIME_TYPES,
-  type BackendDocumentType,
-} from '../api/employeeApi.types'
 import type { EmployeeDocument } from '../types/employeeDocuments.types'
 import {
   mapEmployeeDocumentOptions,
@@ -86,10 +70,6 @@ export function EmployeeDocumentsPage({
 
   const [search, setSearch] = useState('')
   const [actionNote, setActionNote] = useState<string | null>(null)
-  const [documentType, setDocumentType] = useState<BackendDocumentType | ''>('')
-  const [documentFile, setDocumentFile] = useState<File | null>(null)
-  const [uploadError, setUploadError] = useState<string | null>(null)
-  const [uploadEmployeeDocument, uploadState] = useUploadEmployeeDocumentMutation()
   const [docsDialogEmployeeId, setDocsDialogEmployeeId] = useState<string | null>(
     null,
   )
@@ -130,12 +110,6 @@ export function EmployeeDocumentsPage({
   )
 
   useEffect(() => {
-    setDocumentType('')
-    setDocumentFile(null)
-    setUploadError(null)
-  }, [docsDialogEmployeeId])
-
-  useEffect(() => {
     if (!docsDialogEmployeeId) return
     if (!rows.some((row) => row.id === docsDialogEmployeeId)) {
       setDocsDialogEmployeeId(null)
@@ -160,27 +134,8 @@ export function EmployeeDocumentsPage({
     }
   }
 
-  const submitDocumentUpload = async () => {
-    if (!dialogRow || !documentType || !documentFile || uploadState.isLoading) return
-    setUploadError(null)
-    try {
-      const uploaded = await uploadEmployeeDocument({
-        id: dialogRow.id,
-        type: documentType,
-        file: documentFile,
-      }).unwrap()
-      const label = EMPLOYEE_DOCUMENT_FIELDS.find((field) => field.type === uploaded.type)?.label
-      setActionNote(`Uploaded ${label ?? 'document'} for ${dialogRow.name}.`)
-      setDocumentType('')
-      setDocumentFile(null)
-      if (!ownDocumentsOnly) void listQuery.refetch()
-    } catch (error) {
-      setUploadError(getApiErrorMessage(error, 'Could not upload this employee document.'))
-    }
-  }
-
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6 pb-8">
+    <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-6">
       <div>
         <div className="mb-2 flex flex-wrap gap-2">
           <Badge variant="success">Live employee documents</Badge>
@@ -335,87 +290,6 @@ export function EmployeeDocumentsPage({
                 : null}
             </DialogDescription>
           </DialogHeader>
-
-          <Feature name="employee.documents.edit">
-            <section className="space-y-3 rounded-xl border border-border-soft bg-slate-50/70 p-4">
-              <div>
-                <h3 className="text-sm font-semibold text-navy">Upload document for this employee</h3>
-                <p className="mt-1 text-xs text-text-secondary">
-                  The document will be stored in the configured bucket and attached only to this employee.
-                </p>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="employee-document-type">Document type</Label>
-                  <Select
-                    value={documentType}
-                    onValueChange={(value) => {
-                      setDocumentType(value as BackendDocumentType)
-                      setDocumentFile(null)
-                    }}
-                    disabled={uploadState.isLoading}
-                  >
-                    <SelectTrigger id="employee-document-type">
-                      <SelectValue placeholder="Select document type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {EMPLOYEE_DOCUMENT_FIELDS.map((field) => (
-                        <SelectItem key={field.type} value={field.type}>
-                          {field.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="employee-document-file">Document file</Label>
-                  <Input
-                    key={`${docsDialogEmployeeId}-${documentFile?.name ?? 'empty'}`}
-                    id="employee-document-file"
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
-                    disabled={uploadState.isLoading}
-                    onChange={(event) => {
-                      const file = event.target.files?.[0] ?? null
-                      setUploadError(null)
-                      if (file && !EMPLOYEE_DOCUMENT_MIME_TYPES.includes(file.type as (typeof EMPLOYEE_DOCUMENT_MIME_TYPES)[number])) {
-                        setDocumentFile(null)
-                        setUploadError('Choose a PDF, JPEG, PNG or WebP file.')
-                        return
-                      }
-                      if (file && file.size > EMPLOYEE_DOCUMENT_MAX_BYTES) {
-                        setDocumentFile(null)
-                        setUploadError('The document must be 10MB or smaller.')
-                        return
-                      }
-                      setDocumentFile(file)
-                    }}
-                  />
-                </div>
-              </div>
-              {uploadError ? (
-                <p role="alert" className="text-sm text-red-600">{uploadError}</p>
-              ) : null}
-              <Button
-                type="button"
-                size="sm"
-                disabled={!documentType || !documentFile || uploadState.isLoading}
-                onClick={() => void submitDocumentUpload()}
-              >
-                {uploadState.isLoading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Uploading...
-                  </>
-                ) : (
-                  <>
-                    <Upload className="mr-2 h-4 w-4" />
-                    Upload document
-                  </>
-                )}
-              </Button>
-            </section>
-          </Feature>
 
           {!dialogRow || dialogRow.documents.length === 0 ? (
             <p className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500">

@@ -2,7 +2,6 @@ import type { FetchBaseQueryError } from '@reduxjs/toolkit/query'
 import { AlertCircle, CheckCircle2, Loader2, RefreshCw, XCircle } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { SmoothRefreshButton, useSmoothRefresh } from '@/components/ui/smooth-refresh'
 import type { BiometricConnectionTestResult } from '@/features/biometric/types/api/biometricSync.types'
 import { getApiErrorMessage } from '@/services/api/errors'
 
@@ -25,10 +24,6 @@ export function BiometricConnectionTestPanel({
   error,
   onRetry,
 }: BiometricConnectionTestPanelProps) {
-  const refresh = useSmoothRefresh({
-    isFetching: isFetching && Boolean(data?.steps.length),
-  })
-
   if (isError) {
     const detail =
       isFetchBaseQueryError(error) && error.status === 503
@@ -73,13 +68,10 @@ export function BiometricConnectionTestPanel({
     <div className="rounded-xl border border-border-soft bg-app-bg p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium text-navy">Gateway checks</p>
-        <SmoothRefreshButton
-          variant="ghost"
-          size="sm"
-          className="h-8 gap-1 text-xs"
-          isRefreshing={refresh.isRefreshing}
-          onRefresh={() => void refresh.run(() => onRetry())}
-        />
+        <Button type="button" variant="ghost" size="sm" className="h-8 gap-1 text-xs" onClick={onRetry} disabled={isFetching}>
+          <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+          Refresh
+        </Button>
       </div>
       <ul className="mt-2 space-y-2">
         {data.steps.map((step) => (

@@ -1,13 +1,13 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
 import { AdminDashboardPage } from '@/features/admin/pages/AdminDashboardPage'
-// import { AttendanceCorrectionsPage } from '@/features/attendance/pages/AttendanceCorrectionsPage'
+import { AttendanceCorrectionsPage } from '@/features/attendance/pages/AttendanceCorrectionsPage'
 import { AttendanceOverviewPage } from '@/features/attendance/pages/AttendanceOverviewPage'
 import { AttendanceReportsPage } from '@/features/attendance/pages/AttendanceReportsPage'
 import { AttendanceSettingsPage } from '@/features/attendance/pages/AttendanceSettingsPage'
-// import { CheckInPage } from '@/features/attendance/pages/CheckInPage'
+import { CheckInPage } from '@/features/attendance/pages/CheckInPage'
 import { DailyAttendancePage } from '@/features/attendance/pages/DailyAttendancePage'
-import { AttendanceHolidaysPage } from '@/features/attendance/pages/AttendanceHolidaysPage'
+import { HolidayPage } from '@/features/attendance/pages/HolidayPage'
 import { MyAttendancePage } from '@/features/attendance/pages/MyAttendancePage'
 import { OvertimePage } from '@/features/attendance/pages/OvertimePage'
 import { RegularizationPage } from '@/features/attendance/pages/RegularizationPage'
@@ -19,13 +19,13 @@ import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage'
 import { OrganisationOnboardingFormPage } from '@/features/organisation-onboarding/pages/OrganisationOnboardingFormPage'
 import { ContactAdministratorPage } from '@/features/support/pages/ContactAdministratorPage'
-import { PublicJobDetailsPage } from '@/features/recruitment/pages/PublicJobDetailsPage'
 import { DashboardPage } from '@/features/dashboard/pages/DashboardPage'
 import { EmployeeDashboardPage } from '@/features/employee/pages/EmployeeDashboardPage'
 import { MyEmployeeDocumentsPage } from '@/features/employees/pages/EmployeeDocumentsPage'
 import { EmployeeOverviewPage } from '@/features/employees/pages/EmployeeOverviewPage'
 import { MyEmployeeProfilePage } from '@/features/employees/pages/EmployeeProfilePage'
-import { LegacySignedInModuleRedirect } from '@/features/rbac/components/LegacySignedInModuleRedirect'
+import { LeavePage } from '@/features/leave/pages/LeavePage'
+import { PayrollPage } from '@/features/payroll/pages/PayrollPage'
 import { RequireAccess } from '@/features/rbac/components/RequireAccess'
 import { RoleLayout } from '@/features/rbac/components/RoleLayout'
 import { RoleModulePage } from '@/features/rbac/components/RoleModulePage'
@@ -34,7 +34,6 @@ import { WorkspaceModuleRedirect } from '@/features/rbac/components/WorkspaceMod
 import { createEmployeeCalendarModuleRoutes } from '@/features/rbac/routes/calendarModuleRoutes'
 import { createEmployeeLeadsModuleRoutes } from '@/features/rbac/routes/leadsModuleRoutes'
 import { createEmployeeLeavePayrollRoutes } from '@/features/rbac/routes/leavePayrollModuleRoutes'
-import { createEmployeeRecruitmentRoutes } from '@/features/rbac/routes/recruitmentModuleRoutes'
 import { createOrgRoleModuleRoutes } from '@/features/rbac/routes/roleModuleRoutes'
 import { SuperAdminDashboardPage } from '@/features/superadmin/pages/SuperAdminDashboardPage'
 
@@ -68,7 +67,6 @@ function App() {
           path="/organisation-onboarding/:onboardingId"
           element={<OrganisationOnboardingFormPage />}
         />
-        <Route path="/jobs/:jobPostingId" element={<PublicJobDetailsPage />} />
 
         {/* Every route below requires an authenticated session. */}
         <Route element={<RequireAuth />}>
@@ -105,7 +103,6 @@ function App() {
               </RequireAccess>
             }
           />
-          {/* Hidden for now — Check-in / Check-out and Attendance Corrections.
           <Route
             path="/attendance/check-in"
             element={
@@ -122,7 +119,6 @@ function App() {
               </RequireAccess>
             }
           />
-          */}
           <Route
             path="/attendance/regularization"
             element={
@@ -154,7 +150,7 @@ function App() {
             path="/attendance/holidays"
             element={
               <RequireAccess feature="attendance.holidays" featureLabel="Holiday Management">
-                <AttendanceHolidaysPage />
+                <HolidayPage />
               </RequireAccess>
             }
           />
@@ -175,10 +171,10 @@ function App() {
             }
           />
 
-          <Route path="/leave" element={<LegacySignedInModuleRedirect module="leave" />} />
-          <Route path="/leave/:section" element={<LegacySignedInModuleRedirect module="leave" />} />
-          <Route path="/payroll" element={<LegacySignedInModuleRedirect module="payroll" />} />
-          <Route path="/payroll/:section" element={<LegacySignedInModuleRedirect module="payroll" />} />
+          <Route path="/leave" element={<LeavePage />} />
+          <Route path="/leave/:section" element={<LeavePage />} />
+          <Route path="/payroll" element={<PayrollPage />} />
+          <Route path="/payroll/:section" element={<PayrollPage />} />
 
           {[
             '/recruitment',
@@ -234,7 +230,7 @@ function App() {
                 feature="dashboard.hr"
                 featureLabel="HR Dashboard"
               >
-                <DashboardPage />
+                <DashboardPage showWorkforceSummary />
               </RequireAccess>
             }
           />
@@ -292,7 +288,6 @@ function App() {
               </RequireAccess>
             }
           />
-          {/* Hidden for now — Check-in / Check-out and Attendance Corrections.
           <Route
             path="/employee/check-in"
             element={
@@ -315,7 +310,6 @@ function App() {
               </RequireAccess>
             }
           />
-          */}
           <Route
             path="/employee/attendance/regularization"
             element={
@@ -334,7 +328,7 @@ function App() {
                 feature="attendance.holidays"
                 featureLabel="Company Holidays"
               >
-                <Navigate to="/employee/calendar/holidays" replace />
+                <HolidayPage />
               </RequireAccess>
             }
           />
@@ -363,7 +357,6 @@ function App() {
           {createEmployeeLeavePayrollRoutes()}
           {createEmployeeLeadsModuleRoutes()}
           {createEmployeeCalendarModuleRoutes()}
-          {createEmployeeRecruitmentRoutes()}
           <Route path="/employee/*" element={<RoleModulePage />} />
         </Route>
         </Route>

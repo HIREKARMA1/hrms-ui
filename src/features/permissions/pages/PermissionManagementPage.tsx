@@ -1,18 +1,12 @@
 import { RefreshCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
-import {
-  SmoothRefreshButton,
-  SmoothRefreshFrame,
-  useSmoothRefresh,
-} from '@/components/ui/smooth-refresh'
 import { ToastBanner, useToast } from '@/hooks/useToast'
+import { cn } from '@/lib/utils'
 import { getApiErrorMessage } from '@/services/api/errors'
 
 import {
-  PERMISSIONS_MAX_LIMIT,
   useListPermissionsCatalogQuery,
   useListPermissionsQuery,
 } from '../api/permissionsApi'
@@ -51,11 +45,6 @@ export function PermissionManagementPage() {
 
   const listQuery = useListPermissionsQuery(listArgs)
   const catalogQuery = useListPermissionsCatalogQuery()
-  const unfilteredStatsQuery = useListPermissionsQuery({ page: 1, limit: 1 })
-  const moduleSeedQuery = useListPermissionsQuery(
-    { page: 1, limit: PERMISSIONS_MAX_LIMIT },
-    { skip: catalogQuery.isSuccess && (catalogQuery.data?.length ?? 0) > 0 },
-  )
 
   const permissions = useMemo(
     () => (listQuery.data?.items ?? []).map(toManagedPermission),
@@ -67,36 +56,16 @@ export function PermissionManagementPage() {
     [catalogQuery.data],
   )
 
-  const modules = useMemo(() => {
-    if (catalog.length > 0) return getPermissionModules(catalog)
-    const seedItems = (moduleSeedQuery.data?.items ?? []).map(toManagedPermission)
-    if (seedItems.length > 0) return getPermissionModules(seedItems)
-    return getPermissionModules(permissions)
-  }, [catalog, moduleSeedQuery.data?.items, permissions])
+  const modules = useMemo(() => getPermissionModules(catalog), [catalog])
 
   const summary = useMemo(() => {
-    const listTotal = unfilteredStatsQuery.data?.pagination.total
-    if (catalog.length > 0) {
-      const usedInRoles = catalog.filter((item) => item.roleCount > 0).length
-      return {
-        total: catalog.length,
-        usedInRoles,
-        unused: catalog.length - usedInRoles,
-      }
+    const usedInRoles = catalog.filter((item) => item.roleCount > 0).length
+    return {
+      total: catalog.length,
+      usedInRoles,
+      unused: catalog.length - usedInRoles,
     }
-    if (catalogQuery.isSuccess && (catalogQuery.data?.length ?? 0) === 0 && listTotal === 0) {
-      return { total: 0, usedInRoles: 0, unused: 0 }
-    }
-    if (listTotal != null && listTotal > 0) {
-      return { total: listTotal, usedInRoles: null, unused: null }
-    }
-    return { total: null, usedInRoles: null, unused: null }
-  }, [
-    catalog,
-    catalogQuery.data?.length,
-    catalogQuery.isSuccess,
-    unfilteredStatsQuery.data?.pagination.total,
-  ])
+  }, [catalog])
 
   const pagination = listQuery.data?.pagination
   const total = pagination?.total ?? 0
@@ -131,15 +100,9 @@ export function PermissionManagementPage() {
     ? getApiErrorMessage(listQuery.error, 'Could not load permissions.')
     : null
 
-  const catalogError = catalogQuery.isError
-    ? getApiErrorMessage(catalogQuery.error, 'Could not load permission summary.')
-    : null
-
-  const refresh = useSmoothRefresh({
-    isFetching:
-      (listQuery.isFetching && Boolean(listQuery.data)) ||
-      (catalogQuery.isFetching && Boolean(catalogQuery.data)),
-  })
+  const isRefreshing =
+    (listQuery.isFetching && !listQuery.isLoading) ||
+    (catalogQuery.isFetching && !catalogQuery.isLoading)
 
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6">
@@ -153,53 +116,30 @@ export function PermissionManagementPage() {
           <h1 className="text-2xl font-bold tracking-tight text-navy">
             Permissions Management
           </h1>
-          <p className="mt-1 max-w-2xl text-sm text-text-secondary">
-            Browse the live permission catalogue (read-only). To change who has access, assign
-            permissions in{' '}
-            <Link to="/superadmin/roles" className="font-medium text-[#0F766E] hover:underline">
-              Role Management
-            </Link>
-            , then assign roles to users.
+          <p className="mt-1 text-sm text-text-secondary">
+            View and manage all system permissions across modules and roles.
           </p>
         </div>
-        <SmoothRefreshButton
-          className="w-full shrink-0 sm:w-auto"
-          variant="default"
-          isRefreshing={refresh.isRefreshing}
-          disabled={listQuery.isLoading}
-          onRefresh={() => void refresh.run(() => handleRefresh())}
-        />
+        <Button
+          type="button"
+          className="w-full shrink-0 gap-2 sm:w-auto"
+          disabled={isRefreshing || listQuery.isLoading}
+          onClick={() => void handleRefresh()}
+        >
+          <RefreshCw
+            className={cn('h-4 w-4', isRefreshing && 'animate-spin')}
+          />
+          {isRefreshing ? 'Refreshing…' : 'Refresh'}
+        </Button>
       </div>
-
-      {catalogError ? (
-        <div className="flex flex-col gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            Summary and module filters could not load the full catalogue.{' '}
-            {catalogError}
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="shrink-0 border-amber-300 bg-white"
-            onClick={() => void catalogQuery.refetch()}
-          >
-            Retry catalogue
-          </Button>
-        </div>
-      ) : null}
 
       <PermissionSummaryCards
         totalPermissions={summary.total}
         usedInRoles={summary.usedInRoles}
         unusedPermissions={summary.unused}
-        loading={
-          (catalogQuery.isLoading || unfilteredStatsQuery.isLoading) &&
-          summary.total == null
-        }
       />
 
-      <SmoothRefreshFrame refreshing={refresh.isRefreshing} className="space-y-4">
+      <div className="space-y-4">
         <PermissionsFilterBar
           search={draftSearch}
           onSearchChange={setDraftSearch}
@@ -222,21 +162,26 @@ export function PermissionManagementPage() {
               Retry
             </Button>
           </div>
-        ) : listQuery.isLoading && !listQuery.data ? (
+        ) : listQuery.isLoading ? (
           <div className="rounded-2xl border border-border-soft bg-white px-6 py-12 text-center text-sm text-text-secondary shadow-sm">
             Loading permissions…
           </div>
         ) : (
-          <PermissionsTable
-            permissions={permissions}
-            page={safePage}
-            pageSize={PAGE_SIZE}
-            total={total}
-            onPageChange={setPage}
-            onView={setSelectedPermission}
-          />
+          <>
+            <PermissionsTable
+              permissions={permissions}
+              page={safePage}
+              pageSize={PAGE_SIZE}
+              total={total}
+              onPageChange={setPage}
+              onView={setSelectedPermission}
+            />
+            {listQuery.isFetching ? (
+              <p className="text-sm text-text-secondary">Updating…</p>
+            ) : null}
+          </>
         )}
-      </SmoothRefreshFrame>
+      </div>
 
       <PermissionDetailsDrawer
         permission={selectedPermission}
