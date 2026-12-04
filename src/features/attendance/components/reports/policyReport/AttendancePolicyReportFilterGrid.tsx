@@ -1,7 +1,7 @@
 /**
  * Filter grid for Attendance Reports (policy) — presentational layout only.
  */
-import { Calendar, ChevronDown, RefreshCw, Search } from 'lucide-react'
+import { Calendar, ChevronDown, Loader2, RefreshCw, Search } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -148,9 +148,19 @@ export function AttendancePolicyReportFilterGrid({
       )}
 
       <div>
-        <Button type="button" className={policyPrimaryButtonClass} onClick={onSubmit}>
-          <Search className="h-4 w-4" aria-hidden />
-          Load report
+        <Button
+          type="button"
+          className={policyPrimaryButtonClass}
+          disabled={isFetching}
+          aria-busy={isFetching}
+          onClick={onSubmit}
+        >
+          {isFetching ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          ) : (
+            <Search className="h-4 w-4" aria-hidden />
+          )}
+          {isFetching ? 'Loading report…' : 'Load report'}
         </Button>
       </div>
 

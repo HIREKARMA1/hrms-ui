@@ -1,17 +1,5 @@
 /**
-
- * Archived payroll RTK endpoints — restore inject when paths exist in .tmp-swagger-live.js.
-
- * See PAYROLL_SWAGGER_AUDIT_PATHS in constants/payrollSwaggerPending.ts
-
- *
-
- * Export: payrollApiLive = baseApi.injectEndpoints({ endpoints: (build) => ({ ... }) })
-
+ * Live payroll endpoints now live in `payrollApi.ts` (Swagger block lifted).
+ * This file is kept as a pointer for older restore notes.
  */
-
-
-
-export const PAYROLL_API_LIVE_REFERENCE = 'payrollApi.live.ts' as const
-
-
+export const PAYROLL_API_LIVE_REFERENCE = 'payrollApi.ts' as const

@@ -1,7 +1,6 @@
 import {
   CalendarDays,
   Clock,
-  Clock3,
   ClipboardList,
   FileText,
   Sunset,
@@ -12,8 +11,11 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
-import { getUserDisplayName } from '@/features/auth/utils/authUser'
+import {
+  EMP_MOBILE_CARD,
+  EMP_MOBILE_MUTED,
+  EMP_MOBILE_SECTION_TITLE,
+} from '@/features/employee/components/mobile/employeeMobileUi'
 import {
   attendanceOverviewStatPath,
   type AttendanceOverviewStatId,
@@ -21,7 +23,6 @@ import {
 import { cn } from '@/lib/utils'
 
 import { useAttendanceOverviewTodayMetrics } from '../hooks/useAttendanceOverviewTodayMetrics'
-import { employeeAttendanceGreeting } from '../utils/employeeAttendanceGreeting'
 import { AttendanceOverviewRegularizations } from './AttendanceOverviewRegularizations'
 import { AttendanceOverviewTodaySummary } from './AttendanceOverviewTodaySummary'
 
@@ -41,10 +42,6 @@ type StatDef = {
 export function AdminAttendanceMobileOverview({
   prefix,
 }: AdminAttendanceMobileOverviewProps) {
-  const { user } = useAuthenticatedUser()
-  const displayName = user ? getUserDisplayName(user) : 'Admin'
-  const firstName = displayName.split(/\s+/)[0] ?? displayName
-  const greeting = employeeAttendanceGreeting(firstName)
   const metrics = useAttendanceOverviewTodayMetrics()
 
   const stats: StatDef[] = [
@@ -120,27 +117,15 @@ export function AdminAttendanceMobileOverview({
   ]
 
   return (
-    <div className="space-y-4 px-4 pb-2">
-      <section className="relative overflow-hidden rounded-[1.25rem] border border-[#D8F3EE] bg-gradient-to-br from-[#E6F7F5] via-[#F0FDFA] to-[#F7F8FC] px-4 py-5">
-        <div className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#0F766E]/10 blur-2xl" />
-        <div className="relative flex items-start gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-[#0F766E] shadow-[0_2px_8px_rgba(15,118,110,0.12)]">
-            <Clock3 className="h-5 w-5" aria-hidden />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-[20px] font-bold tracking-tight text-[#17213A]">
-              {greeting}
-            </h1>
-            <p className="mt-1 text-[13px] text-[#667085]">
-              Organisation attendance overview for today.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="space-y-2.5">
-        <h2 className="px-0.5 text-[16px] font-bold text-[#17213A]">Today at a glance</h2>
-        <div className="grid grid-cols-2 gap-3">
+    <div className="space-y-3.5 pb-2">
+      {/* Overlap hero under the shell navy header */}
+      <section className={cn(EMP_MOBILE_CARD, 'px-4 py-4')}>
+        <p className={EMP_MOBILE_MUTED}>Attendance</p>
+        <p className="mt-1 text-[18px] font-bold text-[#17213A]">Today at a glance</p>
+        <p className={cn(EMP_MOBILE_MUTED, 'mt-1')}>
+          Organisation attendance overview for today.
+        </p>
+        <div className="mt-3.5 grid grid-cols-2 gap-3">
           {stats.map((stat) => {
             const Icon = stat.icon
             const to = attendanceOverviewStatPath(prefix, stat.id)
@@ -148,19 +133,19 @@ export function AdminAttendanceMobileOverview({
               <Link
                 key={stat.id}
                 to={to}
-                className="flex items-center gap-3 rounded-[1.25rem] border border-[#E8EBF2] bg-white p-3 no-underline shadow-[0_2px_8px_rgba(23,33,58,0.04)]"
+                className="flex items-center gap-2.5 rounded-[1rem] border border-[#EEF0F6] bg-[#F7F8FC] p-2.5 no-underline"
               >
                 <div
                   className={cn(
-                    'flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px]',
+                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]',
                     stat.tileClass,
                   )}
                 >
-                  <Icon className={cn('h-5 w-5', stat.iconClass)} aria-hidden />
+                  <Icon className={cn('h-4 w-4', stat.iconClass)} aria-hidden />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[12px] font-medium text-[#667085]">{stat.label}</p>
-                  <p className="truncate text-lg font-bold leading-tight text-[#17213A]">
+                  <p className="text-[11px] font-medium text-[#667085]">{stat.label}</p>
+                  <p className="truncate text-[16px] font-bold leading-tight text-[#17213A]">
                     {metrics.statsLoading ? '—' : stat.value}
                   </p>
                 </div>
@@ -171,7 +156,7 @@ export function AdminAttendanceMobileOverview({
       </section>
 
       <section className="space-y-2.5">
-        <h2 className="px-0.5 text-[16px] font-bold text-[#17213A]">Shortcuts</h2>
+        <h2 className={EMP_MOBILE_SECTION_TITLE}>Shortcuts</h2>
         <div className="divide-y divide-[#EEF0F6] rounded-[1.25rem] border border-[#E8EBF2] bg-white shadow-[0_2px_8px_rgba(23,33,58,0.04)]">
           {shortcuts.map((item) => {
             const Icon = item.icon
@@ -196,15 +181,15 @@ export function AdminAttendanceMobileOverview({
         </div>
       </section>
 
-      <section className="space-y-3">
-        <h2 className="px-0.5 text-[16px] font-bold text-[#17213A]">Live summary</h2>
+      <section className="space-y-2.5">
+        <h2 className={EMP_MOBILE_SECTION_TITLE}>Live summary</h2>
         <div className="overflow-hidden rounded-[1.25rem] border border-[#E8EBF2] bg-white p-3 shadow-[0_2px_8px_rgba(23,33,58,0.04)]">
           <AttendanceOverviewTodaySummary />
         </div>
       </section>
 
-      <section className="space-y-3">
-        <h2 className="px-0.5 text-[16px] font-bold text-[#17213A]">Regularizations</h2>
+      <section className="space-y-2.5">
+        <h2 className={EMP_MOBILE_SECTION_TITLE}>Regularizations</h2>
         <div className="overflow-hidden rounded-[1.25rem] border border-[#E8EBF2] bg-white p-3 shadow-[0_2px_8px_rgba(23,33,58,0.04)]">
           <AttendanceOverviewRegularizations />
         </div>

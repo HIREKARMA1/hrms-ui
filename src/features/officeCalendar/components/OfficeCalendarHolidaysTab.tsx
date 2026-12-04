@@ -1,5 +1,3 @@
-import type { UserRole } from '@/features/leave/constants/userRoles'
-
 import { useHolidayPermissions } from '@/features/rbac/hooks/useHolidayPermissions'
 
 
@@ -22,13 +20,11 @@ import { OfficeCalendarHolidayTable } from './holidays/OfficeCalendarHolidayTabl
 import { OfficeCalendarHolidayToolbar } from './holidays/OfficeCalendarHolidayToolbar'
 
 import { OfficeHolidayFormDialog } from './holidays/OfficeHolidayFormDialog'
-import { OfficeCalendarHolidaySourceNote } from './holidays/OfficeCalendarHolidaySourceNote'
 import { OfficeCalendarHolidaysMobileView } from './mobile/OfficeCalendarHolidaysMobileView'
 
 
 
 type OfficeCalendarHolidaysTabProps = {
-  role: UserRole
   holidays: OfficeHoliday[]
 
   readOnly: boolean
@@ -42,7 +38,6 @@ type OfficeCalendarHolidaysTabProps = {
 
 
 export function OfficeCalendarHolidaysTab({
-  role,
   holidays,
 
   readOnly,
@@ -81,12 +76,6 @@ export function OfficeCalendarHolidaysTab({
 
   return (
     <div className="flex flex-col gap-4">
-      {role === 'EMPLOYEE' ? null : (
-        <div className="hidden lg:block">
-          <OfficeCalendarHolidaySourceNote role={role} holidaysSource={holidaysSource} />
-        </div>
-      )}
-
       <OfficeCalendarHolidaysMobileView
         holidays={tab.filtered}
         holidayYear={holidayYear}

@@ -1,7 +1,9 @@
-import { Bell } from 'lucide-react'
+import { Bell, LogOut } from 'lucide-react'
 
 import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
+import { useSignOut } from '@/features/auth/hooks/useSignOut'
 import { getUserDisplayName, getUserInitials } from '@/features/auth/utils/authUser'
+import { useOwnEmployeeProfile } from '@/features/employees/hooks/useOwnEmployeeProfile'
 import { cn } from '@/lib/utils'
 
 type EmployeeMobileHeaderProps = {
@@ -15,8 +17,17 @@ export function EmployeeMobileHeader({
   overlap = false,
 }: EmployeeMobileHeaderProps) {
   const { user } = useAuthenticatedUser()
+  const { signOut, isSigningOut } = useSignOut()
+  const profile = useOwnEmployeeProfile()
+  const profileName = [
+    profile.record?.profile.firstName?.trim(),
+    profile.record?.profile.lastName?.trim(),
+  ]
+    .filter(Boolean)
+    .join(' ')
+  const displayName =
+    profileName || (user ? getUserDisplayName(user) : 'Employee')
   const initials = user ? getUserInitials(user) : 'U'
-  const email = user?.email ?? (user ? getUserDisplayName(user) : 'Employee')
 
   return (
     <header
@@ -36,7 +47,7 @@ export function EmployeeMobileHeader({
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-[12px] font-medium text-white/65">Welcome back</p>
-          <p className="truncate text-[15px] font-semibold text-white">{email}</p>
+          <p className="truncate text-[15px] font-semibold text-white">{displayName}</p>
         </div>
         <button
           type="button"
@@ -44,6 +55,15 @@ export function EmployeeMobileHeader({
           aria-label="Notifications"
         >
           <Bell className="h-[18px] w-[18px]" strokeWidth={1.8} />
+        </button>
+        <button
+          type="button"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white disabled:opacity-60"
+          aria-label="Log out"
+          disabled={isSigningOut}
+          onClick={() => void signOut()}
+        >
+          <LogOut className="h-[18px] w-[18px]" strokeWidth={1.8} />
         </button>
       </div>
     </header>

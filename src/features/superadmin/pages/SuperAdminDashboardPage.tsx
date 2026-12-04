@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { AdminMobileHome } from '@/features/admin/components/mobile/AdminMobileHome'
 import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
 import { getUserDisplayName } from '@/features/auth/utils/authUser'
+import { useOwnEmployeeProfile } from '@/features/employees/hooks/useOwnEmployeeProfile'
 import { cn } from '@/lib/utils'
 import { useGetDashboardSummaryQuery } from '@/features/dashboard/api/dashboardApi'
 import {
@@ -48,7 +49,15 @@ import { getApiErrorMessage } from '@/services/api/errors'
 
 export function SuperAdminDashboardPage() {
   const { user } = useAuthenticatedUser()
-  const displayName = user ? getUserDisplayName(user) : 'Super Admin'
+  const profile = useOwnEmployeeProfile()
+  const profileName = [
+    profile.record?.profile.firstName?.trim(),
+    profile.record?.profile.lastName?.trim(),
+  ]
+    .filter(Boolean)
+    .join(' ')
+  const displayName =
+    profileName || (user ? getUserDisplayName(user) : 'Super Admin')
   const shouldFetchSummary = useShouldFetchDashboardSummary()
 
   const summary = useGetDashboardSummaryQuery(undefined, { skip: !shouldFetchSummary })

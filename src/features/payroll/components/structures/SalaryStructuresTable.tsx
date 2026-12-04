@@ -96,7 +96,7 @@ export function SalaryStructuresTable({
 
           searchLabel="Search structures"
 
-          searchPlaceholder="Name or structure ID"
+          searchPlaceholder="Search by employee name"
 
           searchValue={filters.searchQuery}
 
@@ -136,8 +136,6 @@ export function SalaryStructuresTable({
 
             <tr>
 
-              <th className={payrollThClass('text')}>ID</th>
-
               <th className={payrollThClass('text')}>Name</th>
 
               <th className={payrollThClass('text')}>Department</th>
@@ -160,7 +158,7 @@ export function SalaryStructuresTable({
 
               <tr>
 
-                <td colSpan={7} className="py-8 text-center text-hrms-text-secondary">
+                <td colSpan={6} className="py-8 text-center text-hrms-text-secondary">
 
                   No structures match your filters.
 
@@ -199,8 +197,6 @@ export function SalaryStructuresTable({
                   }}
 
                 >
-
-                  <td className={payrollTdClass('text', false, 'secondary')}>{structure.id}</td>
 
                   <td className={payrollTdClass('text', true, 'name')} title={structure.employeeName}>
 

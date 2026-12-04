@@ -147,12 +147,20 @@ export function RecruitmentOverviewPage() {
                 </TableHeader>
                 <TableBody>
                   {(recent.data ?? []).map((row) => (
-                    <TableRow key={row.id}>
+                    <TableRow key={row.id || `${row.candidateName}-${row.appliedAt}`}>
                       <TableCell>
-                        <p className="font-medium text-navy">{row.candidateName}</p>
-                        <p className="text-xs text-text-secondary">{row.appliedAt}</p>
+                        <p className="font-medium text-navy">
+                          {row.candidateName?.trim() || 'Unknown candidate'}
+                        </p>
+                        {row.appliedAt ? (
+                          <p className="text-xs text-text-secondary">
+                            {new Date(row.appliedAt).toLocaleString()}
+                          </p>
+                        ) : null}
                       </TableCell>
-                      <TableCell className="text-text-secondary">{row.jobTitle}</TableCell>
+                      <TableCell className="text-text-secondary">
+                        {row.jobTitle?.trim() || '—'}
+                      </TableCell>
                       <TableCell>
                         {row.status ? (
                           <ApplicationStatusBadge status={row.status} />

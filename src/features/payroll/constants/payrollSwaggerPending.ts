@@ -8,7 +8,8 @@
 
 /** Strict audit: no `/payroll/*` paths in .tmp-swagger-live.js (Dec 2025 export). */
 
-export const PAYROLL_API_SWAGGER_BLOCKED = true
+/** Payroll backend routes are live — keep false so RTK endpoints and overview widgets call the API. */
+export const PAYROLL_API_SWAGGER_BLOCKED = false
 
 
 
