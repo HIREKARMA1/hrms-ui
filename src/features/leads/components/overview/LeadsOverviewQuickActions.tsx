@@ -25,9 +25,9 @@ export function LeadsOverviewQuickActions({
   onNavigate,
 }: LeadsOverviewQuickActionsProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E6EF] px-5 py-4">
+    <div className="flex flex-col gap-3 border-t border-[#E2E6EF] px-4 py-4 sm:px-5">
       <span className="text-xs font-semibold tracking-[0.06em] text-[#667085]">QUICK ACTIONS</span>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap">
         {onCreate ? (
           <button
             type="button"
@@ -36,6 +36,7 @@ export function LeadsOverviewQuickActions({
               ACTION_BASE,
               OVERVIEW_MOTION,
               OVERVIEW_FOCUS,
+              'w-full sm:w-auto',
               'bg-[#0F766E] text-white hover:bg-[#7055EB]',
             )}
           >
@@ -43,69 +44,77 @@ export function LeadsOverviewQuickActions({
             Create lead
           </button>
         ) : null}
-        <LeadTaxonomyAddControls variant="overview" />
-        <LeadCallStatusAddControls variant="overview" />
+        <div className="flex w-full min-w-0 flex-col gap-2 sm:contents">
+          <LeadTaxonomyAddControls variant="overview" />
+          <LeadCallStatusAddControls variant="overview" />
+        </div>
         <LeadSheetsImportControls />
-        <button
-          type="button"
-          onClick={() => onNavigate('Pipeline')}
-          className={cn(
-            ACTION_BASE,
-            OVERVIEW_MOTION,
-            OVERVIEW_FOCUS,
-            'bg-[#CCFBF1] text-[#0F766E] hover:bg-[#E8E4FF]',
-          )}
-        >
-          <GitBranch className="h-4 w-4" aria-hidden />
-          Open pipeline
-        </button>
-        {showAdminLinks ? (
-          <>
-            <button
-              type="button"
-              onClick={() => onNavigate('All Leads')}
-              className={cn(
-                ACTION_BASE,
-                OVERVIEW_MOTION,
-                OVERVIEW_FOCUS,
-                'border border-[#E2E6EF] bg-white text-[#17213A] hover:bg-[#F3F4F8]',
-              )}
-            >
-              All leads
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('Duplicates')}
-              className={cn(
-                ACTION_BASE,
-                OVERVIEW_MOTION,
-                OVERVIEW_FOCUS,
-                'border border-[#E2E6EF] bg-white text-[#17213A] hover:bg-[#F3F4F8]',
-              )}
-            >
-              <Copy className="h-4 w-4" aria-hidden />
-              Duplicates
-              {duplicateCount > 0 ? (
-                <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-xs font-semibold text-[#92400E]">
-                  {duplicateCount}
-                </span>
-              ) : null}
-            </button>
-          </>
-        ) : (
+        <div className="grid w-full grid-cols-2 gap-2 sm:contents">
           <button
             type="button"
-            onClick={() => onNavigate('Team Leads')}
+            onClick={() => onNavigate('Pipeline')}
             className={cn(
               ACTION_BASE,
               OVERVIEW_MOTION,
               OVERVIEW_FOCUS,
-              'border border-[#E2E6EF] bg-white text-[#17213A] hover:bg-[#F3F4F8]',
+              'w-full sm:w-auto',
+              'bg-[#CCFBF1] text-[#0F766E] hover:bg-[#E8E4FF]',
             )}
           >
-            Team leads
+            <GitBranch className="h-4 w-4" aria-hidden />
+            Open pipeline
           </button>
-        )}
+          {showAdminLinks ? (
+            <>
+              <button
+                type="button"
+                onClick={() => onNavigate('All Leads')}
+                className={cn(
+                  ACTION_BASE,
+                  OVERVIEW_MOTION,
+                  OVERVIEW_FOCUS,
+                  'w-full sm:w-auto',
+                  'border border-[#E2E6EF] bg-white text-[#17213A] hover:bg-[#F3F4F8]',
+                )}
+              >
+                All leads
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('Duplicates')}
+                className={cn(
+                  ACTION_BASE,
+                  OVERVIEW_MOTION,
+                  OVERVIEW_FOCUS,
+                  'col-span-2 w-full sm:col-auto sm:w-auto',
+                  'border border-[#E2E6EF] bg-white text-[#17213A] hover:bg-[#F3F4F8]',
+                )}
+              >
+                <Copy className="h-4 w-4" aria-hidden />
+                Duplicates
+                {duplicateCount > 0 ? (
+                  <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-xs font-semibold text-[#92400E]">
+                    {duplicateCount}
+                  </span>
+                ) : null}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onNavigate('Team Leads')}
+              className={cn(
+                ACTION_BASE,
+                OVERVIEW_MOTION,
+                OVERVIEW_FOCUS,
+                'w-full sm:w-auto',
+                'border border-[#E2E6EF] bg-white text-[#17213A] hover:bg-[#F3F4F8]',
+              )}
+            >
+              Team leads
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )

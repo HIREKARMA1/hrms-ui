@@ -54,10 +54,14 @@ function PayrollPagePanels() {
   if (error) return <PayrollErrorState message={error} onRetry={reload} />
 
   return (
-    <div className="mx-auto grid w-full max-w-[1400px] grid-cols-1 gap-4 overflow-visible">
+    <div className="mx-auto grid w-full min-w-0 max-w-[1400px] grid-cols-1 gap-4 overflow-x-hidden overflow-y-visible">
       <PayrollPageChrome header={<PayrollPageHeader viewer={viewer} role={role} onRoleChange={onRoleChange} />} />
       {hrAdminWorkspace ? (
-        <AdminWorkspaceNotice title="HR Admin payroll scope" variant="read-only">
+        <AdminWorkspaceNotice
+          title="HR Admin payroll scope"
+          variant="read-only"
+          className="min-w-0 break-words text-[13px] leading-relaxed sm:text-sm"
+        >
           {HR_ADMIN_PAYROLL_POLICY_NOTICE}
         </AdminWorkspaceNotice>
       ) : null}
