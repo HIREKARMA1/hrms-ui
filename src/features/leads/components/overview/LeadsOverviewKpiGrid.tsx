@@ -1,21 +1,25 @@
-import { AlertTriangle, Kanban, Trophy, Users } from 'lucide-react'
+import { AlertTriangle, Kanban, MessageSquareText, Users } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
 import type { summarizeLeads } from '../../services/leadsService'
 import { OVERVIEW_FOCUS, OVERVIEW_KPI_GRID, OVERVIEW_KPI_TILE, OVERVIEW_MOTION } from './leadsOverviewUi'
 
+type Summary = ReturnType<typeof summarizeLeads> & {
+  withResponse?: number
+}
+
 type LeadsOverviewKpiGridProps = {
-  summary: ReturnType<typeof summarizeLeads>
+  summary: Summary
   teamView?: boolean
   onNavigate?: (target: 'high' | 'unassigned' | 'won' | 'all') => void
 }
 
 const KPI_ICON_SHELL = {
-  all: 'bg-[#F0EDFF] text-[#5938DB]',
+  all: 'bg-[#CCFBF1] text-[#0F766E]',
   high: 'bg-[#FEF3C7] text-[#B45309]',
   unassigned: 'bg-[#DBEAFE] text-[#1D4ED8]',
-  won: 'bg-[#DCFCE7] text-[#15803D]',
+  response: 'bg-[#DCFCE7] text-[#15803D]',
 } as const
 
 export function LeadsOverviewKpiGrid({
@@ -47,10 +51,10 @@ export function LeadsOverviewKpiGrid({
     },
     {
       id: 'won' as const,
-      label: 'Won',
-      value: summary.byStatus.Won ?? 0,
-      icon: Trophy,
-      shell: KPI_ICON_SHELL.won,
+      label: 'With response',
+      value: summary.withResponse ?? 0,
+      icon: MessageSquareText,
+      shell: KPI_ICON_SHELL.response,
     },
   ]
 
@@ -85,7 +89,9 @@ export function LeadsOverviewKpiGrid({
             </div>
             <div className="min-w-0 text-left">
               <p className="text-[13px] font-medium text-[#667085]">{stat.label}</p>
-              <p className="text-[28px] font-bold tabular-nums leading-tight text-[#17213A]">{stat.value}</p>
+              <p className="text-[28px] font-bold tabular-nums leading-tight text-[#17213A]">
+                {stat.value}
+              </p>
             </div>
           </button>
         )

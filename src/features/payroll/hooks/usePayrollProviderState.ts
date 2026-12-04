@@ -4,7 +4,11 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 
+import { store } from '@/app/store'
+
+import { awaitPayrollInitiate, payrollMutationUnwrap } from '../utils/dispatchPayrollInitiate'
 import { PAYROLL_STAGES } from '../constants/payrollStages'
 import { companyDefaultSettings } from '../services/companyDefaults'
 import {
@@ -17,7 +21,7 @@ import type { EmployeeMonthlyInputsPatch } from '../services/payrollService'
 import type { FinalSettlement } from '../types/finalSettlement'
 import type { PayrollEmployee, PayrollStage } from '../types/payroll'
 import type { PayrollSettings } from '../types/payrollSettings'
-import type { SalaryStructure } from '../types/salaryStructure'
+import type { SalaryRevision, SalaryStructure } from '../types/salaryStructure'
 import type { BonusRun, IncentiveEntry, OvertimeEntry } from '../types/variablePay'
 import { buildAlerts } from '../utils/buildAlerts'
 import { enrichEmployees } from '../utils/calculatePayroll'
@@ -25,10 +29,21 @@ import { defaultPayrollMonth } from '../utils/defaultPayrollMonth'
 import { filterEmployeesForPayrollMonth } from '../utils/employeeExit'
 import { summarizePayroll } from '../utils/summarizePayroll'
 import { applyStatusChange } from './payrollActions'
+import {
+  PAYROLL_API_SWAGGER_BLOCKED,
+  PAYROLL_SETTINGS_SWAGGER_PENDING,
+} from '../constants/payrollSwaggerPending'
+import { payrollCompanySettingsWritable } from '../utils/payrollWorkspacePolicy'
 import { loadPayrollBundle } from './loadPayrollBundle'
+import { fetchRevisionsLive, saveSalaryStructureLive } from './saveSalaryStructureLive'
 import { usePayrollVariablePayActions } from './usePayrollVariablePayActions'
 
+function hasToken() {
+  return Boolean(store.getState().auth.accessToken)
+}
+
 export function usePayrollProviderState() {
+  const { pathname } = useLocation()
   const [rawEmployees, setRawEmployees] = useState<PayrollEmployee[]>([])
   const [settings, setSettings] = useState<PayrollSettings>(companyDefaultSettings)
   const [structures, setStructures] = useState<SalaryStructure[]>([])
@@ -39,6 +54,10 @@ export function usePayrollProviderState() {
   const [payrollMonth, setPayrollMonth] = useState(defaultPayrollMonth)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [warning, setWarning] = useState<string | null>(null)
+  const [settingsReadOnly, setSettingsReadOnly] = useState(false)
+  const [settingsNotice, setSettingsNotice] = useState<string | null>(null)
+  const [settingsFromApi, setSettingsFromApi] = useState(false)
   const [payrollStage, setPayrollStage] = useState<PayrollStage>('Approved')
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null)
   const [runDialogOpen, setRunDialogOpen] = useState(false)
@@ -53,7 +72,8 @@ export function usePayrollProviderState() {
   const load = useCallback(() => {
     setLoading(true)
     setError(null)
-    loadPayrollBundle()
+    setWarning(null)
+    loadPayrollBundle(pathname)
       .then((bundle) => {
         setRawEmployees(bundle.employees)
         setSettings(bundle.settings)
@@ -62,13 +82,17 @@ export function usePayrollProviderState() {
         setIncentives(bundle.incentives)
         setBonusRuns(bundle.bonusRuns)
         setSettlements(bundle.settlements)
+        setWarning(bundle.apiError)
+        setSettingsReadOnly(bundle.settingsReadOnly)
+        setSettingsNotice(bundle.settingsNotice)
+        setSettingsFromApi(bundle.settingsFromApi)
         setLoading(false)
       })
       .catch((cause: Error) => {
         setError(cause.message)
         setLoading(false)
       })
-  }, [])
+  }, [pathname])
 
   useEffect(() => {
     const handle = window.setTimeout(() => load(), 0)
@@ -101,6 +125,46 @@ export function usePayrollProviderState() {
     setRawEmployees((current) => applyStatusChange(current, id, status))
   }, [])
 
+  const findPayslipIdForEmployee = useCallback(
+    async (employeeId: string) => {
+      if (PAYROLL_API_SWAGGER_BLOCKED) return null
+      const [yearStr, monthStr] = payrollMonth.split('-')
+      const year = Number(yearStr)
+      const month = Number(monthStr)
+      const result = await awaitPayrollInitiate('listPayslips', {
+        employeeId,
+        year,
+        month,
+        page: 1,
+        limit: 10,
+      })
+      if (!result.data?.items?.length) return null
+      const items = result.data.items as Array<{ id: string }>
+      return items[0]?.id ?? null
+    },
+    [payrollMonth],
+  )
+
+  const markAsPaid = useCallback(
+    async (id: string) => {
+      if (hasToken()) {
+        if (PAYROLL_API_SWAGGER_BLOCKED) {
+          updateStatus(id, 'Paid')
+          return
+        }
+        const payslipId = await findPayslipIdForEmployee(id)
+        if (payslipId) {
+          await payrollMutationUnwrap('updatePayslipStatus', {
+            id: payslipId,
+            salaryPaymentStatus: 'SENT',
+          })
+        }
+      }
+      updateStatus(id, 'Paid')
+    },
+    [findPayslipIdForEmployee, updateStatus],
+  )
+
   const advancePayrollStage = useCallback(() => {
     const index = PAYROLL_STAGES.indexOf(payrollStage)
     if (index < PAYROLL_STAGES.length - 1) {
@@ -109,21 +173,52 @@ export function usePayrollProviderState() {
   }, [payrollStage])
 
   const handleSaveSettings = useCallback(async (next: PayrollSettings) => {
+    if (hasToken()) {
+      if (!payrollCompanySettingsWritable(pathname)) {
+        throw new Error('Payroll company settings can only be saved from Super Admin payroll.')
+      }
+      // swagger-pending: PATCH /payroll/settings — not in .tmp-swagger-live.js
+      throw new Error(PAYROLL_SETTINGS_SWAGGER_PENDING)
+    }
     setSettings(await saveSettings(next))
-  }, [])
+  }, [pathname])
 
   const handleSaveStructure = useCallback(
     async (structure: SalaryStructure, reason: string) => {
+      if (hasToken()) {
+        const saved = await saveSalaryStructureLive(structure, reason)
+        setStructures((current) => {
+          const withoutEmployee = current.filter((item) => item.employeeId !== saved.employeeId)
+          return [saved, ...withoutEmployee]
+        })
+        load()
+        return
+      }
       const saved = await saveSalaryStructure(structure, reason)
       setStructures((current) =>
         current.map((item) => (item.id === saved.id ? saved : item)),
       )
     },
-    [],
+    [load],
+  )
+
+  const handleFetchRevisions = useCallback(
+    async (employeeId: string): Promise<SalaryRevision[]> => {
+      if (hasToken()) {
+        const structure = structures.find((item) => item.employeeId === employeeId)
+        if (!structure) return []
+        return fetchRevisionsLive(structure.id, employeeId)
+      }
+      return getRevisions(employeeId)
+    },
+    [structures],
   )
 
   const handleUpdateEmployeeMonthlyInputs = useCallback(
     async (employeeId: string, patch: EmployeeMonthlyInputsPatch) => {
+      if (hasToken()) {
+        throw new Error('Monthly payroll inputs cannot be saved without a server API.')
+      }
       const saved = await updateEmployeeMonthlyInputs(employeeId, patch)
       setRawEmployees((current) =>
         current.map((item) => (item.id === saved.id ? saved : item)),
@@ -147,17 +242,23 @@ export function usePayrollProviderState() {
     alerts,
     loading,
     error,
+    warning,
+    settingsReadOnly,
+    settingsNotice,
+    settingsFromApi,
     reload: load,
     saveSettings: handleSaveSettings,
     saveSalaryStructure: handleSaveStructure,
     updateEmployeeMonthlyInputs: handleUpdateEmployeeMonthlyInputs,
-    fetchRevisions: getRevisions,
+    fetchRevisions: handleFetchRevisions,
     payrollStage,
     setPayrollStage,
     advancePayrollStage,
     selectedEmployeeId,
     setSelectedEmployeeId,
-    markAsPaid: (id: string) => updateStatus(id, 'Paid'),
+    markAsPaid: (id: string) => {
+      void markAsPaid(id)
+    },
     holdSalary: (id: string) => updateStatus(id, 'On Hold'),
     retryPayment: (id: string) => updateStatus(id, 'Pending'),
     releaseSalary: (id: string) => updateStatus(id, 'Pending'),

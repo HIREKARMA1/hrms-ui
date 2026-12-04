@@ -52,6 +52,11 @@ type EmployeeProfilePhotoEditorProps = {
   pictureUrl: string
   readOnly?: boolean
   onPhotoChange: (next: { name: string; url: string }) => void
+  /** `compact`: single avatar control, no duplicate actions or technical hints (My Profile header). */
+  variant?: 'default' | 'compact' | 'registration'
+  avatarShape?: 'circle' | 'rounded'
+  /** Avatar-only for profile hero: no side hint, no inline status banner, no remove-photo menu. */
+  hero?: boolean
 }
 
 function initials(firstName: string, lastName: string) {
@@ -82,6 +87,9 @@ export function EmployeeProfilePhotoEditor({
   pictureUrl,
   readOnly = false,
   onPhotoChange,
+  variant = 'default',
+  avatarShape = 'circle',
+  hero = false,
 }: EmployeeProfilePhotoEditorProps) {
   const fileInputId = useId()
   const [triggerPhotoUpload] = useUploadFileMutation()
@@ -204,7 +212,9 @@ export function EmployeeProfilePhotoEditor({
 
       if (result.ok) {
         onPhotoChange({ name: result.fileName, url: result.url })
-        setStatusMessage('Profile photo updated successfully.')
+        if (!hero) {
+          setStatusMessage('Profile photo updated successfully.')
+        }
         return true
       }
 
@@ -277,126 +287,176 @@ export function EmployeeProfilePhotoEditor({
 
   const clearPhoto = () => {
     onPhotoChange({ name: '', url: '' })
-    setStatusMessage('Profile photo cleared locally. Server delete is not configured.')
+    if (!hero) {
+      setStatusMessage('Profile photo cleared locally. Server delete is not configured.')
+    }
   }
 
   const avatarFallback = initials(firstName, lastName)
+  const isCompact = variant === 'compact'
+  const avatarRound =
+    avatarShape === 'rounded' ? 'rounded-2xl' : 'rounded-full'
+  const avatarSize = hero ? 'h-[5.5rem] w-[5.5rem]' : 'h-20 w-20'
+
+  const avatarNode = saving ? (
+    <Skeleton className={cn(avatarSize, avatarRound)} />
+  ) : (
+    <Avatar
+      className={cn(
+        avatarSize,
+        'border border-border-soft shadow-sm ring-1 ring-teal-200/40',
+        avatarRound,
+      )}
+    >
+      {pictureUrl ? <AvatarImage src={pictureUrl} alt="Employee profile" /> : null}
+      <AvatarFallback className="text-base bg-gradient-to-br from-teal-100 to-teal-50 text-teal-900">
+        {avatarFallback}
+      </AvatarFallback>
+    </Avatar>
+  )
+
+  const photoMenu = (
+    <DropdownMenuContent align="start">
+      <DropdownMenuItem
+        onSelect={() => {
+          setStatusMessage(null)
+          setCaptureOpen(true)
+        }}
+      >
+        <Camera className="mr-2 h-4 w-4 text-brand-500" />
+        Capture Photo
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onSelect={() => {
+          setStatusMessage(null)
+          setUploadOpen(true)
+        }}
+      >
+        <Upload className="mr-2 h-4 w-4 text-brand-500" />
+        Upload Photo
+      </DropdownMenuItem>
+      {!hero && (pictureUrl || pictureName) ? (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={clearPhoto}>
+            <Trash2 className="mr-2 h-4 w-4 text-rose-600" />
+            Remove Photo
+          </DropdownMenuItem>
+        </>
+      ) : null}
+    </DropdownMenuContent>
+  )
+
+  const isRegistration = variant === 'registration'
+  const isCompactLike = isCompact || isRegistration
+  const showCompactHint = isCompactLike && !hero && !readOnly
+
+  function friendlyPhotoLabel(name: string) {
+    const base = name.split(/[/\\]/).pop() ?? name
+    if (base.length <= 36) return base
+    return `${base.slice(0, 18)}…${base.slice(-8)}`
+  }
 
   return (
-    <div className="space-y-3">
-      <Label>Profile Picture</Label>
-      <div className="flex flex-wrap items-center gap-4">
+    <div className={cn(!hero && (isCompact ? 'space-y-1.5' : 'space-y-3'))}>
+      {!isCompactLike ? <Label>Profile Picture</Label> : null}
+      <div className={cn('flex flex-wrap items-center', hero ? 'gap-0' : 'gap-3')}>
         {readOnly ? (
-          <Avatar className="h-20 w-20 border border-border-soft shadow-sm">
-            {pictureUrl ? (
-              <AvatarImage src={pictureUrl} alt="Employee profile" />
-            ) : null}
-            <AvatarFallback className="text-base">{avatarFallback}</AvatarFallback>
-          </Avatar>
+          avatarNode
         ) : (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="relative cursor-pointer rounded-full focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
-                aria-label="Edit profile photo"
-              >
-                {saving ? (
-                  <Skeleton className="h-20 w-20 rounded-full" />
-                ) : (
-                  <Avatar className="h-20 w-20 border border-border-soft shadow-sm">
-                    {pictureUrl ? (
-                      <AvatarImage src={pictureUrl} alt="Employee profile" />
-                    ) : null}
-                    <AvatarFallback className="text-base">
-                      {avatarFallback}
-                    </AvatarFallback>
-                  </Avatar>
+                className={cn(
+                  'group relative cursor-pointer focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none',
+                  avatarRound,
                 )}
+                aria-label="Change profile photo"
+              >
+                {avatarNode}
+                {hero ? (
+                  <span className="absolute bottom-1 right-1 flex h-7 w-7 items-center justify-center rounded-lg bg-navy/85 text-white shadow-sm ring-2 ring-white transition group-hover:bg-navy">
+                    <Camera className="h-3.5 w-3.5" aria-hidden />
+                  </span>
+                ) : null}
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuItem
-                onSelect={() => {
-                  setStatusMessage(null)
-                  setCaptureOpen(true)
-                }}
-              >
-                <Camera className="mr-2 h-4 w-4 text-brand-500" />
-                Capture Photo
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => {
-                  setStatusMessage(null)
-                  setUploadOpen(true)
-                }}
-              >
-                <Upload className="mr-2 h-4 w-4 text-brand-500" />
-                Upload Photo
-              </DropdownMenuItem>
-              {pictureUrl || pictureName ? (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={clearPhoto}>
-                    <Trash2 className="mr-2 h-4 w-4 text-rose-600" />
-                    Remove Photo
-                  </DropdownMenuItem>
-                </>
-              ) : null}
-            </DropdownMenuContent>
+            {photoMenu}
           </DropdownMenu>
         )}
 
-        <div className="min-w-0 space-y-2">
-          {!readOnly ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button type="button" variant="outline" size="sm">
-                  Edit Photo
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                <DropdownMenuItem
-                  onSelect={() => {
-                    setStatusMessage(null)
-                    setCaptureOpen(true)
-                  }}
-                >
-                  <Camera className="mr-2 h-4 w-4 text-brand-500" />
-                  Capture Photo
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={() => {
-                    setStatusMessage(null)
-                    setUploadOpen(true)
-                  }}
-                >
-                  <Upload className="mr-2 h-4 w-4 text-brand-500" />
-                  Upload Photo
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
-          <p className="text-xs text-text-secondary">
-            {pictureName
-              ? `Current: ${pictureName}`
-              : 'No photo selected — avatar initials are shown.'}
-          </p>
-          {isEmployeePhotoUploadConfigured() ? (
+        {isRegistration ? (
+          <div className="min-w-0 space-y-1.5">
+            {!readOnly ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="outline" size="sm">
+                    {pictureUrl ? 'Change photo' : 'Add photo'}
+                  </Button>
+                </DropdownMenuTrigger>
+                {photoMenu}
+              </DropdownMenu>
+            ) : null}
             <p className="text-xs text-text-secondary">
-              Photos are uploaded to the shared folder <code>employees/photos</code>.
+              {pictureUrl
+                ? 'Photo ready for onboarding.'
+                : pictureName
+                  ? `Selected: ${friendlyPhotoLabel(pictureName)}`
+                  : 'Required. Upload or capture a headshot.'}
             </p>
-          ) : (
-            <p className="text-xs text-amber-700">
-              Server upload is off: set VITE_EMPLOYEE_PHOTO_UPLOAD_ENABLED=true in
-              .env and restart the Vite dev server.
+            {showCompactHint ? (
+              <p className="max-w-[14rem] text-xs leading-snug text-text-secondary">
+                JPG, PNG or WEBP · max 5 MB
+              </p>
+            ) : null}
+          </div>
+        ) : !isCompact ? (
+          <div className="min-w-0 space-y-2">
+            {!readOnly ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="outline" size="sm">
+                    Edit Photo
+                  </Button>
+                </DropdownMenuTrigger>
+                {photoMenu}
+              </DropdownMenu>
+            ) : null}
+            <p className="text-xs text-text-secondary">
+              {pictureName
+                ? `Current: ${pictureName}`
+                : 'No photo selected — avatar initials are shown.'}
             </p>
-          )}
-        </div>
+            {isEmployeePhotoUploadConfigured() ? (
+              <p className="text-xs text-text-secondary">
+                Photos are uploaded to the shared folder <code>employees/photos</code>.
+              </p>
+            ) : (
+              <p className="text-xs text-amber-700">
+                Server upload is off: set VITE_EMPLOYEE_PHOTO_UPLOAD_ENABLED=true in .env and restart
+                the Vite dev server.
+              </p>
+            )}
+          </div>
+        ) : showCompactHint ? (
+          <p className="max-w-[12rem] text-xs leading-snug text-text-secondary">
+            {isEmployeePhotoUploadConfigured()
+              ? 'Tap photo to upload or capture · JPG, PNG or WEBP · max 5 MB'
+              : 'Photo upload is temporarily unavailable.'}
+          </p>
+        ) : null}
       </div>
 
-      {statusMessage ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+      {statusMessage && !hero ? (
+        <div
+          className={cn(
+            'rounded-lg border px-2.5 py-1.5 text-xs',
+            isRegistration
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+              : 'border-amber-200 bg-amber-50 text-amber-900',
+          )}
+        >
           {statusMessage}
         </div>
       ) : null}
