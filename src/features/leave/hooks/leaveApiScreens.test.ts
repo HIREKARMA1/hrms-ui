@@ -500,7 +500,7 @@ describe('server-mode screens', () => {
 
   it('renders server leave types on settings', () => {
     const html = render(createElement(ApiLeaveSettingsTab), { features: ['leave.types'], snapshot: serverSnapshot() })
-    expect(html).toContain('Leave types and approval workflows are saved to the server')
+    expect(html).toContain('Leave types, approval workflows, and entitlement defaults are saved to the server')
     expect(html).toContain('Casual Leave')
     expect(html).toContain('Illness')
     expect(html).not.toContain('Entitlement defaults')
