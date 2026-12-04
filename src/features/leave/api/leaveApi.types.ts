@@ -406,6 +406,15 @@ export type BackendLeavePolicyDefault = {
   updatedAt?: string
 }
 
+/** POST /employee-leave-policies/defaults body. */
+export type UpsertLeavePolicyDefaultBody = {
+  leaveTypeId: string
+  annualEntitlement: number
+  monthlyAccrualAmount?: number
+  grantMode: BackendGrantMode
+  isActive?: boolean
+}
+
 /** PATCH /employee-leave-policies/defaults/:id body. */
 export type UpdateLeavePolicyDefaultBody = {
   annualEntitlement: number
