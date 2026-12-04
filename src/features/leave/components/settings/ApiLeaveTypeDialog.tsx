@@ -4,8 +4,8 @@
 
 import { Tags } from 'lucide-react'
 
+import type { BackendLeavePolicyDefault } from '../../api/leaveApi.types'
 import type { LeaveTypeOption } from '../../api/leaveMappers'
-import type { CreateLeaveTypeBody, UpdateLeaveTypeBody } from '../../api/leaveApi.types'
 import {
   LeaveDialogBody,
   LeaveDialogCloseButton,
@@ -15,9 +15,13 @@ import {
   LeaveDialogHeader,
   LeaveDialogRoot,
 } from '../shared/LeaveDialog'
+import { LeaveTypeEntitlementFormSection } from './leaveTypeDialog/LeaveTypeEntitlementFormSection'
 import { LeaveTypeDialogFormBody } from './leaveTypeDialog/LeaveTypeDialogFormBody'
 import { LeaveTypePreviewStrip } from './leaveTypeDialog/LeaveTypeDialogUi'
-import { useApiLeaveTypeDialogState } from './leaveTypeDialog/useApiLeaveTypeDialogState'
+import {
+  type LeaveTypeDialogSubmitPayload,
+  useApiLeaveTypeDialogState,
+} from './leaveTypeDialog/useApiLeaveTypeDialogState'
 
 export type { ApiLeaveTypeDialogMode } from './leaveTypeDialog/leaveTypeDialogForm'
 import type { ApiLeaveTypeDialogMode } from './leaveTypeDialog/leaveTypeDialogForm'
@@ -26,13 +30,11 @@ type ApiLeaveTypeDialogProps = {
   open: boolean
   mode: ApiLeaveTypeDialogMode
   initial: LeaveTypeOption | null
+  entitlementDefault?: BackendLeavePolicyDefault | null
+  canEditEntitlement?: boolean
   saveError?: string | null
   onOpenChange: (open: boolean) => void
-  onSubmit: (payload: {
-    mode: ApiLeaveTypeDialogMode
-    id?: string
-    body: CreateLeaveTypeBody | UpdateLeaveTypeBody
-  }) => void
+  onSubmit: (payload: LeaveTypeDialogSubmitPayload) => void
   loading?: boolean
 }
 
@@ -43,18 +45,31 @@ export function ApiLeaveTypeDialog({
   open,
   mode,
   initial,
+  entitlementDefault = null,
+  canEditEntitlement = false,
   saveError,
   onOpenChange,
   onSubmit,
   loading,
 }: ApiLeaveTypeDialogProps) {
-  const state = useApiLeaveTypeDialogState(open, mode, initial, onSubmit)
+  const state = useApiLeaveTypeDialogState(
+    open,
+    mode,
+    initial,
+    entitlementDefault,
+    canEditEntitlement,
+    onSubmit,
+  )
 
   const title = mode === 'create' ? 'Add leave type' : 'Edit leave type'
   const subtitle =
     mode === 'create'
-      ? 'Define a catalog code and rules employees see when applying leave.'
-      : 'Update how this type appears on requests and balances.'
+      ? canEditEntitlement
+        ? 'Define catalog rules and company entitlement used when assigning policies to employees.'
+        : 'Define a catalog code and rules employees see when applying leave.'
+      : canEditEntitlement
+        ? 'Update leave rules and company entitlement defaults.'
+        : 'Update how this type appears on requests and balances.'
 
   return (
     <LeaveDialogRoot open={open} onOpenChange={onOpenChange}>
@@ -83,6 +98,17 @@ export function ApiLeaveTypeDialog({
             onTouch={state.touch}
             onMaxErrorClear={() => state.setMaxError(null)}
           />
+
+          {state.showEntitlementFields ? (
+            <LeaveTypeEntitlementFormSection
+              form={state.entitlementForm}
+              loading={loading}
+              error={state.entitlementError}
+              touched={state.entitlementTouched}
+              serverDefaultMissing={!state.hasServerEntitlementDefault}
+              onChange={state.patchEntitlement}
+            />
+          ) : null}
         </LeaveDialogBody>
         <LeaveDialogFooter className="bg-hrms-muted-bg/35">
           <LeaveDialogFooterActions

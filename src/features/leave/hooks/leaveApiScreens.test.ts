@@ -500,10 +500,10 @@ describe('server-mode screens', () => {
 
   it('renders server leave types on settings', () => {
     const html = render(createElement(ApiLeaveSettingsTab), { features: ['leave.types'], snapshot: serverSnapshot() })
-    expect(html).toContain('Leave types and approval workflows are saved to the server')
+    expect(html).toContain('Employees apply leave from balances')
+    expect(html).toContain('Leave types &amp; entitlements')
     expect(html).toContain('Casual Leave')
     expect(html).toContain('Illness')
-    expect(html).not.toContain('Entitlement defaults')
     expect(html).not.toContain('Approval workflows')
   })
 
@@ -537,13 +537,13 @@ describe('server-mode screens', () => {
       snapshot: serverSnapshot(),
       store,
     })
-    expect(html).toContain('Entitlement defaults')
-    expect(html).toContain('Casual Leave (CL)')
+    expect(html).toContain('Leave types &amp; entitlements')
+    expect(html).toContain('Casual Leave')
     expect(html).toContain('Monthly accrual')
-    expect(html).toContain('Edit')
+    expect(html).not.toContain('>Entitlement<')
   })
 
-  it('hides entitlement Edit without assign permission', async () => {
+  it('hides separate entitlement action without assign permission', async () => {
     stubFetch((request) => {
       const path = new URL(request.url).pathname
       if (path.endsWith('/employee-leave-policies/defaults')) {
@@ -572,9 +572,9 @@ describe('server-mode screens', () => {
       snapshot: serverSnapshot(),
       store,
     })
-    expect(html).toContain('Entitlement defaults')
-    expect(html).toContain('Casual Leave (CL)')
-    expect(html).not.toContain('>Edit<')
+    expect(html).toContain('Leave types &amp; entitlements')
+    expect(html).toContain('Casual Leave')
+    expect(html).not.toContain('>Entitlement<')
   })
 
   it('shows approval workflows when leave list read is allowed', () => {
