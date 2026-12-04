@@ -1,7 +1,7 @@
 /**
  * Employee code / UUID lookup row for HR attendance reports.
  */
-import { Search } from 'lucide-react'
+import { Loader2, Search } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -27,6 +27,7 @@ type HrAttendanceLookupControlsProps = {
   onSubmit: () => void
   /** Shown after employee code field (e.g. roster picker). */
   employeePicker?: ReactNode
+  isFetching?: boolean
 }
 
 export function HrAttendanceLookupControls({
@@ -38,6 +39,7 @@ export function HrAttendanceLookupControls({
   onEmployeeIdChange,
   onSubmit,
   employeePicker,
+  isFetching = false,
 }: HrAttendanceLookupControlsProps) {
   return (
     <div className="flex flex-wrap items-end gap-3">
@@ -85,9 +87,21 @@ export function HrAttendanceLookupControls({
           />
         </div>
       )}
-      <Button type="button" variant="outline" size="sm" className="gap-1" onClick={onSubmit}>
-        <Search className="h-3.5 w-3.5" />
-        Load report
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="gap-1"
+        disabled={isFetching}
+        aria-busy={isFetching}
+        onClick={onSubmit}
+      >
+        {isFetching ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+        ) : (
+          <Search className="h-3.5 w-3.5" aria-hidden />
+        )}
+        {isFetching ? 'Loading…' : 'Load report'}
       </Button>
     </div>
   )

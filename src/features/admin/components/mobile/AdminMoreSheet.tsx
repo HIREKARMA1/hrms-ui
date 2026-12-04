@@ -1,3 +1,4 @@
+import { LogOut } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 
 import {
@@ -6,7 +7,11 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import { EMP_MOBILE_NAV_HEIGHT } from '@/features/employee/components/mobile/employeeMobileUi'
+import { useSignOut } from '@/features/auth/hooks/useSignOut'
+import {
+  EMP_MOBILE_NAV_HEIGHT,
+  EMP_MOBILE_SHEET_ROW,
+} from '@/features/employee/components/mobile/employeeMobileUi'
 import { MobileRoleNavSheetList } from '@/features/employee/components/mobile/MobileRoleNavSheetList'
 import { useMobileMoreNavItems } from '@/features/employee/components/mobile/useMobileMoreNavItems'
 
@@ -23,6 +28,7 @@ export function AdminMoreSheet({
 }: AdminMoreSheetProps) {
   const { pathname } = useLocation()
   const items = useMobileMoreNavItems()
+  const { signOut, isSigningOut } = useSignOut()
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -39,7 +45,7 @@ export function AdminMoreSheet({
             More
           </SheetTitle>
         </SheetHeader>
-        <div className="px-4 pb-6">
+        <div className="space-y-3 px-4 pb-6">
           {items.length === 0 ? (
             <p className="rounded-2xl bg-[#F3F4F8] px-4 py-6 text-center text-sm text-[#667085]">
               No additional pages available.
@@ -51,6 +57,22 @@ export function AdminMoreSheet({
               onNavigate={() => onOpenChange(false)}
             />
           )}
+          <button
+            type="button"
+            disabled={isSigningOut}
+            onClick={() => {
+              onOpenChange(false)
+              void signOut()
+            }}
+            className={`${EMP_MOBILE_SHEET_ROW} w-full text-left text-[#B42318]`}
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#B42318]">
+              <LogOut className="h-5 w-5" strokeWidth={1.9} />
+            </span>
+            <span className="min-w-0 flex-1 text-[14.5px] font-semibold">
+              {isSigningOut ? 'Signing out…' : 'Log out'}
+            </span>
+          </button>
         </div>
       </SheetContent>
     </Sheet>

@@ -124,11 +124,23 @@ function normalizeDashboardApplications(raw: unknown): DashboardApplicationRow[]
       : []
   return list.map((entry) => {
     const row = asRecord(entry) ?? {}
+    const candidate = asRecord(row.candidate) ?? {}
+    const job = asRecord(row.job) ?? asRecord(row.jobPosting) ?? {}
     return {
-      id: readString(row.id) ?? '',
+      id:
+        readString(row.applicationId) ??
+        readString(row.id) ??
+        '',
       candidateName:
-        readString(row.candidateName) ?? readString(row.fullName) ?? null,
-      jobTitle: readString(row.jobTitle) ?? null,
+        readString(row.candidateName) ??
+        readString(candidate.fullName) ??
+        readString(candidate.name) ??
+        readString(row.fullName) ??
+        null,
+      jobTitle:
+        readString(row.jobTitle) ??
+        readString(job.title) ??
+        null,
       status: readString(row.status),
       appliedAt: readString(row.appliedAt) ?? readString(row.createdAt),
     }
@@ -144,11 +156,25 @@ function normalizeDashboardInterviews(raw: unknown): DashboardInterviewRow[] {
       : []
   return list.map((entry) => {
     const row = asRecord(entry) ?? {}
+    const candidate = asRecord(row.candidate) ?? {}
+    const job = asRecord(row.job) ?? asRecord(row.jobPosting) ?? {}
     return {
-      id: readString(row.id) ?? '',
-      candidateName: readString(row.candidateName) ?? null,
-      jobTitle: readString(row.jobTitle) ?? null,
-      round: readString(row.round) ?? null,
+      id:
+        readString(row.interviewId) ??
+        readString(row.id) ??
+        '',
+      candidateName:
+        readString(row.candidateName) ??
+        readString(candidate.fullName) ??
+        readString(candidate.name) ??
+        null,
+      jobTitle:
+        readString(row.jobTitle) ??
+        readString(job.title) ??
+        null,
+      round:
+        readString(row.round) ??
+        (typeof row.roundNumber === 'number' ? `Round ${row.roundNumber}` : null),
       scheduledAt:
         readString(row.scheduledAt) ?? readString(row.date) ?? readString(row.startAt),
     }

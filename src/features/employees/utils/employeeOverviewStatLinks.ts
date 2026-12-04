@@ -28,7 +28,7 @@ export function employeeOverviewStatPath(
     case 'total':
       return `${base}/employees`
     case 'activeInactive':
-      return `${base}/employees/directory`
+      return `${base}/employees`
     case 'present':
       return `${base}/employees#${EMPLOYEE_OVERVIEW_SECTION.present}`
     case 'absent':
@@ -61,7 +61,7 @@ export function workforceExtendedStatPath(
       return `${base}/employees`
     case 'active':
     case 'inactive':
-      return `${base}/employees/directory`
+      return `${base}/employees`
     case 'newJoiners':
       return `${base}/employees#${EMPLOYEE_OVERVIEW_SECTION.newJoiners}`
     case 'probation':

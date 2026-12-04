@@ -10,7 +10,6 @@ import { useAttendancePermissions } from '../hooks'
 import { useAttendanceReportRangeState } from '../hooks/useAttendanceReportRangeState'
 import type { HrLookupMode } from '../hooks/useHrAttendanceReportActive'
 import { useHrAttendanceReportActive } from '../hooks/useHrAttendanceReportActive'
-import { hrAttendanceApiLabel } from '../utils/hrAttendanceApiLabel'
 import { AttendanceReportEmployeePicker } from './reports/AttendanceReportEmployeePicker'
 import { AttendanceLiveReportResultSection } from './reports/liveDaily/AttendanceLiveReportResultSection'
 import { AttendancePolicyReportEmployeeStrip } from './reports/policyReport/AttendancePolicyReportEmployeeStrip'
@@ -37,7 +36,7 @@ type HrAttendanceLiveReportProps = {
 export function HrAttendanceLiveReport({
   defaultMode = 'code',
   defaultEmployeeCode = '',
-  title = 'Employee attendance report (live API)',
+  title = 'Employee attendance report',
   preset,
   presetVersion = 0,
 }: HrAttendanceLiveReportProps) {
@@ -73,9 +72,32 @@ export function HrAttendanceLiveReport({
     setEmployeeIdInput(record.server.id)
   }, [])
 
-  const showResult = lookupReady && !active.isError && !rangeError && Boolean(active.data)
+  const [loadPending, setLoadPending] = useState(false)
+  const isLoadingReport = loadPending || active.isFetching
 
-  const endpointLabel = hrAttendanceApiLabel(activeLookup, singleDay)
+  // Keep the spinner until RTK actually starts fetching (don't clear on the click render).
+  useEffect(() => {
+    if (active.isFetching) setLoadPending(false)
+  }, [active.isFetching])
+
+  const handleLoadReport = () => {
+    const code = employeeCodeInput.trim()
+    const id = employeeIdInput.trim()
+    if (mode === 'code' ? !code : !id) return
+    setLoadPending(true)
+    const sameLookup =
+      lookupReady &&
+      activeLookup?.mode === mode &&
+      (mode === 'code'
+        ? activeLookup.employeeCode === code
+        : activeLookup.employeeId === id)
+    submitLookup(mode, employeeCodeInput, employeeIdInput)
+    if (sameLookup) {
+      void active.refetch().finally(() => setLoadPending(false))
+    }
+  }
+
+  const showResult = lookupReady && !active.isError && !rangeError && Boolean(active.data)
 
   if (!canViewEmployeeReports) {
     return (
@@ -95,16 +117,11 @@ export function HrAttendanceLiveReport({
   return (
     <div className="space-y-6">
       <div className={policyCardClass}>
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E6EF] px-[22px] py-4">
-          <div className="min-w-0">
-            <h2 className={`text-base font-semibold ${policyPrimaryText}`}>{title}</h2>
-            <p className={`mt-1 text-xs ${policySecondaryText}`}>
-              Processed policy status and in/out times (max 31 days).
-            </p>
-          </div>
-          <span className="shrink-0 rounded-lg bg-[#EEF0F6] px-[10px] py-[7px] font-mono text-xs text-[#667085]">
-            {endpointLabel}
-          </span>
+        <div className="border-b border-[#E2E6EF] px-[22px] py-4">
+          <h2 className={`text-base font-semibold ${policyPrimaryText}`}>{title}</h2>
+          <p className={`mt-1 text-xs ${policySecondaryText}`}>
+            Processed policy status and in/out times (max 31 days).
+          </p>
         </div>
         <AttendancePolicyReportFilterGrid
           mode={mode}
@@ -113,7 +130,7 @@ export function HrAttendanceLiveReport({
           onEmployeeCodeChange={setEmployeeCodeInput}
           employeeId={employeeIdInput}
           onEmployeeIdChange={setEmployeeIdInput}
-          onSubmit={() => submitLookup(mode, employeeCodeInput, employeeIdInput)}
+          onSubmit={handleLoadReport}
           employeePicker={
             <AttendanceReportEmployeePicker
               selectedCode={employeeCodeInput}
@@ -126,8 +143,8 @@ export function HrAttendanceLiveReport({
           source={source}
           onSourceChange={setSource}
           onRefresh={() => void active.refetch()}
-          refreshDisabled={!lookupReady || active.isFetching || Boolean(rangeError)}
-          isFetching={active.isFetching}
+          refreshDisabled={!lookupReady || isLoadingReport || Boolean(rangeError)}
+          isFetching={isLoadingReport}
         />
         {showResult && active.data ? (
           <AttendancePolicyReportEmployeeStrip data={active.data} dayCount={days.length} />
@@ -141,7 +158,7 @@ export function HrAttendanceLiveReport({
             ? 'Choose an employee or enter code / ID, then click Load report.'
             : null
         }
-        isLoading={lookupReady && active.isFetching && !active.data}
+        isLoading={lookupReady && isLoadingReport && !active.data}
         isError={lookupReady && active.isError}
         error={active.error}
         loadingMessage="Loading attendance report…"

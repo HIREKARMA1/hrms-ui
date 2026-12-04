@@ -111,12 +111,25 @@ export function resolveRefreshedUser(
   return current
 }
 
+/** Turn `satya.prakash@hirekarma.in` into `Satya Prakash`. */
+export function formatDisplayNameFromEmail(email: string): string {
+  const local = email.trim().split('@')[0] ?? ''
+  const parts = local.split(/[._-]+/).filter(Boolean)
+  if (parts.length === 0) return email.trim() || 'Signed-in user'
+  return parts
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+    .join(' ')
+}
+
 /**
- * Display label for the signed-in user. The API returns no name fields, so
- * the email is shown as-is rather than guessing a name from it.
+ * Display label for the signed-in user.
+ * Auth payloads have no name field, so we format a readable name from the email local-part.
+ * Prefer an employee profile full name at call sites when available.
  */
 export function getUserDisplayName(user: Pick<AuthUser, 'email'>): string {
-  return user.email.trim() || 'Signed-in user'
+  const email = user.email.trim()
+  if (!email) return 'Signed-in user'
+  return formatDisplayNameFromEmail(email)
 }
 
 /** Avatar initials from the email local part ("priya.sharma@x" -> "PS"). */

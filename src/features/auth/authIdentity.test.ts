@@ -100,15 +100,15 @@ function expectNoDemoPersona(html: string) {
 }
 
 describe('display identity', () => {
-  it('uses the email when the backend supplies no display name', () => {
-    expect(getUserDisplayName(MULTI_ROLE_USER)).toBe('priya.sharma@example.test')
+  it('formats a readable name from the email local-part when no profile name exists', () => {
+    expect(getUserDisplayName(MULTI_ROLE_USER)).toBe('Priya Sharma')
     expect(getUserInitials(MULTI_ROLE_USER)).toBe('PS')
     expect(getUserInitials({ email: 'admin@example.test' })).toBe('A')
   })
 
   it('1. the app header shows the Redux user', () => {
     const html = render(MULTI_ROLE_USER, 'HR_ADMIN', createElement(Header))
-    expect(html).toContain('priya.sharma@example.test')
+    expect(html).toContain('Priya Sharma')
     expect(html).toContain('PS')
     expectNoDemoPersona(html)
   })
@@ -116,14 +116,14 @@ describe('display identity', () => {
   it('2. the Leave header shows the same identity', () => {
     const html = render(MULTI_ROLE_USER, 'HR_ADMIN', leaveHeader())
     expect(html).toContain('Signed in as')
-    expect(html).toContain('priya.sharma@example.test')
+    expect(html).toContain('Priya Sharma')
     expectNoDemoPersona(html)
   })
 
   it('3. the Payroll header shows the same identity', () => {
     const html = render(MULTI_ROLE_USER, 'HR_ADMIN', payrollHeader())
     expect(html).toContain('Signed in as')
-    expect(html).toContain('priya.sharma@example.test')
+    expect(html).toContain('Priya Sharma')
     expectNoDemoPersona(html)
   })
 
@@ -143,7 +143,7 @@ describe('demo personas', () => {
         role: workspace,
         employeeId: null,
         actorId: 'user-42',
-        displayName: 'priya.sharma@example.test',
+        displayName: 'Priya Sharma',
         email: 'priya.sharma@example.test',
         source: 'authenticated',
       })
@@ -179,7 +179,7 @@ describe('11. multi-role user', () => {
     const asEmployee = render(MULTI_ROLE_USER, 'EMPLOYEE', leaveHeader())
     const asHr = render(MULTI_ROLE_USER, 'HR_ADMIN', leaveHeader())
     for (const html of [asEmployee, asHr]) {
-      expect(html).toContain('priya.sharma@example.test')
+      expect(html).toContain('Priya Sharma')
       expectNoDemoPersona(html)
     }
     expect(asEmployee).toContain('Employee')

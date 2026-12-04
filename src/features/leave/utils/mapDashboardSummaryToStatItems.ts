@@ -39,6 +39,5 @@ export function mapDashboardSummaryCardsToStatItems(
     value: card.value,
     icon: iconForLabel(card.label),
     tone: toneForLabel(card.label),
-    valueVariant: 'number',
   }))
 }
