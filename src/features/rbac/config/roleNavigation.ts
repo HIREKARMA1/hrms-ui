@@ -540,11 +540,12 @@ const employeeNav: RoleNavItem[] = [
     feature: 'calendar.view',
     children: employeeCalendarNavChildren(),
   },
-  {
-    title: 'Announcements',
-    path: '/employee/announcements',
-    iconName: 'Megaphone',
-  },
+  // TODO: re-enable Announcements when that module is ready.
+  // {
+  //   title: 'Announcements',
+  //   path: '/employee/announcements',
+  //   iconName: 'Megaphone',
+  // },
 ]
 
 export const ROLE_UI_CONFIG: Record<BackendRoleCode, RoleUiConfig> = {

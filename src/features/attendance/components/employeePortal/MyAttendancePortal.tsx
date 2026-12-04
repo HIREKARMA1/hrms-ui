@@ -90,7 +90,9 @@ export function MyAttendancePortal() {
 
   return (
     <div className="space-y-4 px-4 pb-2 lg:px-0 sm:space-y-5">
-      <MyAttendanceGreetingBanner displayName={displayName} />
+      <div className="hidden lg:block">
+        <MyAttendanceGreetingBanner displayName={displayName} />
+      </div>
       <MyAttendanceTabs value={tab} onChange={setTab} />
       <MyAttendanceEmployeeStrip data={active.data} fallbackName={displayName} />
 

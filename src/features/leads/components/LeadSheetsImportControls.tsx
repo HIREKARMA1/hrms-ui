@@ -14,7 +14,7 @@ import { LEADS_TOOLBAR_BTN } from './shared/leadsUi'
 import { LeadBulkUploadDialog } from './LeadBulkUploadDialog'
 
 const OVERVIEW_BTN =
-  'inline-flex h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[#E2E6EF] bg-white px-4 text-sm font-semibold text-[#17213A] transition-colors duration-150 hover:bg-[#F3F4F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:ring-offset-2 disabled:opacity-60'
+  'inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-[10px] border border-[#E2E6EF] bg-white px-3 text-sm font-semibold text-[#17213A] transition-colors duration-150 hover:bg-[#F3F4F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:ring-offset-2 disabled:opacity-60 sm:w-auto sm:px-4'
 
 type LeadSheetsImportControlsProps = {
   className?: string
@@ -49,22 +49,28 @@ export function LeadSheetsImportControls({
   const btnClass = variant === 'toolbar' ? LEADS_TOOLBAR_BTN : OVERVIEW_BTN
 
   const syncMeta =
-    canImport && latest ? (
-      <span>
-        Last sync {latest.sheetKind}: +{latest.imported}/~{latest.updated} (
-        {new Date(latest.createdAt).toLocaleString()})
-      </span>
-    ) : null
+    canImport && latest
+      ? `Last sync ${latest.sheetKind}: +${latest.imported}/~${latest.updated} (${new Date(latest.createdAt).toLocaleString()})`
+      : null
 
   return (
     <>
       <ToastBanner message={message} />
-      <span className={cn('inline-flex items-center gap-2', className)}>
+      <span
+        className={cn(
+          'flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto',
+          className,
+        )}
+      >
         {canBulk ? (
           <>
-            <button type="button" className={btnClass} onClick={() => setBulkOpen(true)}>
-              <Upload className="h-4 w-4" aria-hidden />
-              Bulk upload
+            <button
+              type="button"
+              className={cn(btnClass, 'min-w-0 flex-1 sm:flex-none')}
+              onClick={() => setBulkOpen(true)}
+            >
+              <Upload className="h-4 w-4 shrink-0" aria-hidden />
+              <span className="truncate">Bulk upload</span>
             </button>
             <LeadBulkUploadDialog
               open={bulkOpen}
@@ -76,7 +82,7 @@ export function LeadSheetsImportControls({
         {canImport ? (
           <button
             type="button"
-            className={btnClass}
+            className={cn(btnClass, 'min-w-0 flex-1 sm:flex-none')}
             disabled={importing}
             onClick={() => {
               void (async () => {
@@ -99,11 +105,22 @@ export function LeadSheetsImportControls({
               })()
             }}
           >
-            <CloudDownload className="h-4 w-4" aria-hidden />
-            {importing ? 'Importing…' : 'Import Google Sheets'}
+            <CloudDownload className="h-4 w-4 shrink-0" aria-hidden />
+            <span className="truncate">
+              {importing ? 'Importing…' : (
+                <>
+                  <span className="sm:hidden">Import sheets</span>
+                  <span className="hidden sm:inline">Import Google Sheets</span>
+                </>
+              )}
+            </span>
           </button>
         ) : null}
-        {!hideSyncMeta ? syncMeta : null}
+        {!hideSyncMeta && syncMeta ? (
+          <span className="basis-full text-[11px] leading-snug text-[#667085] sm:basis-auto sm:text-xs">
+            {syncMeta}
+          </span>
+        ) : null}
       </span>
     </>
   )

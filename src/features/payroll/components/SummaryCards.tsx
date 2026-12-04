@@ -27,20 +27,24 @@ export function SummaryCards() {
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       {items.map((item) => {
         const Icon = item.icon
         return (
-          <Card key={item.key}>
-            <CardContent className="flex items-start justify-between gap-3 p-5">
-              <div>
-                <p className="text-sm font-medium text-hrms-text-secondary">{item.label}</p>
-                <p className="mt-2 text-3xl font-bold tracking-tight text-hrms-navy">
+          <Card key={item.key} className="min-w-0 overflow-hidden">
+            <CardContent className="flex items-start justify-between gap-2 p-3.5 sm:gap-3 sm:p-5">
+              <div className="min-w-0 flex-1">
+                <p className="text-[12px] font-medium leading-snug text-hrms-text-secondary sm:text-sm">
+                  {item.label}
+                </p>
+                <p className="mt-1.5 break-words text-[22px] font-bold leading-none text-hrms-navy sm:mt-2 sm:text-3xl sm:tracking-tight">
                   {values[item.key]}
                 </p>
               </div>
-              <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${item.tint}`}>
-                <Icon className="h-5 w-5" aria-hidden />
+              <div
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11 ${item.tint}`}
+              >
+                <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden />
               </div>
             </CardContent>
           </Card>
