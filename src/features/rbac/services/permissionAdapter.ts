@@ -163,6 +163,8 @@ export const FEATURE_PERMISSION_MAP: Partial<
   'leave.encashments.reject': 'leave_encashments:reject',
   // POST /employee-leave-policies/adjustments (manual balance credit/debit)
   'leave.balances.adjust': 'employee_leave_policies:adjust',
+  // POST /employee-leave-policies, POST …/defaults, PATCH …/defaults/:id
+  'leave.balances.assign': 'employee_leave_policies:assign',
   // PATCH /leave-types/:id (editing a leave type's rules / approval chain)
   'leave.types.update': 'leave_types:update',
   // GET /attendance/biometric/devices, devices/timewatch, connection-test

@@ -726,4 +726,55 @@ describe('leave endpoints', () => {
     const defaults = await store.dispatch(leaveApi.endpoints.listLeavePolicyDefaults.initiate()).unwrap()
     expect(defaults.map((item) => item.id)).toEqual(['d1'])
   })
+
+  it('creates and updates leave policy defaults', async () => {
+    const calls: Request[] = []
+    stubFetch((request) => {
+      calls.push(request)
+      const path = new URL(request.url).pathname
+      if (path.endsWith('/defaults') && request.method === 'POST') {
+        return jsonResponse(201, envelope({
+          id: 'd2',
+          leaveTypeId: 'lt-sl',
+          leaveTypeCode: 'SL',
+          leaveTypeName: 'Sick Leave',
+          annualEntitlement: 6,
+          monthlyAccrualAmount: 0,
+          grantMode: 'ANNUAL_GRANT',
+          isActive: true,
+        }))
+      }
+      if (path.includes('/defaults/') && request.method === 'PATCH') {
+        return jsonResponse(200, envelope({
+          id: 'd2',
+          leaveTypeId: 'lt-sl',
+          leaveTypeCode: 'SL',
+          leaveTypeName: 'Sick Leave',
+          annualEntitlement: 8,
+          monthlyAccrualAmount: 0,
+          grantMode: 'ANNUAL_GRANT',
+          isActive: true,
+        }))
+      }
+      return jsonResponse(404, envelope(null))
+    })
+    const store = makeStore()
+    const created = await store
+      .dispatch(
+        leaveApi.endpoints.upsertLeavePolicyDefault.initiate({
+          leaveTypeId: 'lt-sl',
+          annualEntitlement: 6,
+          monthlyAccrualAmount: 0,
+          grantMode: 'ANNUAL_GRANT',
+        }),
+      )
+      .unwrap()
+    expect(created.id).toBe('d2')
+    expect(JSON.parse(await calls[0].text())).toMatchObject({ leaveTypeId: 'lt-sl', annualEntitlement: 6 })
+
+    const updated = await store
+      .dispatch(leaveApi.endpoints.updateLeavePolicyDefault.initiate({ id: 'd2', body: { annualEntitlement: 8 } }))
+      .unwrap()
+    expect(updated.annualEntitlement).toBe(8)
+  })
 })

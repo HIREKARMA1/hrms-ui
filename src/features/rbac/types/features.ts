@@ -135,6 +135,7 @@ export type FeatureAccessKey =
   | 'leave.encashments.approve'
   | 'leave.encashments.reject'
   | 'leave.balances.adjust'
+  | 'leave.balances.assign'
   | 'leave.types.update'
   | 'employee.delete'
   | 'employee.syncDevice'

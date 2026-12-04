@@ -1,6 +1,7 @@
 /**
  * Server Leave Settings: leave type catalog CRUD (GET/POST/PATCH/DELETE
- * /leave-types) and read-only entitlement defaults.
+ * /leave-types) and company entitlement defaults (GET/POST/PATCH
+ * /employee-leave-policies/defaults).
  */
 
 import { useState } from 'react'
@@ -14,10 +15,18 @@ import {
   useCreateLeaveTypeMutation,
   useDeleteLeaveTypeMutation,
   useListLeavePolicyDefaultsQuery,
+  useUpdateLeavePolicyDefaultMutation,
   useUpdateLeaveTypeMutation,
+  useUpsertLeavePolicyDefaultMutation,
 } from '../../api/leaveApi'
 import { formatLeaveTypeSaveError } from '../../utils/formatLeaveTypeSaveError'
-import type { CreateLeaveTypeBody, UpdateLeaveTypeBody } from '../../api/leaveApi.types'
+import type {
+  BackendLeavePolicyDefault,
+  CreateLeaveTypeBody,
+  UpdateLeavePolicyDefaultBody,
+  UpdateLeaveTypeBody,
+  UpsertLeavePolicyDefaultBody,
+} from '../../api/leaveApi.types'
 import type { LeaveTypeOption } from '../../api/leaveMappers'
 import { useLeave } from '../../hooks/useLeave'
 import { useLeavePermissions } from '../../hooks/useLeavePermissions'
@@ -28,6 +37,12 @@ import { LeaveConfirmDialog } from '../shared/LeaveConfirmDialog'
 import { LeaveEmptyState } from '../shared/LeaveEmptyState'
 import { LeaveInlineLoading, LeaveServerNotice } from '../shared/LeaveServerNotice'
 import { LEAVE_SECONDARY_BUTTON, LEAVE_TABLE_THEAD } from '../shared/leaveUi'
+import { ApiAddLeaveDialog, type AddLeaveSubmitPayload } from './ApiAddLeaveDialog'
+import {
+  ApiLeavePolicyDefaultDialog,
+  type ApiLeavePolicyDefaultDialogMode,
+  type LeavePolicyDefaultDialogSubmit,
+} from './ApiLeavePolicyDefaultDialog'
 import { ApiLeaveTypeDialog, type ApiLeaveTypeDialogMode } from './ApiLeaveTypeDialog'
 import { ApprovalWorkflowsLiveTable } from './ApprovalWorkflowsLiveTable'
 
@@ -39,17 +54,30 @@ export function ApiLeaveSettingsTab() {
   const { showToast } = useLeaveToast()
   const permissions = useLeavePermissions()
   const canManage = permissions.canUpdateLeaveTypes
+  const canManageDefaults = permissions.canManagePolicyDefaults
+  const canAddLeave = canManage && canManageDefaults
   const defaults = useListLeavePolicyDefaultsQuery(undefined, { skip: !permissions.canViewPolicyDefaults })
   const types = snapshot?.api?.leaveTypes ?? []
 
   const [createLeaveType] = useCreateLeaveTypeMutation()
   const [updateLeaveType] = useUpdateLeaveTypeMutation()
   const [deleteLeaveType] = useDeleteLeaveTypeMutation()
+  const [upsertLeavePolicyDefault] = useUpsertLeavePolicyDefaultMutation()
+  const [updateLeavePolicyDefault] = useUpdateLeavePolicyDefaultMutation()
 
   const [dialog, setDialog] = useState<{ mode: ApiLeaveTypeDialogMode; type: LeaveTypeOption | null } | null>(null)
+  const [defaultDialog, setDefaultDialog] = useState<{
+    mode: ApiLeavePolicyDefaultDialogMode
+    item: BackendLeavePolicyDefault | null
+  } | null>(null)
+  const [addLeaveOpen, setAddLeaveOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<LeaveTypeOption | null>(null)
   const [busy, setBusy] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [defaultSaveError, setDefaultSaveError] = useState<string | null>(null)
+  const [defaultBusy, setDefaultBusy] = useState(false)
+  const [addLeaveSaveError, setAddLeaveSaveError] = useState<string | null>(null)
+  const [addLeaveBusy, setAddLeaveBusy] = useState(false)
 
   async function handleDialogSubmit(payload: {
     mode: ApiLeaveTypeDialogMode
@@ -92,17 +120,95 @@ export function ApiLeaveSettingsTab() {
     }
   }
 
+  async function handleDefaultDialogSubmit(payload: LeavePolicyDefaultDialogSubmit) {
+    setDefaultBusy(true)
+    setDefaultSaveError(null)
+    try {
+      if (payload.mode === 'create') {
+        if (!payload.body.leaveTypeId) {
+          setDefaultSaveError('Select a leave type.')
+          return
+        }
+        const body: UpsertLeavePolicyDefaultBody = {
+          leaveTypeId: payload.body.leaveTypeId,
+          annualEntitlement: payload.body.annualEntitlement,
+          monthlyAccrualAmount: payload.body.monthlyAccrualAmount,
+          grantMode: payload.body.grantMode,
+          isActive: payload.body.isActive,
+        }
+        await upsertLeavePolicyDefault(body).unwrap()
+        showToast('Entitlement default saved.')
+      } else if (payload.id) {
+        const body: UpdateLeavePolicyDefaultBody = {
+          annualEntitlement: payload.body.annualEntitlement,
+          monthlyAccrualAmount: payload.body.monthlyAccrualAmount,
+          grantMode: payload.body.grantMode,
+          isActive: payload.body.isActive,
+        }
+        await updateLeavePolicyDefault({ id: payload.id, body }).unwrap()
+        showToast('Entitlement default updated.')
+      }
+      setDefaultDialog(null)
+      await defaults.refetch()
+    } catch (error) {
+      const message = getLeaveErrorMessage(error, 'Could not save the entitlement default.')
+      setDefaultSaveError(message)
+      showToast('Could not save the entitlement default. See the message in the dialog.')
+    } finally {
+      setDefaultBusy(false)
+    }
+  }
+
+  async function handleAddLeaveSubmit(payload: AddLeaveSubmitPayload) {
+    setAddLeaveBusy(true)
+    setAddLeaveSaveError(null)
+    try {
+      const created = await createLeaveType(payload.leaveType).unwrap()
+      try {
+        await upsertLeavePolicyDefault({
+          leaveTypeId: created.id,
+          annualEntitlement: payload.entitlement.annualEntitlement,
+          monthlyAccrualAmount: payload.entitlement.monthlyAccrualAmount,
+          grantMode: payload.entitlement.grantMode,
+          isActive: payload.entitlement.isActive,
+        }).unwrap()
+      } catch (error) {
+        const message = getLeaveErrorMessage(
+          error,
+          'Leave type was created, but the entitlement default could not be saved. Use Add default to finish.',
+        )
+        setAddLeaveSaveError(message)
+        showToast(message)
+        await reload()
+        await defaults.refetch()
+        return
+      }
+      setAddLeaveOpen(false)
+      showToast('Leave added with entitlement default.')
+      await reload()
+      await defaults.refetch()
+    } catch (error) {
+      const message = formatLeaveTypeSaveError(error)
+      setAddLeaveSaveError(message)
+      showToast('Could not add the leave. See the message in the dialog.')
+    } finally {
+      setAddLeaveBusy(false)
+    }
+  }
+
   const deleteDescription = deleteTarget
     ? deleteTarget.requestCount > 0 || deleteTarget.balanceCount > 0
       ? `${deleteTarget.name} (${deleteTarget.code}) has ${deleteTarget.requestCount} request(s) and ${deleteTarget.balanceCount} balance row(s). The server may deactivate it instead of deleting.`
       : `Remove ${deleteTarget.name} (${deleteTarget.code}) from the catalog?`
     : ''
 
+  const takenLeaveTypeIds = (defaults.data ?? []).map((item) => item.leaveTypeId)
+
   return (
     <div className="space-y-6">
-      <LeaveTabHeader title="Leave settings" subtitle="Manage leave types on the server and review entitlement defaults." />
+      <LeaveTabHeader title="Leave settings" subtitle="Manage leave types, approval workflows, and entitlement defaults on the server." />
       <LeaveServerNotice>
-        Leave types and approval workflows are saved to the server. Holidays, team coverage and notice rules are not stored here yet.
+        Leave types, approval workflows, and entitlement defaults are saved to the server. Holidays, team coverage and notice rules are not stored here yet.
       </LeaveServerNotice>
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-hrms-border pb-3">
@@ -187,10 +293,42 @@ export function ApiLeaveSettingsTab() {
       <ApprovalWorkflowsLiveTable leaveTypes={types} />
       {permissions.canViewPolicyDefaults ? (
         <Card>
-          <CardHeader className="border-b border-hrms-border pb-3">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-hrms-border pb-3">
             <CardTitle className="text-base font-semibold text-hrms-navy">Entitlement defaults</CardTitle>
+            <div className="flex flex-wrap gap-2">
+              {canManageDefaults && types.some((type) => type.isActive && !takenLeaveTypeIds.includes(type.id)) ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className={LEAVE_SECONDARY_BUTTON}
+                  onClick={() => {
+                    setDefaultSaveError(null)
+                    setDefaultDialog({ mode: 'create', item: null })
+                  }}
+                >
+                  Add default
+                </Button>
+              ) : null}
+              {canAddLeave ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    setAddLeaveSaveError(null)
+                    setAddLeaveOpen(true)
+                  }}
+                >
+                  Add leave
+                </Button>
+              ) : null}
+            </div>
           </CardHeader>
           <CardContent className="min-w-0 overflow-x-auto p-0">
+            <p className="px-5 pt-4 text-xs text-hrms-text-muted">
+              Company defaults used when assigning leave entitlements. Use Add leave to create a leave type and default
+              together, then assign them to employees from Balances.
+            </p>
             {defaults.isFetching && !defaults.data ? (
               <div className="px-5">
                 <LeaveInlineLoading label="Loading entitlement defaults…" />
@@ -206,7 +344,14 @@ export function ApiLeaveSettingsTab() {
               <table className="w-full text-left text-xs">
                 <thead className={LEAVE_TABLE_THEAD}>
                   <tr>
-                    {['Leave type', 'Annual entitlement', 'Monthly accrual', 'Grant mode', 'Status'].map((head) => (
+                    {[
+                      'Leave type',
+                      'Annual entitlement',
+                      'Monthly accrual',
+                      'Grant mode',
+                      'Status',
+                      ...(canManageDefaults ? ['Actions'] : []),
+                    ].map((head) => (
                       <th key={head} className={TH}>
                         {head}
                       </th>
@@ -223,6 +368,22 @@ export function ApiLeaveSettingsTab() {
                       <td className={`${TD} tabular-nums`}>{item.monthlyAccrualAmount}</td>
                       <td className={TD}>{item.grantMode === 'MONTHLY_ACCRUAL' ? 'Monthly accrual' : 'Annual grant'}</td>
                       <td className={TD}>{item.isActive ? 'Active' : 'Inactive'}</td>
+                      {canManageDefaults ? (
+                        <td className={TD}>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className={cn(LEAVE_SECONDARY_BUTTON, 'h-8')}
+                            onClick={() => {
+                              setDefaultSaveError(null)
+                              setDefaultDialog({ mode: 'edit', item })
+                            }}
+                          >
+                            Edit
+                          </Button>
+                        </td>
+                      ) : null}
                     </tr>
                   ))}
                 </tbody>
@@ -244,6 +405,34 @@ export function ApiLeaveSettingsTab() {
         }}
         onSubmit={(payload) => void handleDialogSubmit(payload)}
         loading={busy}
+      />
+      <ApiLeavePolicyDefaultDialog
+        open={defaultDialog != null}
+        mode={defaultDialog?.mode ?? 'create'}
+        initial={defaultDialog?.item ?? null}
+        leaveTypes={types}
+        takenLeaveTypeIds={takenLeaveTypeIds}
+        saveError={defaultSaveError}
+        loading={defaultBusy}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDefaultDialog(null)
+            setDefaultSaveError(null)
+          }
+        }}
+        onSubmit={(payload) => void handleDefaultDialogSubmit(payload)}
+      />
+      <ApiAddLeaveDialog
+        open={addLeaveOpen}
+        saveError={addLeaveSaveError}
+        loading={addLeaveBusy}
+        onOpenChange={(open) => {
+          if (!open) {
+            setAddLeaveOpen(false)
+            setAddLeaveSaveError(null)
+          }
+        }}
+        onSubmit={(payload) => void handleAddLeaveSubmit(payload)}
       />
       <LeaveConfirmDialog
         open={deleteTarget != null}
