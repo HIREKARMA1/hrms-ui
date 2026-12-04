@@ -1,14 +1,12 @@
 import { CheckCircle2, Shield, Users } from 'lucide-react'
 
 import { Card, CardContent } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
 type PermissionSummaryCardsProps = {
-  totalPermissions: number | null
-  usedInRoles: number | null
-  unusedPermissions: number | null
-  loading?: boolean
+  totalPermissions: number
+  usedInRoles: number
+  unusedPermissions: number
 }
 
 const cards = [
@@ -16,7 +14,7 @@ const cards = [
     key: 'total',
     label: 'Total Permissions',
     icon: Shield,
-    accent: 'bg-[#CCFBF1] text-[#0F766E]',
+    accent: 'bg-[#F0EDFF] text-[#5938DB]',
   },
   {
     key: 'used',
@@ -32,15 +30,10 @@ const cards = [
   },
 ] as const
 
-function formatValue(value: number | null) {
-  return value == null ? '—' : String(value)
-}
-
 export function PermissionSummaryCards({
   totalPermissions,
   usedInRoles,
   unusedPermissions,
-  loading = false,
 }: PermissionSummaryCardsProps) {
   const values = {
     total: totalPermissions,
@@ -60,7 +53,7 @@ export function PermissionSummaryCards({
             <CardContent className="flex items-center gap-4 p-5">
               <div
                 className={cn(
-                  'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl',
+                  'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
                   card.accent,
                 )}
               >
@@ -68,13 +61,9 @@ export function PermissionSummaryCards({
               </div>
               <div className="min-w-0">
                 <p className="text-sm text-text-secondary">{card.label}</p>
-                {loading ? (
-                  <Skeleton className="mt-2 h-8 w-14" />
-                ) : (
-                  <p className="mt-0.5 text-2xl font-bold tabular-nums text-navy">
-                    {formatValue(values[card.key])}
-                  </p>
-                )}
+                <p className="text-2xl font-bold tabular-nums text-navy">
+                  {values[card.key]}
+                </p>
               </div>
             </CardContent>
           </Card>

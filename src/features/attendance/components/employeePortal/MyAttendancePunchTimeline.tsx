@@ -17,10 +17,10 @@ export function MyAttendancePunchTimeline({ day }: MyAttendancePunchTimelineProp
     : 'Selected day'
 
   return (
-    <section className="flex h-[420px] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border-soft bg-white p-4 shadow-[0_1px_2px_rgba(23,33,58,0.04)] sm:h-[460px] sm:p-5">
+    <section className="flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border-soft bg-white p-4 shadow-[0_1px_2px_rgba(23,33,58,0.04)] lg:h-[460px] sm:p-5">
       <div className="mb-4 flex shrink-0 items-start justify-between gap-3">
         <div>
-          <h3 className="text-base font-semibold text-navy">Daily Attendance</h3>
+          <h3 className="text-base font-semibold text-navy">Daily attendance</h3>
           <p className="mt-0.5 text-xs text-text-secondary sm:text-sm">{titleDate}</p>
         </div>
         <div className="hidden h-14 w-14 items-center justify-center rounded-xl bg-[#F0FDFA] text-teal sm:flex">

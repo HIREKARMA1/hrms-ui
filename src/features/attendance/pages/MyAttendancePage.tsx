@@ -1,15 +1,23 @@
-import { APP_PAGE_SHELL } from '@/components/design/appUi'
+import { useOptionalFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess'
 
-import { MyAttendancePortal } from '../components/employeePortal/MyAttendancePortal'
+import { MyAttendanceLiveReport } from '../components/MyAttendanceLiveReport'
 
 /**
- * Employee portal — My Attendance.
- * Personal attendance report for the signed-in employee only.
+ * Personal attendance view backed by GET /attendance/me (and /me/date/{date} for single days).
  */
 export function MyAttendancePage() {
+  const { displayName } = useOptionalFeatureAccess()
+
   return (
-    <div className={APP_PAGE_SHELL}>
-      <MyAttendancePortal />
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-navy">My Attendance</h1>
+        <p className="mt-1 text-sm text-text-secondary">
+          Personal attendance report for {displayName ?? 'you'} (from the HRMS attendance API).
+        </p>
+      </div>
+
+      <MyAttendanceLiveReport />
     </div>
   )
 }

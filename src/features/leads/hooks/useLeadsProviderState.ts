@@ -8,7 +8,7 @@ import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser
 import { EMPLOYEE_MAX_TAKE, useListEmployeesQuery } from '@/features/employees/api/employeesApi'
 
 import {
-  LEADS_MAX_LIMIT,
+  LEADS_PAGE_SIZE,
   getLeadErrorMessage,
   useAddLeadNoteMutation,
   useAssignLeadMutation,
@@ -35,7 +35,7 @@ import { summarizeLeads } from '../utils/summarizeLeads'
 
 const DEFAULT_QUERY: LeadsListQuery = {
   page: 1,
-  limit: LEADS_MAX_LIMIT,
+  limit: LEADS_PAGE_SIZE,
   search: '',
   status: 'All',
   priority: 'All',
@@ -112,6 +112,7 @@ export function useLeadsProviderState() {
         (patch.search !== undefined ||
         patch.status ||
         patch.priority ||
+        patch.limit !== undefined ||
         patch.assignedEmployeeId !== undefined
           ? 1
           : current.page),

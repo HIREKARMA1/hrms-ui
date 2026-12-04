@@ -11,6 +11,7 @@ import {
   mapApiAttendanceStatus,
 } from '../../utils/attendanceReportDisplay'
 import { AttendancePolicyReportStatusBadge } from '../reports/policyReport/AttendancePolicyReportStatusBadge'
+import { MyAttendanceHistoryCards } from './MyAttendanceHistoryCards'
 
 type MyAttendanceHistoryTableProps = {
   days: AttendanceDayRecord[]
@@ -29,9 +30,9 @@ function PunchChips({ day }: { day: AttendanceDayRecord }) {
       {punches.map((p, i) => (
         <span
           key={`${p.punchTime}-${i}`}
-          className="rounded-md bg-[#EEF0F6] px-2 py-1 text-xs text-navy"
+          className="rounded-lg bg-[#F0FDFA] px-2 py-1 text-xs font-semibold text-[#0F766E]"
         >
-          <span className="text-[11px] font-bold text-teal">PUNCH</span>{' '}
+          <span className="text-[11px] font-bold">PUNCH</span>{' '}
           {formatAttendanceTime(p.punchTime)}
         </span>
       ))}
@@ -47,61 +48,67 @@ export function MyAttendanceHistoryTable({ days, onDaySelect }: MyAttendanceHist
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-border-soft bg-white shadow-[0_1px_2px_rgba(23,33,58,0.04)]">
-      <div className="border-b border-border-soft px-4 py-3 sm:px-5">
-        <h3 className="text-base font-semibold text-navy">Attendance History</h3>
+    <>
+      <div className="lg:hidden">
+        <MyAttendanceHistoryCards days={days} onDaySelect={onDaySelect} />
       </div>
-      <table className="min-w-[860px] w-full border-collapse text-sm">
-        <thead>
-          <tr>
-            <th className={thClass}>Date</th>
-            <th className={thClass}>Status</th>
-            <th className={thClass}>State</th>
-            <th className={thClass}>Worked</th>
-            <th className={thClass}>Late</th>
-            <th className={thClass}>OT</th>
-            <th className={thClass}>Punch INs</th>
-            <th className={cn(thClass, 'text-right')}>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {days.map((day, index) => {
-            const worked = formatMinutesAsDuration(day.grossMinutes ?? day.workingMinutes)
-            const late = formatMinutesAsDuration(day.lateMinutes ?? day.lateAfterGraceMinutes)
-            const ot = formatMinutesAsDuration(day.overtimeMinutes)
-            return (
-              <tr key={dayRowKey(day, index)} className="transition-colors hover:bg-[#F3F4F8]">
-                <td className={tdClass}>
-                  <div className="font-semibold text-navy">{formatAttendanceDate(day.date)}</div>
-                  {day.weekday ? (
-                    <div className="text-[12px] text-text-secondary">{day.weekday}</div>
-                  ) : null}
-                </td>
-                <td className={tdClass}>
-                  <AttendancePolicyReportStatusBadge status={mapApiAttendanceStatus(day.status)} />
-                </td>
-                <td className={cn(tdClass, 'text-text-secondary')}>{day.displayState || '—'}</td>
-                <td className={tdClass}>{worked}</td>
-                <td className={tdClass}>{late}</td>
-                <td className={tdClass}>{ot}</td>
-                <td className={tdClass}>
-                  <PunchChips day={day} />
-                </td>
-                <td className={cn(tdClass, 'text-right')}>
-                  <button
-                    type="button"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-soft text-teal hover:bg-[#F0FDFA]"
-                    aria-label={`View ${day.date}`}
-                    onClick={() => onDaySelect?.(day)}
-                  >
-                    <Eye className="h-4 w-4" />
-                  </button>
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
+
+      <div className="hidden overflow-x-auto rounded-2xl border border-border-soft bg-white shadow-[0_1px_2px_rgba(23,33,58,0.04)] lg:block">
+        <div className="border-b border-border-soft px-4 py-3 sm:px-5">
+          <h3 className="text-base font-semibold text-navy">Attendance History</h3>
+        </div>
+        <table className="min-w-[860px] w-full border-collapse text-sm">
+          <thead>
+            <tr>
+              <th className={thClass}>Date</th>
+              <th className={thClass}>Status</th>
+              <th className={thClass}>State</th>
+              <th className={thClass}>Worked</th>
+              <th className={thClass}>Late</th>
+              <th className={thClass}>OT</th>
+              <th className={thClass}>Punch INs</th>
+              <th className={cn(thClass, 'text-right')}>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {days.map((day, index) => {
+              const worked = formatMinutesAsDuration(day.grossMinutes ?? day.workingMinutes)
+              const late = formatMinutesAsDuration(day.lateMinutes ?? day.lateAfterGraceMinutes)
+              const ot = formatMinutesAsDuration(day.overtimeMinutes)
+              return (
+                <tr key={dayRowKey(day, index)} className="transition-colors hover:bg-[#F3F4F8]">
+                  <td className={tdClass}>
+                    <div className="font-semibold text-navy">{formatAttendanceDate(day.date)}</div>
+                    {day.weekday ? (
+                      <div className="text-[12px] text-text-secondary">{day.weekday}</div>
+                    ) : null}
+                  </td>
+                  <td className={tdClass}>
+                    <AttendancePolicyReportStatusBadge status={mapApiAttendanceStatus(day.status)} />
+                  </td>
+                  <td className={cn(tdClass, 'text-text-secondary')}>{day.displayState || '—'}</td>
+                  <td className={tdClass}>{worked}</td>
+                  <td className={tdClass}>{late}</td>
+                  <td className={tdClass}>{ot}</td>
+                  <td className={tdClass}>
+                    <PunchChips day={day} />
+                  </td>
+                  <td className={cn(tdClass, 'text-right')}>
+                    <button
+                      type="button"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-soft text-teal hover:bg-[#F0FDFA]"
+                      aria-label={`View ${day.date}`}
+                      onClick={() => onDaySelect?.(day)}
+                    >
+                      <Eye className="h-4 w-4" />
+                    </button>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
   )
 }

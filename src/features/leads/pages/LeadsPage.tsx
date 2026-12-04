@@ -20,12 +20,18 @@ import { LeadDetailDialog } from '../components/LeadDetailDialog'
 import { LeadFormDialog } from '../components/LeadFormDialog'
 import { AllLeadsTab } from '../components/list/AllLeadsTab'
 import { ScopedLeadsListTab } from '../components/list/ScopedLeadsListTab'
+import { LeadsCreateFab } from '../components/mobile/LeadsCreateFab'
+import {
+  LeadsMobileSectionToggle,
+  type LeadsMobileSection,
+} from '../components/mobile/LeadsMobileSectionToggle'
 import { LeadsOverviewTab } from '../components/overview/LeadsOverviewTab'
 import { LeadsTeamPerformanceTab } from '../components/performance/LeadsTeamPerformanceTab'
 import { LeadsPageHeader } from '../components/LeadsPageHeader'
 import { LeadsPipelineTab } from '../components/pipeline/LeadsPipelineTab'
 import { LeadsProvider } from '../context/LeadsProvider'
 import { useLeads } from '../hooks/useLeads'
+import type { LeadsPageTabId } from '../hooks/useLeadsPageTabs'
 import { useLeadsRoute } from '../hooks/useLeadsRoute'
 import { useLeadsScope } from '../hooks/useLeadsScope'
 import type { Lead } from '../types/lead'
@@ -84,16 +90,72 @@ function LeadsPagePanels() {
 
   const showAdminPanels = isHrAdminExperience(role) || isSuperAdminExperience(role)
   const showManagerPanels = isManagerExperience(role)
+  const isEmployee = isEmployeeExperience(role)
   const defaultAssignee =
     isManagerExperience(role) || isEmployeeExperience(role)
       ? user?.employeeId ?? (actorId || undefined)
       : undefined
 
+  const showMobileMyPipelineToggle = isEmployee || showManagerPanels
+  const mobileSection: LeadsMobileSection =
+    activeTab === 'Pipeline' ? 'pipeline' : 'my'
+
+  function handleMobileSection(section: LeadsMobileSection) {
+    const tab: LeadsPageTabId = section === 'pipeline' ? 'Pipeline' : 'My Leads'
+    goToTab(tab)
+  }
+
+  const openCreate = canCreateLeads
+    ? () => setFormState({ open: true, mode: 'create', lead: null })
+    : undefined
+
+  const showCreateFab =
+    Boolean(openCreate) &&
+    (activeTab === 'Pipeline' ||
+      activeTab === 'My Leads' ||
+      activeTab === 'All Leads' ||
+      activeTab === 'Team Leads')
+
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
-      <header className="border-b border-hrms-border pb-3 pt-1">
+    <div className="relative mx-auto flex w-full max-w-[1400px] flex-col gap-4 px-4 pb-20 lg:px-0 lg:pb-0">
+      <header className="hidden border-b border-hrms-border pb-3 pt-1 lg:block">
         <LeadsPageHeader activeSection={activeTab} />
       </header>
+
+      {/* Mobile header + My leads / Pipeline toggle (employee & manager) */}
+      <div className="space-y-3 lg:hidden">
+        <div>
+          <h1 className="text-[22px] font-bold tracking-tight text-[#17213A]">
+            {activeTab === 'Pipeline' ? 'Pipeline' : activeTab === 'My Leads' ? 'My leads' : 'Leads'}
+          </h1>
+          <p className="mt-1 text-[13px] text-[#667085]">
+            {activeTab === 'Pipeline'
+              ? 'See every lead by stage and move it forward.'
+              : 'Capture prospects, assign owners, and track conversion.'}
+          </p>
+        </div>
+        {showMobileMyPipelineToggle &&
+        (activeTab === 'My Leads' || activeTab === 'Pipeline') ? (
+          <LeadsMobileSectionToggle
+            value={mobileSection}
+            onChange={handleMobileSection}
+          />
+        ) : null}
+        {showAdminPanels &&
+        (activeTab === 'Pipeline' || activeTab === 'All Leads') ? (
+          <LeadsMobileSectionToggle
+            value={activeTab === 'Pipeline' ? 'pipeline' : 'my'}
+            onChange={(section) =>
+              goToTab(section === 'pipeline' ? 'Pipeline' : 'All Leads')
+            }
+            tabs={[
+              { id: 'my', label: 'All leads' },
+              { id: 'pipeline', label: 'Pipeline' },
+            ]}
+          />
+        ) : null}
+      </div>
+
       <section
         aria-label={activeTab}
         className={
@@ -106,21 +168,13 @@ function LeadsPagePanels() {
           <LeadsOverviewTab
             role={role}
             onNavigate={goToTab}
-            onOpenCreate={
-              canCreateLeads
-                ? () => setFormState({ open: true, mode: 'create', lead: null })
-                : undefined
-            }
+            onOpenCreate={openCreate}
             onOpenLead={setSelectedLeadId}
           />
         ) : null}
         {activeTab === 'All Leads' && showAdminPanels ? (
           <AllLeadsTab
-            onOpenCreate={
-              canCreateLeads
-                ? () => setFormState({ open: true, mode: 'create', lead: null })
-                : undefined
-            }
+            onOpenCreate={openCreate}
             onOpenEdit={openEdit}
             canEditLead={canEditLead}
             canDeleteLeads={canDeleteLeads}
@@ -135,11 +189,7 @@ function LeadsPagePanels() {
             role={role}
             scope="my"
             title="Leads assigned to you"
-            onOpenCreate={
-              canCreateLeads
-                ? () => setFormState({ open: true, mode: 'create', lead: null })
-                : undefined
-            }
+            onOpenCreate={openCreate}
             onOpenEdit={openEdit}
           />
         ) : null}
@@ -148,11 +198,7 @@ function LeadsPagePanels() {
             role={role}
             scope="team"
             title="Team pipeline (assigned sales owners)"
-            onOpenCreate={
-              canCreateLeads
-                ? () => setFormState({ open: true, mode: 'create', lead: null })
-                : undefined
-            }
+            onOpenCreate={openCreate}
             onOpenEdit={openEdit}
           />
         ) : null}
@@ -208,6 +254,8 @@ function LeadsPagePanels() {
           }
         }}
       />
+
+      {showCreateFab && openCreate ? <LeadsCreateFab onClick={openCreate} /> : null}
     </div>
   )
 }

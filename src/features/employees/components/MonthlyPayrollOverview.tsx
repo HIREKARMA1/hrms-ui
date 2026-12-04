@@ -96,7 +96,7 @@ export function MonthlyPayrollOverview() {
               />
               <Bar
                 dataKey="amount"
-                fill="#0F766E"
+                fill="#5938DB"
                 radius={[8, 8, 0, 0]}
                 maxBarSize={42}
               />

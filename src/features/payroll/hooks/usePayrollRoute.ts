@@ -5,20 +5,17 @@
 import { useCallback, useEffect } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 
-import {
-  isSuperAdminExperience,
-  type UserRole,
-} from '@/features/leave/constants/userRoles'
-import { adminWorkspaceFromPath } from '@/features/rbac/utils/adminWorkspaceFromPath'
+import type { UserRole } from '@/features/leave/constants/userRoles'
 
+import { isPayrollSettingsPath } from '../utils/isPayrollSettingsPath'
 import type { PayrollPageTabId } from './usePayrollPageTabs'
 import { payrollBaseFromPathname } from '../utils/payrollModuleBasePath'
+import { consumePayrollSettingsGuard } from './payrollSettingsUnsavedBridge'
 import {
   payrollNonHrOverviewRedirect,
   payrollPathForTab,
   payrollTabFromSection,
 } from '../utils/payrollSectionRoutes'
-import { isPayrollSettingsPath } from '../utils/isPayrollSettingsPath'
 
 export function usePayrollRoute(role: UserRole) {
   const navigate = useNavigate()
@@ -28,14 +25,6 @@ export function usePayrollRoute(role: UserRole) {
   const payrollBase = payrollBaseFromPathname(location.pathname)
 
   useEffect(() => {
-    if (isPayrollSettingsPath(location.pathname)) {
-      const onSuperAdminPayroll = adminWorkspaceFromPath(location.pathname) === '/superadmin'
-      const mayOpenSettings = onSuperAdminPayroll && isSuperAdminExperience(role)
-      if (!mayOpenSettings) {
-        navigate(payrollPathForTab('Overview', payrollBase), { replace: true })
-        return
-      }
-    }
     const nonHr = payrollNonHrOverviewRedirect(role, location.pathname)
     if (nonHr) {
       navigate(nonHr, { replace: true })
@@ -50,6 +39,10 @@ export function usePayrollRoute(role: UserRole) {
   const goToTab = useCallback(
     (tab: PayrollPageTabId) => {
       const target = payrollPathForTab(tab, payrollBaseFromPathname(location.pathname))
+      if (isPayrollSettingsPath(location.pathname) && target !== location.pathname) {
+        const guard = consumePayrollSettingsGuard()
+        if (guard?.isDirty && !guard.promptConfirm()) return
+      }
       navigate(target)
     },
     [location.pathname, navigate],
