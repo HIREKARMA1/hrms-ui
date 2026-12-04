@@ -118,14 +118,14 @@ export function AdminAttendanceMobileOverview({
 
   return (
     <div className="space-y-3.5 pb-2">
-      {/* Overlap hero under the shell navy header */}
-      <section className={cn(EMP_MOBILE_CARD, 'px-4 py-4')}>
-        <p className={EMP_MOBILE_MUTED}>Attendance</p>
-        <p className="mt-1 text-[18px] font-bold text-[#17213A]">Today at a glance</p>
-        <p className={cn(EMP_MOBILE_MUTED, 'mt-1')}>
-          Organisation attendance overview for today.
-        </p>
-        <div className="mt-3.5 grid grid-cols-2 gap-3">
+      <section className="space-y-2.5">
+        <div>
+          <h2 className={EMP_MOBILE_SECTION_TITLE}>Today at a glance</h2>
+          <p className={cn(EMP_MOBILE_MUTED, 'mt-1')}>
+            Organisation attendance overview for today.
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
           {stats.map((stat) => {
             const Icon = stat.icon
             const to = attendanceOverviewStatPath(prefix, stat.id)
@@ -133,19 +133,22 @@ export function AdminAttendanceMobileOverview({
               <Link
                 key={stat.id}
                 to={to}
-                className="flex items-center gap-2.5 rounded-[1rem] border border-[#EEF0F6] bg-[#F7F8FC] p-2.5 no-underline"
+                className={cn(
+                  EMP_MOBILE_CARD,
+                  'flex items-center gap-2.5 p-3 no-underline shadow-[0_2px_8px_rgba(23,33,58,0.04)]',
+                )}
               >
                 <div
                   className={cn(
-                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]',
+                    'flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px]',
                     stat.tileClass,
                   )}
                 >
-                  <Icon className={cn('h-4 w-4', stat.iconClass)} aria-hidden />
+                  <Icon className={cn('h-5 w-5', stat.iconClass)} aria-hidden />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[11px] font-medium text-[#667085]">{stat.label}</p>
-                  <p className="truncate text-[16px] font-bold leading-tight text-[#17213A]">
+                  <p className="text-[12px] font-medium text-[#667085]">{stat.label}</p>
+                  <p className="truncate text-lg font-bold leading-tight text-[#17213A]">
                     {metrics.statsLoading ? '—' : stat.value}
                   </p>
                 </div>

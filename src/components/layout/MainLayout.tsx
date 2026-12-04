@@ -75,7 +75,7 @@ function MainLayoutShell() {
           <>
             {showShellMobileHeader ? (
               <div className="lg:hidden">
-                <EmployeeMobileHeader overlap />
+                <EmployeeMobileHeader />
               </div>
             ) : null}
             <div className="hidden lg:block">
@@ -101,7 +101,8 @@ function MainLayoutShell() {
           {showShellMobileHeader ? (
             <div
               className={cn(
-                'relative z-10 -mt-10 space-y-3.5 px-4 lg:mt-0 lg:space-y-0 lg:px-0',
+                // Stack below the navy welcome header — no negative-margin overlap.
+                'space-y-3.5 px-4 pt-4 lg:space-y-0 lg:px-0 lg:pt-0',
                 // Match dashboard: navy welcome header only — hide bulky page H1 intros on mobile.
                 'max-lg:[&_h1.tracking-tight]:hidden max-lg:[&_h1.tracking-tight+p]:hidden',
               )}
