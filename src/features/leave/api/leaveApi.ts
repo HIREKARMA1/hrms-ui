@@ -20,8 +20,6 @@ import type {
   BackendLeaveBalance,
   BackendLeaveCalendar,
   BackendLeavePolicyDefault,
-  UpdateLeavePolicyDefaultBody,
-  UpsertLeavePolicyDefaultBody,
   ExpireCarryForwardBody,
   LeaveCalendarArgs,
   LeaveHistoryArgs,
@@ -33,7 +31,9 @@ import type {
   ListLeaveTypesArgs,
   RunAccrualBody,
   RunCarryForwardBody,
+  UpdateLeavePolicyDefaultBody,
   UpdateLeaveTypeBody,
+  UpsertLeavePolicyDefaultBody,
 } from './leaveApi.types'
 import {
   leaveEmployeeFromEmbed,
@@ -487,7 +487,7 @@ export const leaveApi = baseApi.injectEndpoints({
               ? (data as BackendLeavePolicyDefault)
               : null,
         ),
-      invalidatesTags: [DEFAULTS],
+      invalidatesTags: [DEFAULTS, { type: 'Leave', id: 'EMPLOYEE-POLICY-DEFAULTS' }],
     }),
 
     /** PATCH /employee-leave-policies/defaults/:id (employee_leave_policies:assign). */
@@ -510,7 +510,7 @@ export const leaveApi = baseApi.injectEndpoints({
               ? (data as BackendLeavePolicyDefault)
               : null,
         ),
-      invalidatesTags: [DEFAULTS],
+      invalidatesTags: [DEFAULTS, { type: 'Leave', id: 'EMPLOYEE-POLICY-DEFAULTS' }],
     }),
 
     /** POST /employee-leave-policies/adjustments (employee_leave_policies:adjust). */

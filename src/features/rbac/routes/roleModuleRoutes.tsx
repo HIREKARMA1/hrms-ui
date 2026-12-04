@@ -7,7 +7,7 @@ import { AttendanceReportsPage } from '@/features/attendance/pages/AttendanceRep
 import { AttendanceSettingsPage } from '@/features/attendance/pages/AttendanceSettingsPage'
 // import { CheckInPage } from '@/features/attendance/pages/CheckInPage'
 import { DailyAttendancePage } from '@/features/attendance/pages/DailyAttendancePage'
-import { HolidayPage } from '@/features/attendance/pages/HolidayPage'
+import { AttendanceHolidaysPage } from '@/features/attendance/pages/AttendanceHolidaysPage'
 import { OvertimePage } from '@/features/attendance/pages/OvertimePage'
 import { RegularizationPage } from '@/features/attendance/pages/RegularizationPage'
 import { WeeklyOffPage } from '@/features/attendance/pages/WeeklyOffPage'
@@ -265,7 +265,7 @@ export function createOrgRoleModuleRoutes(prefix: RolePrefix): ReactElement[] {
       path={`/${prefix}/attendance/holidays`}
       element={
         <RequireAccess feature="attendance.holidays" featureLabel="Holiday Management">
-          <HolidayPage />
+          <AttendanceHolidaysPage />
         </RequireAccess>
       }
     />,

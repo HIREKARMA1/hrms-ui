@@ -3,8 +3,8 @@ import { cn } from '@/lib/utils'
 import type { Lead, LeadStatus } from '../../types/lead'
 import { formatLeadAge } from '../../utils/formatLeadAge'
 import { leadCompanyLabel } from '../../utils/leadDisplay'
+import { LeadCallStatusPill } from '../LeadCallStatusPill'
 import { LeadPriorityPill } from '../LeadPriorityPill'
-import { LeadStatusPill } from '../LeadStatusPill'
 import {
   LEADS_TABLE_ROW,
   LEADS_TABLE_ROW_ODD,
@@ -54,9 +54,9 @@ export function LeadsPipelineTable({
       <table className="w-full min-w-[1020px] text-left text-sm">
         <thead className={LEADS_TABLE_THEAD}>
           <tr>
-            <th className="px-4 py-3 font-medium">Lead ID</th>
             <th className="px-4 py-3 font-medium">Company</th>
-            <th className="px-4 py-3 font-medium">Contact</th>
+            <th className="px-4 py-3 font-medium">Mail id</th>
+            <th className="px-4 py-3 font-medium">Contact Number</th>
             <th className="px-4 py-3 font-medium">Status</th>
             <th className="px-4 py-3 font-medium">Priority</th>
             <th className="px-4 py-3 font-medium">Owner</th>
@@ -72,16 +72,13 @@ export function LeadsPipelineTable({
               className={cn(LEADS_TABLE_ROW, index % 2 === 1 && LEADS_TABLE_ROW_ODD)}
               onClick={() => onOpenLead(lead.id)}
             >
-              <td className="px-4 py-3 font-mono text-xs text-hrms-text-secondary">{lead.id}</td>
               <td className="px-4 py-3">
                 <p className="font-medium text-hrms-navy">{leadCompanyLabel(lead)}</p>
               </td>
-              <td className="px-4 py-3 text-hrms-text-secondary">
-                <p>{lead.email}</p>
-                <p className="text-xs">{lead.phone}</p>
-              </td>
+              <td className="px-4 py-3 text-hrms-text-secondary">{lead.email || '—'}</td>
+              <td className="px-4 py-3 text-hrms-text-secondary">{lead.phone || '—'}</td>
               <td className="px-4 py-3">
-                <LeadStatusPill status={lead.status} />
+                <LeadCallStatusPill name={lead.callStatusName} />
               </td>
               <td className="px-4 py-3">
                 <LeadPriorityPill priority={lead.priority} />
@@ -90,7 +87,7 @@ export function LeadsPipelineTable({
                 {lead.assignedEmployeeName ?? 'Unassigned'}
               </td>
               <td className="px-4 py-3 text-hrms-text-secondary">
-                {lead.assignedByEmployeeName ?? lead.createdByEmployeeName ?? '—'}
+                {lead.assignedByEmployeeName ?? '—'}
               </td>
               <td className="whitespace-nowrap px-4 py-3 text-xs text-hrms-text-secondary">
                 {formatLeadAge(lead.updatedAt)}

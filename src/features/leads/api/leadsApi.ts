@@ -12,13 +12,19 @@ import type {
   BackendLead,
   BackendLeadPriority,
   BackendLeadStatus,
+  BulkUploadResult,
   CreateLeadBody,
   DuplicateCheckBody,
   DuplicateCheckResult,
+  ImportSheetsBody,
+  ImportSheetsResult,
   LeadAnalyticsArgs,
   LeadAnalyticsResult,
+  LeadEmployeeAnalyticsArgs,
+  LeadEmployeeAnalyticsResult,
   LeadsPage,
   ListLeadsArgs,
+  SheetSyncLogsPage,
   UpdateLeadBody,
   UpdateLeadPriorityBody,
   UpdateLeadStatusBody,
@@ -29,6 +35,7 @@ export const LEADS_MAX_LIMIT = 100
 
 const LIST_TAG = { type: 'Lead' as const, id: 'LIST' }
 const ANALYTICS_TAG = { type: 'Lead' as const, id: 'ANALYTICS' }
+const SHEET_SYNC_TAG = { type: 'LeadSheetSync' as const, id: 'LIST' }
 
 const STATUSES = new Set<BackendLeadStatus>([
   'NEW',
@@ -61,6 +68,7 @@ function listParams(args: ListLeadsArgs) {
   if (args.priority && PRIORITIES.has(args.priority)) params.priority = args.priority
   if (args.sourceId?.trim()) params.sourceId = args.sourceId.trim()
   if (args.categoryId?.trim()) params.categoryId = args.categoryId.trim()
+  if (args.callStatusId?.trim()) params.callStatusId = args.callStatusId.trim()
   if (args.assignedEmployeeId?.trim()) {
     params.assignedEmployeeId = args.assignedEmployeeId.trim()
   }
@@ -111,6 +119,26 @@ export const leadsApi = baseApi.injectEndpoints({
         },
       }),
       transformResponse: (response: ApiResponse<LeadAnalyticsResult>) => unwrapData(response),
+      providesTags: [ANALYTICS_TAG],
+    }),
+
+    /** GET /leads/analytics/employees */
+    getLeadEmployeeAnalytics: build.query<
+      LeadEmployeeAnalyticsResult,
+      LeadEmployeeAnalyticsArgs | void
+    >({
+      query: (args = {}) => ({
+        url: '/leads/analytics/employees',
+        params: {
+          ...(args?.fromDate ? { fromDate: args.fromDate } : {}),
+          ...(args?.toDate ? { toDate: args.toDate } : {}),
+          ...(args?.assignedEmployeeId?.trim()
+            ? { assignedEmployeeId: args.assignedEmployeeId.trim() }
+            : {}),
+        },
+      }),
+      transformResponse: (response: ApiResponse<LeadEmployeeAnalyticsResult>) =>
+        unwrapData(response),
       providesTags: [ANALYTICS_TAG],
     }),
 
@@ -202,6 +230,38 @@ export const leadsApi = baseApi.injectEndpoints({
       }),
       transformResponse: (response: ApiResponse<DuplicateCheckResult>) => unwrapData(response),
     }),
+
+    /** POST /leads/bulk */
+    bulkUploadLeads: build.mutation<BulkUploadResult, FormData>({
+      query: (body) => ({
+        url: '/leads/bulk',
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (response: ApiResponse<BulkUploadResult>) => unwrapData(response),
+      invalidatesTags: [LIST_TAG, ANALYTICS_TAG],
+    }),
+
+    /** POST /leads/import/sheets */
+    importLeadsFromSheets: build.mutation<ImportSheetsResult, ImportSheetsBody | void>({
+      query: (body = {}) => ({
+        url: '/leads/import/sheets',
+        method: 'POST',
+        body: body ?? {},
+      }),
+      transformResponse: (response: ApiResponse<ImportSheetsResult>) => unwrapData(response),
+      invalidatesTags: [LIST_TAG, ANALYTICS_TAG, SHEET_SYNC_TAG],
+    }),
+
+    /** GET /leads/import/sheets/logs */
+    listLeadSheetSyncLogs: build.query<SheetSyncLogsPage, { limit?: number } | void>({
+      query: (args = {}) => ({
+        url: '/leads/import/sheets/logs',
+        params: { limit: args?.limit ?? 10 },
+      }),
+      transformResponse: (response: ApiResponse<SheetSyncLogsPage>) => unwrapData(response),
+      providesTags: [SHEET_SYNC_TAG],
+    }),
   }),
 })
 
@@ -209,6 +269,7 @@ export const {
   useListLeadsQuery,
   useGetLeadQuery,
   useGetLeadAnalyticsQuery,
+  useGetLeadEmployeeAnalyticsQuery,
   useCreateLeadMutation,
   useUpdateLeadMutation,
   useDeleteLeadMutation,
@@ -217,6 +278,9 @@ export const {
   useUpdateLeadPriorityMutation,
   useAddLeadNoteMutation,
   useCheckLeadDuplicatesMutation,
+  useBulkUploadLeadsMutation,
+  useImportLeadsFromSheetsMutation,
+  useListLeadSheetSyncLogsQuery,
   useLazyListLeadsQuery,
   useLazyGetLeadQuery,
 } = leadsApi

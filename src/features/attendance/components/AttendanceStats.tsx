@@ -8,15 +8,21 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { OverviewStatLink } from '@/components/navigation/OverviewStatLink'
 
 import { Card, CardContent } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getApiErrorMessage } from '@/services/api/errors'
 
 import { useAttendanceOverviewTodayMetrics } from '../hooks/useAttendanceOverviewTodayMetrics'
+import {
+  attendanceOverviewStatPath,
+  type AttendanceOverviewStatId,
+} from '@/features/employees/utils/employeeOverviewStatLinks'
 
 type StatCard = {
-  id: string
+  id: AttendanceOverviewStatId
   label: string
   value: number
   icon: LucideIcon
@@ -25,7 +31,11 @@ type StatCard = {
   footnoteClassName?: string
 }
 
-export function AttendanceStats() {
+type AttendanceStatsProps = {
+  linkBase?: `/hradmin` | `/superadmin`
+}
+
+export function AttendanceStats({ linkBase }: AttendanceStatsProps = {}) {
   const metrics = useAttendanceOverviewTodayMetrics()
 
   const cards: StatCard[] = [
@@ -116,8 +126,11 @@ export function AttendanceStats() {
             stat.id === 'half'
               ? metrics.halfDayLoading && metrics.halfDayToday === 0
               : metrics.statsLoading
-          return (
-            <Card key={stat.id} className="border-border-soft shadow-sm">
+          const to = linkBase ? attendanceOverviewStatPath(linkBase, stat.id) : undefined
+          const card = (
+            <Card
+              className={cn('border-border-soft shadow-sm', to && 'transition-shadow hover:shadow-md')}
+            >
               <CardContent className="flex items-start justify-between gap-3 p-5">
                 <div>
                   <p className="text-sm font-medium text-text-secondary">{stat.label}</p>
@@ -135,6 +148,19 @@ export function AttendanceStats() {
                 </div>
               </CardContent>
             </Card>
+          )
+          if (!to) {
+            return <div key={stat.id}>{card}</div>
+          }
+          return (
+            <OverviewStatLink
+              key={stat.id}
+              to={to}
+              className="block cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
+              aria-label={`${stat.label}: ${stat.value}. Open related section`}
+            >
+              {card}
+            </OverviewStatLink>
           )
         })}
       </div>

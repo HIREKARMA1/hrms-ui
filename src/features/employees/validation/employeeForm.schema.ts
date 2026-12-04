@@ -92,7 +92,7 @@ export const employeeCreateExtrasSchema = z.object({
   role: z.enum(['EMPLOYEE', 'HR_ADMIN', 'MANAGER', 'SUPER_ADMIN']),
   aadhaar: z.string().trim().regex(AADHAAR_RE, 'Aadhaar must be 12 digits.'),
   pan: z.string().trim().regex(PAN_RE, 'PAN must look like ABCDE1234F.'),
-  deviceId: requiredTrimmed('Device ID'),
+  deviceId: requiredTrimmed('Biometric device code'),
   uanNumber: z.string().optional(),
   deviceUserId: z.string().optional(),
   departmentId: z.string().optional(),
@@ -169,6 +169,10 @@ export function validateEmployeeCreate(
 
   if (!isHttpUrl(form.profilePictureUrl.trim())) {
     errors.push('Profile Photo is required. Upload a photo first.')
+  }
+
+  if (!extras.departmentId.trim()) {
+    errors.push('Department is required.')
   }
 
   for (const { field, label } of EMPLOYEE_DOCUMENT_FIELDS) {

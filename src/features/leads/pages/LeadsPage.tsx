@@ -21,6 +21,7 @@ import { LeadFormDialog } from '../components/LeadFormDialog'
 import { AllLeadsTab } from '../components/list/AllLeadsTab'
 import { ScopedLeadsListTab } from '../components/list/ScopedLeadsListTab'
 import { LeadsOverviewTab } from '../components/overview/LeadsOverviewTab'
+import { LeadsTeamPerformanceTab } from '../components/performance/LeadsTeamPerformanceTab'
 import { LeadsPageHeader } from '../components/LeadsPageHeader'
 import { LeadsPipelineTab } from '../components/pipeline/LeadsPipelineTab'
 import { LeadsProvider } from '../context/LeadsProvider'
@@ -125,6 +126,9 @@ function LeadsPagePanels() {
             canDeleteLeads={canDeleteLeads}
             canAssignLeads={canAssignLeads}
           />
+        ) : null}
+        {activeTab === 'Team Performance' && showAdminPanels ? (
+          <LeadsTeamPerformanceTab onNavigate={goToTab} />
         ) : null}
         {activeTab === 'My Leads' ? (
           <ScopedLeadsListTab

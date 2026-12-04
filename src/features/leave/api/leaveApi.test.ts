@@ -733,28 +733,36 @@ describe('leave endpoints', () => {
       calls.push(request)
       const path = new URL(request.url).pathname
       if (path.endsWith('/defaults') && request.method === 'POST') {
-        return jsonResponse(201, envelope({
-          id: 'd2',
-          leaveTypeId: 'lt-sl',
-          leaveTypeCode: 'SL',
-          leaveTypeName: 'Sick Leave',
-          annualEntitlement: 6,
-          monthlyAccrualAmount: 0,
-          grantMode: 'ANNUAL_GRANT',
-          isActive: true,
-        }))
+        return jsonResponse(
+          201,
+          envelope({
+            id: 'd2',
+            leaveTypeId: 'lt-sl',
+            leaveTypeCode: 'SL',
+            leaveTypeName: 'Sick Leave',
+            annualEntitlement: 6,
+            monthlyAccrualAmount: 0,
+            grantMode: 'ANNUAL_GRANT',
+            isActive: true,
+          }),
+        )
       }
       if (path.includes('/defaults/') && request.method === 'PATCH') {
-        return jsonResponse(200, envelope({
-          id: 'd2',
-          leaveTypeId: 'lt-sl',
-          leaveTypeCode: 'SL',
-          leaveTypeName: 'Sick Leave',
-          annualEntitlement: 8,
-          monthlyAccrualAmount: 0,
-          grantMode: 'ANNUAL_GRANT',
-          isActive: true,
-        }))
+        return jsonResponse(
+          200,
+          envelope({
+            id: 'd1',
+            leaveTypeId: 'lt-cl',
+            leaveTypeCode: 'CL',
+            leaveTypeName: 'Casual Leave',
+            annualEntitlement: 15,
+            monthlyAccrualAmount: 1.25,
+            grantMode: 'MONTHLY_ACCRUAL',
+            isActive: true,
+            updatedByUserId: 'user-hr',
+            updatedAt: '2026-12-03T00:00:00.000Z',
+          }),
+        )
       }
       return jsonResponse(404, envelope(null))
     })
@@ -770,11 +778,27 @@ describe('leave endpoints', () => {
       )
       .unwrap()
     expect(created.id).toBe('d2')
-    expect(JSON.parse(await calls[0].text())).toMatchObject({ leaveTypeId: 'lt-sl', annualEntitlement: 6 })
+    expect(JSON.parse(await calls[0]!.text())).toMatchObject({ leaveTypeId: 'lt-sl', annualEntitlement: 6 })
 
     const updated = await store
-      .dispatch(leaveApi.endpoints.updateLeavePolicyDefault.initiate({ id: 'd2', body: { annualEntitlement: 8 } }))
+      .dispatch(
+        leaveApi.endpoints.updateLeavePolicyDefault.initiate({
+          id: 'd1',
+          body: {
+            annualEntitlement: 15,
+            monthlyAccrualAmount: 1.25,
+            grantMode: 'MONTHLY_ACCRUAL',
+            isActive: true,
+          },
+        }),
+      )
       .unwrap()
-    expect(updated.annualEntitlement).toBe(8)
+    expect(updated.annualEntitlement).toBe(15)
+    expect(JSON.parse(await calls[1]!.clone().text())).toEqual({
+      annualEntitlement: 15,
+      monthlyAccrualAmount: 1.25,
+      grantMode: 'MONTHLY_ACCRUAL',
+      isActive: true,
+    })
   })
 })

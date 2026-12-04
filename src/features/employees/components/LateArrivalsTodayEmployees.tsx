@@ -87,7 +87,7 @@ export function LateArrivalsTodayEmployees() {
     : null
 
   return (
-    <Card className="border-border-soft shadow-sm">
+    <Card id="attendance-late-today" className="scroll-mt-24 border-border-soft shadow-sm">
       <CardHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <CardTitle className="flex items-center gap-2">

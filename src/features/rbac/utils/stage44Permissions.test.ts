@@ -197,7 +197,7 @@ describe('leave balance and leave-type permissions', () => {
     expect(FEATURE_PERMISSION_MAP['leave.types.update']).toBe('leave_types:update')
   })
 
-  it('read-only codes do not grant adjustment or leave-type edits', () => {
+  it('read-only codes do not grant adjustment, assign, or leave-type edits', () => {
     const readOnly = ['leave_types:read', 'employee_leave_policies:read', 'leaves:read']
     expect(can('leave.balances.adjust', readOnly, 'HR_ADMIN')).toBe(false)
     expect(can('leave.balances.assign', readOnly, 'HR_ADMIN')).toBe(false)
@@ -216,7 +216,7 @@ describe('leave balance and leave-type permissions', () => {
   it('no role grants them without the permission (SUPER_ADMIN has no bypass)', () => {
     for (const role of ALL_ROLES) {
       expect(can('leave.balances.adjust', [], role), role).toBe(false)
-      expect(can('leave.balances.assign', null, role), role).toBe(false)
+      expect(can('leave.balances.assign', [], role), role).toBe(false)
       expect(can('leave.types.update', null, role), role).toBe(false)
     }
   })

@@ -402,6 +402,8 @@ export type BackendLeavePolicyDefault = {
   monthlyAccrualAmount: number
   grantMode: BackendGrantMode
   isActive: boolean
+  updatedByUserId?: string | null
+  updatedAt?: string
 }
 
 /** POST /employee-leave-policies/defaults body. */
@@ -415,10 +417,10 @@ export type UpsertLeavePolicyDefaultBody = {
 
 /** PATCH /employee-leave-policies/defaults/:id body. */
 export type UpdateLeavePolicyDefaultBody = {
-  annualEntitlement?: number
-  monthlyAccrualAmount?: number
-  grantMode?: BackendGrantMode
-  isActive?: boolean
+  annualEntitlement: number
+  monthlyAccrualAmount: number
+  grantMode: BackendGrantMode
+  isActive: boolean
 }
 
 /** POST /employee-leave-policies/adjustments body (adjustLeaveBalanceSchema, strict). */

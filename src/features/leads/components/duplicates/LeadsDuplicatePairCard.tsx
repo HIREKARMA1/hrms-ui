@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 
 import type { LeadDuplicatePair } from '../../utils/leadDuplicatePairs'
 import { LEADS_DUPLICATE_PAIR_HEADER, LEADS_MATCH_HIGHLIGHT } from '../shared/leadsUi'
-import { LeadStatusPill } from '../LeadStatusPill'
+import { LeadCallStatusPill } from '../LeadCallStatusPill'
 
 type LeadsDuplicatePairCardProps = {
   pair: LeadDuplicatePair
@@ -86,7 +86,7 @@ function DuplicateLeadSide({
         </div>
       </dl>
       <div className="mt-2.5">
-        <LeadStatusPill status={lead.status} />
+        <LeadCallStatusPill name={lead.callStatusName} />
       </div>
       <Button type="button" size="sm" variant="outline" className="mt-3 w-full" onClick={onOpen}>
         Open lead

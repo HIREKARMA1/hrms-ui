@@ -5,7 +5,11 @@
 import { useCallback, useEffect } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 
-import type { UserRole } from '@/features/leave/constants/userRoles'
+import {
+  isSuperAdminExperience,
+  type UserRole,
+} from '@/features/leave/constants/userRoles'
+import { adminWorkspaceFromPath } from '@/features/rbac/utils/adminWorkspaceFromPath'
 
 import type { PayrollPageTabId } from './usePayrollPageTabs'
 import { payrollBaseFromPathname } from '../utils/payrollModuleBasePath'
@@ -24,10 +28,13 @@ export function usePayrollRoute(role: UserRole) {
   const payrollBase = payrollBaseFromPathname(location.pathname)
 
   useEffect(() => {
-    // Settings page removed — send bookmarks to Overview.
     if (isPayrollSettingsPath(location.pathname)) {
-      navigate(payrollPathForTab('Overview', payrollBase), { replace: true })
-      return
+      const onSuperAdminPayroll = adminWorkspaceFromPath(location.pathname) === '/superadmin'
+      const mayOpenSettings = onSuperAdminPayroll && isSuperAdminExperience(role)
+      if (!mayOpenSettings) {
+        navigate(payrollPathForTab('Overview', payrollBase), { replace: true })
+        return
+      }
     }
     const nonHr = payrollNonHrOverviewRedirect(role, location.pathname)
     if (nonHr) {

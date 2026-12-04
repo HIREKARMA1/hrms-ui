@@ -1,6 +1,8 @@
 import { Eye, Filter, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+
+import { adminWorkspaceFromPath } from '@/features/rbac/utils/adminWorkspaceFromPath'
 
 import { Feature } from '@/features/rbac/components/Feature'
 import { Badge } from '@/components/ui/badge'
@@ -53,14 +55,9 @@ import {
   useListDepartmentsQuery,
   useUpdateDepartmentMutation,
 } from '../api/departmentsApi'
-import {
-  departmentsMock,
-  designationsMock,
-} from '../mocks/organizationMocks'
 import type {
   DepartmentRecord,
   DepartmentStatus,
-  DesignationRecord,
 } from '../types/organization.types'
 import {
   EMPTY_DEPARTMENT_FILTERS,
@@ -1093,155 +1090,35 @@ function DepartmentsSection() {
   )
 }
 
-/** Designations sidebar route — kept without the shared horizontal tab bar. */
+/** Designations sidebar route — designation is stored on each employee (no master API yet). */
 function DesignationsSection() {
-  const [designations, setDesignations] = useState(() =>
-    structuredClone(designationsMock),
-  )
-  const [departments] = useState(() => structuredClone(departmentsMock))
-  const [formOpen, setFormOpen] = useState(false)
-  const [form, setForm] = useState({
-    title: '',
-    departmentName: departmentsMock[0]?.name ?? 'Engineering',
-    level: 'L3',
-  })
-
-  const saveDesignation = () => {
-    if (!form.title.trim()) return
-    const record: DesignationRecord = {
-      id: `des-${Date.now()}`,
-      title: form.title.trim(),
-      departmentName: form.departmentName,
-      level: form.level,
-    }
-    setDesignations((prev) => [record, ...prev])
-    setFormOpen(false)
-  }
+  const { pathname } = useLocation()
+  const workspace = adminWorkspaceFromPath(pathname) ?? '/hradmin'
+  const directoryPath = `${workspace}/employees/directory`
 
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5 pb-8">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-[#17213A]">
-            Designations
-          </h1>
-          <p className="text-sm text-[#667085]">
-            Manage designation titles and levels by department.
-          </p>
-        </div>
-        <Feature name="employee.organization.edit">
-          <Button
-            type="button"
-            className="h-10 gap-2 rounded-lg bg-[#0F766E] text-white hover:bg-[#0D9488]"
-            onClick={() => setFormOpen(true)}
-          >
-            <Plus className="h-4 w-4" />
-            Add Designation
-          </Button>
-        </Feature>
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-[#17213A]">Designations</h1>
+        <p className="text-sm text-[#667085]">
+          Designation is maintained on each employee record. There is no separate designation master list in the API yet.
+        </p>
       </header>
 
-      <div className="overflow-hidden rounded-xl border border-[#E2E6EF] bg-white">
-        <Table>
-          <TableHeader>
-            <TableRow className="border-[#E2E6EF] hover:bg-transparent">
-              <TableHead className="h-11 text-xs font-semibold text-[#667085] uppercase">
-                Title
-              </TableHead>
-              <TableHead className="h-11 text-xs font-semibold text-[#667085] uppercase">
-                Department
-              </TableHead>
-              <TableHead className="h-11 text-xs font-semibold text-[#667085] uppercase">
-                Level
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {designations.map((item) => (
-              <TableRow
-                key={item.id}
-                className="border-[#E2E6EF] hover:bg-[#F7F8FC]"
-              >
-                <TableCell className="font-semibold text-[#17213A]">
-                  {item.title}
-                </TableCell>
-                <TableCell className="text-[#344054]">
-                  {item.departmentName}
-                </TableCell>
-                <TableCell className="text-[#344054]">{item.level}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-
-      <Dialog open={formOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="rounded-xl sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-[#17213A]">Add Designation</DialogTitle>
-          </DialogHeader>
-          <div className="grid gap-4">
-            <div className="space-y-2">
-              <Label>Title</Label>
-              <Input
-                value={form.title}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, title: e.target.value }))
-                }
-                className="rounded-lg border-[#E2E6EF]"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Department</Label>
-              <Select
-                value={form.departmentName}
-                onValueChange={(value) =>
-                  setForm((f) => ({ ...f, departmentName: value }))
-                }
-              >
-                <SelectTrigger className="rounded-lg border-[#E2E6EF]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {departments.map((d) => (
-                    <SelectItem key={d.id} value={d.name}>
-                      {d.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Level</Label>
-              <Input
-                value={form.level}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, level: e.target.value }))
-                }
-                className="rounded-lg border-[#E2E6EF]"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-lg border-[#E2E6EF]"
-              onClick={() => setFormOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              className="rounded-lg bg-[#0F766E] text-white hover:bg-[#0D9488]"
-              onClick={saveDesignation}
-              disabled={!form.title.trim()}
-            >
-              Save
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <Card className="border-[#E2E6EF]">
+        <CardHeader>
+          <CardTitle className="text-base text-[#17213A]">Review in Employee Directory</CardTitle>
+          <CardDescription>
+            Open the directory to search employees and view or edit designation on each profile.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild className="bg-[#0F766E] hover:bg-[#0D9488]">
+            <Link to={directoryPath}>Open Employee Directory</Link>
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   )
 }
+

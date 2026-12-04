@@ -3,6 +3,8 @@ import { Copy, GitBranch, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 import type { LeadsPageTabId } from '../../hooks/useLeadsPageTabs'
+import { LeadSheetsImportControls } from '../LeadSheetsImportControls'
+import { LeadCallStatusAddControls } from '../taxonomy/LeadCallStatusAddControls'
 import { LeadTaxonomyAddControls } from '../taxonomy/LeadTaxonomyAddControls'
 import { OVERVIEW_FOCUS, OVERVIEW_MOTION } from './leadsOverviewUi'
 
@@ -42,6 +44,8 @@ export function LeadsOverviewQuickActions({
           </button>
         ) : null}
         <LeadTaxonomyAddControls variant="overview" />
+        <LeadCallStatusAddControls variant="overview" />
+        <LeadSheetsImportControls />
         <button
           type="button"
           onClick={() => onNavigate('Pipeline')}

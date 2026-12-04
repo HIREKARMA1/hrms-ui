@@ -18,11 +18,8 @@ export function OfficeCalendarHolidaySourceNote({
     <p className={CALENDAR_INFO_BANNER}>
       {holidaysSource === 'api' ? (
         <>
-          Holiday list is loaded from <strong className="font-medium">GET /holidays</strong> for the
-          selected year. Create, update, and delete use{' '}
-          <strong className="font-medium">POST /holidays</strong>,{' '}
-          <strong className="font-medium">PATCH /holidays/{'{'}id{'}'}</strong>, and{' '}
-          <strong className="font-medium">DELETE /holidays/{'{'}id{'}'}</strong>.
+          Holidays for the selected year are loaded from your organization. You can create, update, or
+          remove holidays when you have permission.
         </>
       ) : (
         <>

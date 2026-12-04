@@ -487,25 +487,94 @@ describe('server-mode screens', () => {
     expect(html).toContain('Comp-off requests are not available from the server yet.')
   })
 
-  it('gates server balances on create-on-behalf and the employee directory', () => {
-    expect(render(createElement(ApiBalancesTab), { features: ['leave.balances'], snapshot: serverSnapshot() })).toContain('needs the permission to apply leave on behalf')
-    expect(render(createElement(ApiBalancesTab), { features: ['leave.balances', 'leave.createOnBehalf'], snapshot: serverSnapshot() })).toContain(
-      'Listing employees needs access to the employee directory.',
+  it('gates server balances on leave policy read permission', () => {
+    expect(render(createElement(ApiBalancesTab), { features: ['leave.requests'], snapshot: serverSnapshot() })).toContain(
+      'You need employee leave policy read permission to load balances.',
     )
-    const listed = render(createElement(ApiBalancesTab), {
-      features: ['leave.balances', 'leave.createOnBehalf', 'employee.directory'],
-      snapshot: serverSnapshot({ employeeDirectory: true }),
+    const withPolicyRead = render(createElement(ApiBalancesTab), {
+      features: ['leave.balances', 'leave.requests'],
+      snapshot: serverSnapshot(),
     })
-    expect(listed).toContain('Asha Rao')
+    expect(withPolicyRead).toContain('Employee balances')
   })
 
   it('renders server leave types on settings', () => {
     const html = render(createElement(ApiLeaveSettingsTab), { features: ['leave.types'], snapshot: serverSnapshot() })
-    expect(html).toContain('Leave types and approval workflows are saved to the server')
+    expect(html).toContain('Leave types, approval workflows, and entitlement defaults are saved to the server')
     expect(html).toContain('Casual Leave')
     expect(html).toContain('Illness')
     expect(html).not.toContain('Entitlement defaults')
     expect(html).not.toContain('Approval workflows')
+  })
+
+  it('shows entitlement defaults with Edit when assign permission is present', async () => {
+    stubFetch((request) => {
+      const path = new URL(request.url).pathname
+      if (path.endsWith('/employee-leave-policies/defaults')) {
+        return jsonResponse(
+          200,
+          envelope([
+            {
+              id: 'd1',
+              leaveTypeId: 'lt-cl',
+              leaveTypeCode: 'CL',
+              leaveTypeName: 'Casual Leave',
+              annualEntitlement: 12,
+              monthlyAccrualAmount: 1,
+              grantMode: 'MONTHLY_ACCRUAL',
+              isActive: true,
+            },
+          ]),
+        )
+      }
+      return jsonResponse(200, envelope({ items: [], pagination: pagination(0) }))
+    })
+    const store = makeStore()
+    const pending = store.dispatch(leaveApi.endpoints.listLeavePolicyDefaults.initiate())
+    await pending
+    const html = render(createElement(ApiLeaveSettingsTab), {
+      features: ['leave.types', 'leave.balances', 'leave.balances.assign'],
+      snapshot: serverSnapshot(),
+      store,
+    })
+    expect(html).toContain('Entitlement defaults')
+    expect(html).toContain('Casual Leave (CL)')
+    expect(html).toContain('Monthly accrual')
+    expect(html).toContain('Edit')
+  })
+
+  it('hides entitlement Edit without assign permission', async () => {
+    stubFetch((request) => {
+      const path = new URL(request.url).pathname
+      if (path.endsWith('/employee-leave-policies/defaults')) {
+        return jsonResponse(
+          200,
+          envelope([
+            {
+              id: 'd1',
+              leaveTypeId: 'lt-cl',
+              leaveTypeCode: 'CL',
+              leaveTypeName: 'Casual Leave',
+              annualEntitlement: 12,
+              monthlyAccrualAmount: 1,
+              grantMode: 'MONTHLY_ACCRUAL',
+              isActive: true,
+            },
+          ]),
+        )
+      }
+      return jsonResponse(200, envelope({ items: [], pagination: pagination(0) }))
+    })
+    const store = makeStore()
+    await store.dispatch(leaveApi.endpoints.listLeavePolicyDefaults.initiate())
+    const html = render(createElement(ApiLeaveSettingsTab), {
+      features: ['leave.types', 'leave.balances'],
+      snapshot: serverSnapshot(),
+      store,
+    })
+    expect(html).toContain('Entitlement defaults')
+    expect(html).toContain('Casual Leave (CL)')
+    expect(html).not.toContain('>Edit<')
   })
 
   it('shows approval workflows when leave list read is allowed', () => {

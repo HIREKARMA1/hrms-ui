@@ -153,6 +153,15 @@ function pageTags(page: PermissionsPage | undefined) {
   ]
 }
 
+/** When the API omits totalPages but total > 0, still walk every page. */
+function effectiveCatalogTotalPages(pagination: PermissionsPagination, itemCount: number) {
+  if (pagination.totalPages > 0) return pagination.totalPages
+  if (pagination.total > 0) {
+    return Math.ceil(pagination.total / Math.max(pagination.limit, 1))
+  }
+  return itemCount > 0 ? 1 : 0
+}
+
 export const permissionsApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     /** GET /permissions (permissions:read) — catalogue only. */
@@ -187,9 +196,12 @@ export const permissionsApi = baseApi.injectEndpoints({
 
           const normalized = normalizePermissionsPage(result.data)
           collected.push(...normalized.items)
-          totalPages = Math.max(normalized.pagination.totalPages, 1)
+          totalPages = effectiveCatalogTotalPages(
+            normalized.pagination,
+            normalized.items.length,
+          )
           page += 1
-        } while (page <= totalPages)
+        } while (page <= totalPages && totalPages > 0)
 
         return { data: collected }
       },

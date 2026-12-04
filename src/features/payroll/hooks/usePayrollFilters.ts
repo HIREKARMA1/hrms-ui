@@ -9,14 +9,17 @@ import type { EmployeeWithComputed, PaymentStatus } from '../types/payroll'
 
 type UsePayrollFiltersOptions = {
   employees: EmployeeWithComputed[]
+  /** Applied once on mount (e.g. from ?status= deep link). */
+  initialStatus?: PaymentStatus | null
 }
 
-export function usePayrollFilters({ employees }: UsePayrollFiltersOptions) {
+export function usePayrollFilters({ employees, initialStatus = null }: UsePayrollFiltersOptions) {
   const [searchQuery, setSearchQuery] = useState('')
   const [department, setDepartment] = useState<string>('all')
-  const [statusFilter, setStatusFilter] = useState<PaymentStatus | 'all'>('all')
-  const [statusCardFilter, setStatusCardFilter] =
-    useState<PaymentStatus | null>(null)
+  const [statusFilter, setStatusFilter] = useState<PaymentStatus | 'all'>(
+    initialStatus ?? 'all',
+  )
+  const [statusCardFilter, setStatusCardFilter] = useState<PaymentStatus | null>(null)
 
   const filteredEmployees = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
@@ -47,6 +50,7 @@ export function usePayrollFilters({ employees }: UsePayrollFiltersOptions) {
     statusFilter,
     setStatusFilter,
     statusCardFilter,
+    setStatusCardFilter,
     toggleStatusCard,
     filteredEmployees,
   }

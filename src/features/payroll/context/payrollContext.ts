@@ -37,6 +37,9 @@ export type PayrollContextValue = {
   loading: boolean
   error: string | null
   warning: string | null
+  settingsReadOnly: boolean
+  settingsNotice: string | null
+  settingsFromApi: boolean
   reload: () => void
   saveSettings: (settings: PayrollSettings) => Promise<void>
   saveSalaryStructure: (structure: SalaryStructure, reason: string) => Promise<void>

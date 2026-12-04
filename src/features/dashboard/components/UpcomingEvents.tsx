@@ -44,7 +44,7 @@ export function UpcomingEvents() {
       title="Upcoming Events"
       description={
         shouldFetch
-          ? 'From GET /calendar/widget/upcoming'
+          ? 'Upcoming events from the company calendar.'
           : 'Calendar access is not available for this session.'
       }
     >

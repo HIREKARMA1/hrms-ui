@@ -4,6 +4,7 @@
  */
 
 import type { LucideIcon } from 'lucide-react'
+import { OverviewStatLink } from '@/components/navigation/OverviewStatLink'
 
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
@@ -20,6 +21,8 @@ export type LeaveStatItem = {
   icon: LucideIcon
   tone: LeaveStatTone
   valueVariant?: LeaveStatValueVariant
+  /** In-app navigation when the overview stat is clickable (HR / Super Admin). */
+  to?: string
 }
 
 const toneTile: Record<LeaveStatTone, string> = {
@@ -89,10 +92,12 @@ export function LeaveStatGrid({ items, loading = false, chrome = 'default' }: Le
       <div className="grid grid-cols-1 gap-4 min-[520px]:grid-cols-2 min-[980px]:grid-cols-4">
         {items.slice(0, 4).map((item) => {
           const Icon = item.icon
-          return (
+          const article = (
             <article
-              key={item.label}
-              className="rounded-[14px] border border-[#E2E6EF] bg-white p-5"
+              className={cn(
+                'rounded-[14px] border border-[#E2E6EF] bg-white p-5',
+                item.to && 'transition-shadow hover:shadow-md',
+              )}
             >
               <div className="flex items-start justify-between gap-3">
                 <p className="text-[13px] font-medium text-[#667085]">{item.label}</p>
@@ -112,6 +117,19 @@ export function LeaveStatGrid({ items, loading = false, chrome = 'default' }: Le
                 <p className="mt-2 text-[12.5px] leading-snug text-[#98A2B3]">{item.detail}</p>
               ) : null}
             </article>
+          )
+          if (!item.to) {
+            return <div key={item.label}>{article}</div>
+          }
+          return (
+            <OverviewStatLink
+              key={item.label}
+              to={item.to}
+              className="block cursor-pointer rounded-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:ring-offset-2"
+              aria-label={`${item.label}: ${item.value}. Open related section`}
+            >
+              {article}
+            </OverviewStatLink>
           )
         })}
       </div>
