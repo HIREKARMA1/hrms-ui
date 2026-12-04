@@ -22,12 +22,14 @@ export function PayrollPageHeader({ viewer, role, onRoleChange }: PayrollPageHea
   const hrView = isHrAdminExperience(role)
 
   return (
-    <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+    <div className="flex w-full min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
       <div className="min-w-0">
-        <h1 className="m-0 text-2xl font-bold leading-tight tracking-tight text-hrms-navy">Payroll Management</h1>
+        <h1 className="m-0 text-xl font-bold leading-snug text-hrms-navy sm:text-2xl sm:tracking-tight">
+          Payroll Management
+        </h1>
         <SignedInAs viewer={viewer} />
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+      <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
         {viewer.source === 'demo' ? <LeaveDemoViewSelect value={role} onChange={onRoleChange} /> : null}
         {hrView ? <PayrollHrToolbar /> : <PayrollMonthField />}
       </div>

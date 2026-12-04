@@ -11,7 +11,6 @@ import {
   PayrollDialogRoot,
 } from '@/features/payroll/components/shared/PayrollDialog'
 
-import { useOfficeCalendar } from '../hooks/useOfficeCalendar'
 import { useOfficeEventFormDialog } from '../hooks/useOfficeEventFormDialog'
 import type { OfficeCalendarEvent } from '../types/officeCalendar'
 import { OfficeEventFormFields } from './events/OfficeEventFormFields'
@@ -34,7 +33,6 @@ export function OfficeEventFormDialog({
   defaultStartDate,
   onSaved,
 }: OfficeEventFormDialogProps) {
-  const { eventsSource } = useOfficeCalendar()
   const { draft, setDraft, error, saving, handleSubmit } = useOfficeEventFormDialog({
     open,
     mode,
@@ -58,11 +56,9 @@ export function OfficeEventFormDialog({
               <PayrollDialogHeader
                 title={mode === 'create' ? 'Schedule event' : 'Edit event'}
                 description={
-                  eventsSource === 'api'
-                    ? mode === 'create'
-                      ? 'Creates the event with POST /calendar/events.'
-                      : 'Updates the event with PATCH /calendar/events/{id}.'
-                    : 'Saved to the mock calendar store until API is connected.'
+                  mode === 'create'
+                    ? 'Add a company calendar event for your team.'
+                    : 'Update this calendar event.'
                 }
               />
               <PayrollDialogCloseButton />
