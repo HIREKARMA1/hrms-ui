@@ -21,6 +21,7 @@ import { FinanceInvoicesPage } from '@/features/finance/pages/FinanceInvoicesPag
 
 import { PayrollPageHeader } from '../components/PayrollPageHeader'
 import { PayrollErrorState } from '../components/PayrollErrorState'
+import { RunPayrollDialog } from '../components/RunPayrollDialog'
 import { PayrollSkeleton } from '../components/PayrollSkeleton'
 import { PayrollSettingsTab } from '../components/settings/PayrollSettingsTab'
 import { PayrollOverviewTab } from '../components/overview/PayrollOverviewTab'
@@ -91,6 +92,7 @@ function PayrollPagePanels() {
           </>
         ) : null}
       </section>
+      {isHrAdminExperience(role) ? <RunPayrollDialog /> : null}
     </div>
   )
 }

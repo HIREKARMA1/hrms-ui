@@ -1,4 +1,4 @@
-import { Bell, LogOut } from 'lucide-react'
+import { LogOut } from 'lucide-react'
 
 import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
 import { useSignOut } from '@/features/auth/hooks/useSignOut'
@@ -49,13 +49,6 @@ export function EmployeeMobileHeader({
           <p className="text-[12px] font-medium text-white/65">Welcome back</p>
           <p className="truncate text-[15px] font-semibold text-white">{displayName}</p>
         </div>
-        <button
-          type="button"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white"
-          aria-label="Notifications"
-        >
-          <Bell className="h-[18px] w-[18px]" strokeWidth={1.8} />
-        </button>
         <button
           type="button"
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white disabled:opacity-60"

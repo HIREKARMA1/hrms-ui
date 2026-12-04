@@ -77,7 +77,11 @@ export function StructureDetailPanel({ structure, onClose }: StructureDetailPane
         <PayrollDialogContent size="md" className="flex max-h-[min(90vh,720px)] flex-col p-0">
           <PayrollDialogHeader
             title={draft.employeeName}
-            description={`${draft.id} · ${draft.department}`}
+            description={
+              draft.id.startsWith('new-')
+                ? `${draft.employeeCode ?? draft.employeeId} · ${draft.department} · New structure`
+                : `${draft.employeeCode ?? draft.employeeId} · ${draft.department}`
+            }
           />
           <div
             role="tablist"
