@@ -33,9 +33,19 @@ type LeaveStatGridProps = {
   items: LeaveStatItem[]
   loading?: boolean
   chrome?: 'default' | 'overview'
+  /** Max cards to render (default 4 for tab summaries; employee dashboard may pass more). */
+  itemLimit?: number
+  /** Skeleton placeholders while loading (defaults to min(itemLimit, 4)). */
+  skeletonCount?: number
 }
 
-function LeaveStatGridSkeleton({ overview }: { overview?: boolean }) {
+function LeaveStatGridSkeleton({
+  overview,
+  count,
+}: {
+  overview?: boolean
+  count: number
+}) {
   const cardClass = overview
     ? 'rounded-[14px] border border-[#E2E6EF] bg-white shadow-none'
     : 'rounded-2xl border-border-soft shadow-sm'
@@ -48,7 +58,7 @@ function LeaveStatGridSkeleton({ overview }: { overview?: boolean }) {
       aria-busy="true"
       aria-label="Loading summary"
     >
-      {[0, 1, 2, 3].map((key) => (
+      {Array.from({ length: count }, (_, key) => (
         <Card key={key} className={cardClass}>
           <CardContent className="flex items-start justify-between gap-3 p-5">
             <div className="min-w-0 flex-1 space-y-2">
@@ -63,17 +73,26 @@ function LeaveStatGridSkeleton({ overview }: { overview?: boolean }) {
   )
 }
 
-export function LeaveStatGrid({ items, loading = false, chrome = 'default' }: LeaveStatGridProps) {
+export function LeaveStatGrid({
+  items,
+  loading = false,
+  chrome = 'default',
+  itemLimit = 4,
+  skeletonCount,
+}: LeaveStatGridProps) {
   const overview = chrome === 'overview'
+  const limit = Math.max(1, itemLimit)
+  const visibleItems = items.slice(0, limit)
+  const skeletons = skeletonCount ?? Math.min(limit, 4)
 
   if (loading) {
-    return <LeaveStatGridSkeleton overview={overview} />
+    return <LeaveStatGridSkeleton overview={overview} count={skeletons} />
   }
 
   if (overview) {
     return (
       <div className="grid grid-cols-1 gap-4 min-[520px]:grid-cols-2 min-[980px]:grid-cols-4">
-        {items.slice(0, 4).map((item) => {
+        {visibleItems.map((item) => {
           const Icon = item.icon
           const article = (
             <article
@@ -119,11 +138,11 @@ export function LeaveStatGrid({ items, loading = false, chrome = 'default' }: Le
     )
   }
 
-  const colClass = items.length < 4 ? 'xl:grid-cols-3' : 'xl:grid-cols-4'
+  const colClass = visibleItems.length < 4 ? 'xl:grid-cols-3' : 'xl:grid-cols-4'
 
   return (
     <div className={cn('grid gap-4 sm:grid-cols-2', colClass)}>
-      {items.slice(0, 4).map((item) => {
+      {visibleItems.map((item) => {
         const Icon = item.icon
         return (
           <Card key={item.label} className="rounded-2xl border-border-soft bg-white shadow-sm">
