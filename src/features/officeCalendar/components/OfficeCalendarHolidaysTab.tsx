@@ -14,7 +14,6 @@ import { useOfficeCalendarHolidayTab } from '../hooks/useOfficeCalendarHolidayTa
 
 import type { OfficeHoliday, OfficeHolidayInput } from '../types/officeCalendar'
 
-import { OfficeCalendarHolidaySourceNote } from './holidays/OfficeCalendarHolidaySourceNote'
 
 import { OfficeCalendarHolidayImportReportDialog } from './holidays/OfficeCalendarHolidayImportReportDialog'
 
@@ -23,13 +22,13 @@ import { OfficeCalendarHolidayTable } from './holidays/OfficeCalendarHolidayTabl
 import { OfficeCalendarHolidayToolbar } from './holidays/OfficeCalendarHolidayToolbar'
 
 import { OfficeHolidayFormDialog } from './holidays/OfficeHolidayFormDialog'
+import { OfficeCalendarHolidaySourceNote } from './holidays/OfficeCalendarHolidaySourceNote'
+import { OfficeCalendarHolidaysMobileView } from './mobile/OfficeCalendarHolidaysMobileView'
 
 
 
 type OfficeCalendarHolidaysTabProps = {
-
   role: UserRole
-
   holidays: OfficeHoliday[]
 
   readOnly: boolean
@@ -43,9 +42,7 @@ type OfficeCalendarHolidaysTabProps = {
 
 
 export function OfficeCalendarHolidaysTab({
-
   role,
-
   holidays,
 
   readOnly,
@@ -78,124 +75,104 @@ export function OfficeCalendarHolidaysTab({
 
 
 
+  const emptyLabel = useLiveList
+    ? `No holidays from the server for ${holidayYear} match your filters.`
+    : 'No holidays match your filters.'
+
   return (
-
     <div className="flex flex-col gap-4">
+      {role === 'EMPLOYEE' ? null : (
+        <div className="hidden lg:block">
+          <OfficeCalendarHolidaySourceNote role={role} holidaysSource={holidaysSource} />
+        </div>
+      )}
 
-      <OfficeCalendarHolidaySourceNote role={role} holidaysSource={holidaysSource} />
-
-      <OfficeCalendarHolidayToolbar
-
-        filters={tab.filters}
-
-        onFiltersChange={tab.setFilters}
-
-        onAdd={tab.openCreate}
-
-        canManage={canCreate}
-
-        holidayYear={holidayYear}
-
-        onHolidayYearChange={setHolidayYear}
-
-        useLiveList={useLiveList}
-
-        listFetching={holidaysFetching}
-
-        calendarActions={
-
-          useLiveList
-
-            ? {
-
-                canDownload: calendarFile.canDownload,
-
-                canImport: calendarFile.canImport,
-
-                downloading: calendarFile.downloading,
-
-                importing: calendarFile.importing,
-
-                fileInputRef: calendarFile.fileInputRef,
-
-                onDownloadPdf: () => void calendarFile.runDownload('pdf'),
-
-                onDownloadExcel: () => void calendarFile.runDownload('xlsx'),
-
-                onImportClick: calendarFile.openImportPicker,
-
-                onImportFile: (file) => void calendarFile.onImportFile(file),
-
-              }
-
-            : undefined
-
-        }
-
-      />
-
-      <OfficeCalendarHolidayTable
-
+      <OfficeCalendarHolidaysMobileView
         holidays={tab.filtered}
-
+        holidayYear={holidayYear}
+        onHolidayYearChange={setHolidayYear}
         readOnly={readOnly}
-
+        canCreate={canCreate}
         canEdit={canUpdate}
-
         canDelete={canDelete}
-
         canNotify={canNotify}
-
-        onNotify={(item) => void notify.handleNotify(item.id, item.name, item.date, item.type)}
-
-        isNotifyLoading={notify.isNotifyLoading}
-
+        filters={tab.filters}
+        onFiltersChange={tab.setFilters}
+        totalUnfiltered={holidays.length}
+        onAdd={tab.openCreate}
         onEdit={tab.openEdit}
-
         onDelete={(id) => void tab.handleDelete(id)}
-
-        emptyLabel={
-
+        onNotify={(item) => void notify.handleNotify(item.id, item.name, item.date, item.type)}
+        isNotifyLoading={notify.isNotifyLoading}
+        emptyLabel={emptyLabel}
+        calendarFile={
           useLiveList
-
-            ? `No holidays from the server for ${holidayYear} match your filters.`
-
+            ? {
+                canDownload: calendarFile.canDownload,
+                downloading: calendarFile.downloading,
+                onDownloadPdf: () => void calendarFile.runDownload('pdf'),
+                onDownloadExcel: () => void calendarFile.runDownload('xlsx'),
+              }
             : undefined
-
         }
-
       />
 
-      {canCreate || canUpdate ? (
-
-        <OfficeHolidayFormDialog
-
-          open={tab.formOpen}
-
-          onOpenChange={tab.setFormOpen}
-
-          mode={tab.formMode}
-
-          initial={tab.editHoliday}
-
-          onSave={onSave}
-
-          useLiveApi={useLiveList}
-
+      <div className="hidden flex-col gap-4 lg:flex">
+        <OfficeCalendarHolidayToolbar
+          filters={tab.filters}
+          onFiltersChange={tab.setFilters}
+          onAdd={tab.openCreate}
+          canManage={canCreate}
+          holidayYear={holidayYear}
+          onHolidayYearChange={setHolidayYear}
+          useLiveList={useLiveList}
+          listFetching={holidaysFetching}
+          calendarActions={
+            useLiveList
+              ? {
+                  canDownload: calendarFile.canDownload,
+                  canImport: calendarFile.canImport,
+                  downloading: calendarFile.downloading,
+                  importing: calendarFile.importing,
+                  fileInputRef: calendarFile.fileInputRef,
+                  onDownloadPdf: () => void calendarFile.runDownload('pdf'),
+                  onDownloadExcel: () => void calendarFile.runDownload('xlsx'),
+                  onImportClick: calendarFile.openImportPicker,
+                  onImportFile: (file) => void calendarFile.onImportFile(file),
+                }
+              : undefined
+          }
         />
 
+        <OfficeCalendarHolidayTable
+          holidays={tab.filtered}
+          readOnly={readOnly}
+          canEdit={canUpdate}
+          canDelete={canDelete}
+          canNotify={canNotify}
+          onNotify={(item) => void notify.handleNotify(item.id, item.name, item.date, item.type)}
+          isNotifyLoading={notify.isNotifyLoading}
+          onEdit={tab.openEdit}
+          onDelete={(id) => void tab.handleDelete(id)}
+          emptyLabel={useLiveList ? emptyLabel : undefined}
+        />
+      </div>
+
+      {canCreate || canUpdate ? (
+        <OfficeHolidayFormDialog
+          open={tab.formOpen}
+          onOpenChange={tab.setFormOpen}
+          mode={tab.formMode}
+          initial={tab.editHoliday}
+          onSave={onSave}
+          useLiveApi={useLiveList}
+        />
       ) : null}
 
       <OfficeCalendarHolidayImportReportDialog
-
         report={calendarFile.importReport}
-
         onClose={calendarFile.clearImportReport}
-
       />
-
     </div>
-
   )
-
 }

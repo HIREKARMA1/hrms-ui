@@ -63,6 +63,7 @@ export function leadPriorityFromApi(priority: BackendLeadPriority): LeadPriority
 function employeeDisplayName(employee: BackendLeadEmployeeBrief | null): string | null {
   if (!employee) return null
   const name = `${employee.firstName} ${employee.lastName}`.trim()
+  if (employee.employeeCode && name) return `${employee.employeeCode} — ${name}`
   return name || employee.employeeCode || employee.id
 }
 

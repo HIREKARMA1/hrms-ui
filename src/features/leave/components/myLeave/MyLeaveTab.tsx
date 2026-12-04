@@ -231,28 +231,42 @@ function MyLeaveTabContent({ viewer }: { viewer: LinkedLeaveViewer }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 lg:space-y-6">
       <LeaveTabHeader
         title="My leave"
         subtitle={myLeaveTabSubtitle(viewer.role)}
         actions={
-          <>
+          <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap">
             {permissions.canCreate ? (
-              <Button type="button" onClick={() => setApplyOpen(true)}>
+              <Button
+                type="button"
+                className="h-11 rounded-xl bg-[#0F766E] px-4 text-white hover:bg-[#115E59]"
+                onClick={() => setApplyOpen(true)}
+              >
                 Apply for leave
               </Button>
             ) : null}
             {showCompOff ? (
-              <Button type="button" variant="outline" className={cn(LEAVE_SECONDARY_BUTTON)} onClick={() => setCompOpen(true)}>
+              <Button
+                type="button"
+                variant="outline"
+                className={cn(LEAVE_SECONDARY_BUTTON, 'h-11 rounded-xl')}
+                onClick={() => setCompOpen(true)}
+              >
                 Earn comp-off
               </Button>
             ) : null}
             {showEncashment ? (
-              <Button type="button" variant="outline" className={cn(LEAVE_SECONDARY_BUTTON)} onClick={() => setEncashOpen(true)}>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 rounded-xl border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E] hover:bg-[#CCFBF1]"
+                onClick={() => setEncashOpen(true)}
+              >
                 Request encashment
               </Button>
             ) : null}
-          </>
+          </div>
         }
       />
       {api ? (
@@ -274,7 +288,6 @@ function MyLeaveTabContent({ viewer }: { viewer: LinkedLeaveViewer }) {
               (leaveHistory.isFetching && !leaveHistory.data)),
         )}
       />
-      <LeaveTableFilters searchId="my-leave-search" searchPlaceholder="Search requests" searchValue={search} onSearchChange={setSearch} selectId="my-leave-year" selectValue={year} selectOptions={[{ value: '2026', label: '2026' }, { value: '2025', label: '2025' }]} onSelectChange={setYear} showing={filtered.length} total={yearRows.length} />
       {balanceError ? (
         <LeaveErrorState
           message={balanceError}
@@ -287,8 +300,16 @@ function MyLeaveTabContent({ viewer }: { viewer: LinkedLeaveViewer }) {
           loading={Boolean(serverBalance.isFetching && !serverRows)}
         />
       ) : (
-        <MyLeaveBalanceCards cards={cards} compOffLots={snapshot.compOffLots} employeeId={viewer.employeeId} />
+        <MyLeaveBalanceCards
+          cards={cards}
+          compOffLots={snapshot.compOffLots}
+          employeeId={viewer.employeeId}
+          year={Number(year)}
+        />
       )}
+      <div className="space-y-3">
+        <h2 className="text-[16px] font-bold text-[#17213A]">Leave requests</h2>
+        <LeaveTableFilters searchId="my-leave-search" searchPlaceholder="Search requests" searchValue={search} onSearchChange={setSearch} selectId="my-leave-year" selectValue={year} selectOptions={[{ value: '2026', label: '2026' }, { value: '2025', label: '2025' }]} onSelectChange={setYear} showing={filtered.length} total={yearRows.length} />
       {historyError ? (
         <LeaveErrorState message={historyError} onRetry={() => void leaveHistory.refetch()} />
       ) : (
@@ -300,9 +321,10 @@ function MyLeaveTabContent({ viewer }: { viewer: LinkedLeaveViewer }) {
           onApply={permissions.canCreate ? () => setApplyOpen(true) : undefined}
         />
       )}
+      </div>
       {showMyEncashmentList ? (
         <div className="space-y-3">
-          <h2 className="text-base font-semibold text-hrms-navy">My encashment requests</h2>
+          <h2 className="text-[16px] font-bold text-[#17213A]">My encashment requests</h2>
           <LeaveTableFilters
             searchId="my-leave-encashment-search"
             searchPlaceholder="Search type or status"

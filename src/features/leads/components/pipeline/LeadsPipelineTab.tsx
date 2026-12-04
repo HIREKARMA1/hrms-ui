@@ -7,8 +7,8 @@ import type { LeadsListScope } from '../../constants/leadsDemoActor'
 import { useLeads } from '../../hooks/useLeads'
 import { useLeadsScope } from '../../hooks/useLeadsScope'
 import type { Lead, LeadStatus } from '../../types/lead'
-import { leadToInput } from '../../utils/leadForm'
-import { LeadsMockBanner } from '../LeadsMockBanner'
+import { LeadDeleteConfirmDialog } from '../LeadDeleteConfirmDialog'
+import { LeadsPipelineMobileView } from '../mobile/LeadsPipelineMobileView'
 import { LeadsPipelineClosedSection } from './LeadsPipelineClosedSection'
 import { LeadsPipelineTable } from './LeadsPipelineTable'
 import { ACTIVE_PIPELINE_STATUSES } from './pipelineStages'
@@ -36,10 +36,12 @@ export function LeadsPipelineTab({ role, onOpenEdit }: LeadsPipelineTabProps) {
     canEditLead,
     canDeleteLeads,
   } = useLeadsScope(role, scope)
-  const { updateLead } = useLeads()
+  const { updateLeadStatus } = useLeads()
 
   const [search, setSearch] = useState('')
   const [priorityFilter, setPriorityFilter] = useState('All')
+  const [deleteTarget, setDeleteTarget] = useState<Lead | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [statusFilter, setStatusFilter] = useState<PipelineStatusFilter>('All active')
 
   const filteredLeads = useMemo(() => {
@@ -51,6 +53,7 @@ export function LeadsPipelineTab({ role, onOpenEdit }: LeadsPipelineTabProps) {
         lead.id.toLowerCase().includes(q) ||
         lead.leadName.toLowerCase().includes(q) ||
         lead.companyName.toLowerCase().includes(q) ||
+        lead.email.toLowerCase().includes(q) ||
         lead.contactPerson.toLowerCase().includes(q)
       )
     })
@@ -81,43 +84,55 @@ export function LeadsPipelineTab({ role, onOpenEdit }: LeadsPipelineTabProps) {
     return sortPipelineLeads(rows)
   }, [filteredLeads, statusFilter])
 
+  const mobilePipelineLeads = useMemo(
+    () => filteredLeads.filter((lead) => ACTIVE_PIPELINE_STATUSES.includes(lead.status)),
+    [filteredLeads],
+  )
+
   const handleMove = useCallback(
     async (lead: Lead, status: LeadStatus) => {
       if (!canEditLead) return
-      const input = leadToInput(lead)
-      input.status = status
-      await updateLead(lead.id, input)
+      await updateLeadStatus(lead.id, status)
     },
-    [canEditLead, updateLead],
+    [canEditLead, updateLeadStatus],
   )
 
-  const handleDelete = useCallback(
-    async (lead: Lead) => {
+  const handleDeleteRequest = useCallback(
+    (lead: Lead) => {
       if (!canDeleteLeads) return
-      if (!window.confirm(`Delete lead ${lead.id}?`)) return
-      await deleteLead(lead.id)
+      setDeleteTarget(lead)
     },
-    [canDeleteLeads, deleteLead],
+    [canDeleteLeads],
   )
 
   const openLead = useCallback((id: string) => setSelectedLeadId(id), [setSelectedLeadId])
 
   return (
     <div className="space-y-4">
-      <LeadsMockBanner />
-      <LeadsPipelineToolbar
-        search={search}
-        onSearchChange={setSearch}
-        priorityFilter={priorityFilter}
-        onPriorityChange={setPriorityFilter}
-        statusFilter={statusFilter}
-        onStatusFilterChange={setStatusFilter}
-        activeCount={activeCount}
-        wonCount={wonCount}
-        lostCount={lostCount}
+      <div className="hidden lg:block">
+        <LeadsPipelineToolbar
+          search={search}
+          onSearchChange={setSearch}
+          priorityFilter={priorityFilter}
+          onPriorityChange={setPriorityFilter}
+          statusFilter={statusFilter}
+          onStatusFilterChange={setStatusFilter}
+          activeCount={activeCount}
+          wonCount={wonCount}
+          lostCount={lostCount}
+        />
+      </div>
+
+      {/* Mobile stage pills + cards */}
+      <LeadsPipelineMobileView
+        leads={mobilePipelineLeads}
+        onOpenLead={openLead}
+        canMove={canEditLead}
+        onMoveLead={canEditLead ? handleMove : undefined}
       />
 
-      <section aria-label="Active pipeline">
+      {/* Desktop table */}
+      <section aria-label="Active pipeline" className="hidden lg:block">
         <div className="mb-2 flex items-baseline justify-between gap-2">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-hrms-text-secondary">
@@ -134,25 +149,46 @@ export function LeadsPipelineTab({ role, onOpenEdit }: LeadsPipelineTabProps) {
           emptyMessage="No active leads match your filters. Try another stage or clear search."
           onOpenLead={openLead}
           onOpenEdit={onOpenEdit}
-          canMove={canEditLead}
+          canMove={false}
           canEdit={canEditLead}
           canDelete={canDeleteLeads}
           onMove={handleMove}
-          onDelete={handleDelete}
+          onDelete={handleDeleteRequest}
         />
       </section>
 
-      <LeadsPipelineClosedSection
-        leadsByStatus={leadsByStatus}
-        wonCount={wonCount}
-        lostCount={lostCount}
-        onOpenLead={openLead}
-        onOpenEdit={onOpenEdit}
-        canMove={canEditLead}
-        canEdit={canEditLead}
-        canDelete={canDeleteLeads}
-        onMoveLead={handleMove}
-        onDeleteLead={handleDelete}
+      <div className="hidden lg:block">
+        <LeadsPipelineClosedSection
+          leadsByStatus={leadsByStatus}
+          wonCount={wonCount}
+          lostCount={lostCount}
+          onOpenLead={openLead}
+          onOpenEdit={onOpenEdit}
+          canMove={false}
+          canEdit={canEditLead}
+          canDelete={canDeleteLeads}
+          onMoveLead={handleMove}
+          onDeleteLead={handleDeleteRequest}
+        />
+      </div>
+
+      <LeadDeleteConfirmDialog
+        lead={deleteTarget}
+        open={Boolean(deleteTarget)}
+        loading={deleting}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setDeleteTarget(null)
+        }}
+        onConfirm={async () => {
+          if (!deleteTarget || !canDeleteLeads) return
+          setDeleting(true)
+          try {
+            await deleteLead(deleteTarget.id)
+            setDeleteTarget(null)
+          } finally {
+            setDeleting(false)
+          }
+        }}
       />
     </div>
   )
