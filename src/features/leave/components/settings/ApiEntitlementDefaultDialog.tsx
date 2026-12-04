@@ -8,7 +8,15 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { cn } from '@/lib/utils'
 
-import type { BackendGrantMode, BackendLeavePolicyDefault, UpdateLeavePolicyDefaultBody } from '../../api/leaveApi.types'
+import type {
+  BackendGrantMode,
+  BackendLeavePolicyDefault,
+  UpdateLeavePolicyDefaultBody,
+} from '../../api/leaveApi.types'
+import {
+  entitlementFormFromDefault,
+  validateEntitlementDefaultForm,
+} from '../../utils/validateEntitlementDefaultForm'
 import { LeaveDialogField } from '../shared/LeaveDialogField'
 import { LEAVE_DIALOG_INPUT, LEAVE_DIALOG_SELECT } from '../shared/leaveUi'
 import {
@@ -30,14 +38,6 @@ type ApiEntitlementDefaultDialogProps = {
   loading?: boolean
 }
 
-function parseNonNegative(value: string): number | null {
-  const trimmed = value.trim()
-  if (!trimmed) return null
-  const n = Number(trimmed)
-  if (!Number.isFinite(n) || n < 0) return null
-  return n
-}
-
 export function ApiEntitlementDefaultDialog({
   open,
   initial,
@@ -54,35 +54,24 @@ export function ApiEntitlementDefaultDialog({
 
   useEffect(() => {
     if (!open || !initial) return
-    setGrantMode(initial.grantMode)
-    setAnnualEntitlement(String(initial.annualEntitlement))
-    setMonthlyAccrualAmount(String(initial.monthlyAccrualAmount))
-    setIsActive(initial.isActive)
+    const next = entitlementFormFromDefault(initial)
+    setGrantMode(next.grantMode)
+    setAnnualEntitlement(next.annualEntitlement)
+    setMonthlyAccrualAmount(next.monthlyAccrualAmount)
+    setIsActive(next.isActive)
     setTouched(false)
   }, [open, initial])
 
-  const validation = useMemo(() => {
-    const annual = parseNonNegative(annualEntitlement)
-    const monthly = parseNonNegative(monthlyAccrualAmount)
-    if (annual == null || annual > 365) {
-      return { ok: false as const, error: 'Annual entitlement must be a number from 0 to 365.' }
-    }
-    if (monthly == null || monthly > 31) {
-      return { ok: false as const, error: 'Monthly accrual must be a number from 0 to 31.' }
-    }
-    if (grantMode === 'MONTHLY_ACCRUAL' && monthly <= 0) {
-      return { ok: false as const, error: 'Monthly accrual must be greater than 0 for monthly accrual mode.' }
-    }
-    return {
-      ok: true as const,
-      body: {
-        annualEntitlement: annual,
-        monthlyAccrualAmount: monthly,
+  const validation = useMemo(
+    () =>
+      validateEntitlementDefaultForm({
         grantMode,
+        annualEntitlement,
+        monthlyAccrualAmount,
         isActive,
-      } satisfies UpdateLeavePolicyDefaultBody,
-    }
-  }, [annualEntitlement, monthlyAccrualAmount, grantMode, isActive])
+      }),
+    [annualEntitlement, monthlyAccrualAmount, grantMode, isActive],
+  )
 
   function handleSubmit() {
     setTouched(true)

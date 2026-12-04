@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import type { ResolvedApprovalStep } from '../../utils/getApprovalChain'
 import type { LeaveValidationResult } from '../../utils/validateLeaveRequest'
 import { ApplyLeaveApprovalSteps } from './ApplyLeaveApprovalSteps'
+import { ApplyLeaveProgressChecklist } from './ApplyLeaveProgressChecklist'
 import { ApplyLeaveSectionTitle } from './ApplyLeaveSectionTitle'
 
 type ApplyLeaveSummaryPanelProps = {
@@ -19,6 +20,8 @@ type ApplyLeaveSummaryPanelProps = {
   balanceAfter: number | null
   applicantName: string
   hasDates: boolean
+  hasType: boolean
+  hasReason: boolean
   onBehalf?: boolean
   submitterName?: string
 }
@@ -30,11 +33,14 @@ export function ApplyLeaveSummaryPanel({
   balanceAfter,
   applicantName,
   hasDates,
+  hasType,
+  hasReason,
   onBehalf,
   submitterName,
 }: ApplyLeaveSummaryPanelProps) {
   const ready = hasDates && preview != null
   const known = ready && balanceBefore !== null && balanceAfter !== null
+  const nonDeducting = ready && preview.daysCounted > 0 && balanceBefore === 0
   const low = known && balanceAfter < 2
   const negative = known && balanceAfter < 0
   const showBar = known && preview.daysCounted > 0 && balanceBefore > 0
@@ -44,19 +50,24 @@ export function ApplyLeaveSummaryPanel({
     <aside className="flex h-full min-h-[12rem] flex-col rounded-xl border border-hrms-border/50 bg-hrms-lavender/35 p-4 lg:min-h-0">
       <ApplyLeaveSectionTitle>Preview</ApplyLeaveSectionTitle>
       <p className="mt-2 text-xs text-hrms-text-secondary">
-        {ready ? 'Review days and balance before submitting.' : 'Select leave type and dates to see impact.'}
+        {ready
+          ? 'Review days and balance before submitting.'
+          : 'Complete the steps below. Days and balance appear once dates are set.'}
       </p>
+      <ApplyLeaveProgressChecklist hasType={hasType} hasDates={hasDates} hasReason={hasReason} />
 
       <div className="mt-4 grid grid-cols-2 gap-3">
         <StatTile label="Days counted" value={ready ? String(preview.daysCounted) : '—'} large />
         <StatTile
           label="Balance after"
-          value={known ? String(balanceAfter) : '—'}
-          tone={known ? (negative ? 'danger' : low ? 'warning' : 'default') : 'muted'}
+          value={nonDeducting ? '0' : known ? String(balanceAfter) : '—'}
+          tone={known ? (negative ? 'danger' : low ? 'warning' : 'default') : nonDeducting ? 'default' : 'muted'}
         />
       </div>
 
-      {known ? (
+      {nonDeducting ? (
+        <p className="mt-2 text-xs text-hrms-text-secondary">This request does not reduce a paid balance (0 days available).</p>
+      ) : known ? (
         <p className="mt-2 text-xs tabular-nums text-hrms-text-secondary">
           From <span className="font-medium text-hrms-navy">{balanceBefore}</span> days available
         </p>
@@ -73,7 +84,34 @@ export function ApplyLeaveSummaryPanel({
         <div className="mt-2 h-2 rounded-full bg-white/80" aria-hidden />
       )}
 
-      <div className="mt-6 flex-1">
+      {preview?.errors.length ? (
+        <div className="mt-5 space-y-2">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-hrms-danger">Must fix</p>
+          <ul className="space-y-2">
+            {preview.errors.map((err) => (
+              <li key={err} className="flex gap-2 rounded-lg bg-hrms-danger/10 p-2.5 text-xs leading-snug text-hrms-navy">
+                <CircleAlert className="h-4 w-4 shrink-0 text-hrms-danger" aria-hidden />
+                {err}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {preview?.warnings.length ? (
+        <div className={cn('space-y-2', preview?.errors.length ? 'mt-3' : 'mt-5')}>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">Heads up</p>
+          <ul className="space-y-2">
+            {preview.warnings.map((warn) => (
+              <li key={warn} className="flex gap-2 rounded-lg bg-hrms-warning/10 p-2.5 text-xs leading-snug text-hrms-navy">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-hrms-warning" aria-hidden />
+                {warn}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      <div className="mt-6">
         <ApplyLeaveSectionTitle>Approval flow</ApplyLeaveSectionTitle>
         <div className="mt-3">
           <ApplyLeaveApprovalSteps
@@ -84,27 +122,6 @@ export function ApplyLeaveSummaryPanel({
           />
         </div>
       </div>
-
-      {preview?.errors.length ? (
-        <ul className="mt-4 space-y-2">
-          {preview.errors.map((err) => (
-            <li key={err} className="flex gap-2 rounded-lg bg-hrms-danger/10 p-2 text-xs text-hrms-navy">
-              <CircleAlert className="h-4 w-4 shrink-0 text-hrms-danger" aria-hidden />
-              {err}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {preview?.warnings.length ? (
-        <ul className="mt-4 space-y-2">
-          {preview.warnings.map((warn) => (
-            <li key={warn} className="flex gap-2 rounded-lg bg-hrms-warning/10 p-2 text-xs text-hrms-navy">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-hrms-warning" aria-hidden />
-              {warn}
-            </li>
-          ))}
-        </ul>
-      ) : null}
     </aside>
   )
 }

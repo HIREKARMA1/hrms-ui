@@ -398,6 +398,20 @@ describe('employees, encashments, types, balances and calendar mapping', () => {
     expect(readLeaveBalance({ items: [] })).toBeNull()
   })
 
+  it('omits balance rows for inactive leave types in the catalog', () => {
+    const balance = readLeaveBalance({
+      employeeId: 'emp-1',
+      employeeName: 'Asha Rao',
+      items: [
+        { employeeId: 'emp-1', employeeName: 'Asha Rao', leaveTypeId: 'lt-cl', leaveTypeName: 'Casual Leave', year: 2026, totalAllocated: 12, usedLeaves: 0, pendingLeaves: 0, availableLeaves: 7 },
+        { employeeId: 'emp-1', employeeName: 'Asha Rao', leaveTypeId: 'lt-old', leaveTypeName: 'Retired type', year: 2026, totalAllocated: 5, usedLeaves: 0, pendingLeaves: 0, availableLeaves: 5 },
+      ],
+    })!
+    expect(mapLeaveBalanceRows(balance, TYPES)).toEqual([
+      { leaveTypeId: 'lt-cl', leaveTypeCode: 'CL', leaveTypeName: 'Casual Leave', year: 2026, allocated: 12, used: 0, pending: 0, available: 7 },
+    ])
+  })
+
   it('builds calendar chips per day, labelling the viewer and half days', () => {
     const calendar = readLeaveCalendar({
       items: [
