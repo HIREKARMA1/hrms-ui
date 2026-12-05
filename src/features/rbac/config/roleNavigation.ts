@@ -527,12 +527,13 @@ const employeeNav: RoleNavItem[] = [
     feature: 'recruitment.jobs',
     children: internalJobsNavChildren('/employee'),
   },
-  {
-    title: 'Company Holidays',
-    path: '/employee/holidays',
-    iconName: 'Palmtree',
-    feature: 'attendance.holidays',
-  },
+  // Hidden for now — employees use Office Calendar → Holidays; re-enable if standalone page is needed.
+  // {
+  //   title: 'Company Holidays',
+  //   path: '/employee/holidays',
+  //   iconName: 'Palmtree',
+  //   feature: 'attendance.holidays',
+  // },
   {
     title: 'Office Calendar',
     path: '/employee/calendar',

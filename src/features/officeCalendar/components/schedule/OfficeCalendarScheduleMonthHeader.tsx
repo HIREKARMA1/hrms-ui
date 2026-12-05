@@ -4,8 +4,10 @@
 
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
+import { cn } from '@/lib/utils'
+
 import { addMonths } from '../../utils/formatOfficeCalendarDate'
-import { SCHEDULE_MOTION, SCHEDULE_NAV_BTN } from './officeCalendarScheduleUi'
+import { SCHEDULE_CARD_INSET_X, SCHEDULE_MOTION, SCHEDULE_NAV_BTN } from './officeCalendarScheduleUi'
 
 type OfficeCalendarScheduleMonthHeaderProps = {
   monthLabel: string
@@ -21,9 +23,14 @@ export function OfficeCalendarScheduleMonthHeader({
   onToday,
 }: OfficeCalendarScheduleMonthHeaderProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 px-[22px] pb-3.5 pt-5">
+    <div
+      className={cn(
+        SCHEDULE_CARD_INSET_X,
+        'flex flex-col gap-3 pb-3.5 pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between',
+      )}
+    >
       <h2 className="text-xl font-bold text-hrms-navy">{monthLabel}</h2>
-      <div className="flex items-center gap-2">
+      <div className="flex w-full items-center justify-center gap-2 sm:w-auto sm:justify-end">
         <button
           type="button"
           className={`${SCHEDULE_NAV_BTN} ${SCHEDULE_MOTION}`}
