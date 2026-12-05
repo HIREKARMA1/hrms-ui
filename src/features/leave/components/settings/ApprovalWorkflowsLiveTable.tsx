@@ -111,7 +111,7 @@ export function ApprovalWorkflowsLiveTable({ leaveTypes }: Props) {
             </div>
           ) : (
             <div className="min-w-0 overflow-x-auto">
-              <table className={cn(LEAVE_TABLE_BASE, 'min-w-0')}>
+              <table className={cn(LEAVE_TABLE_BASE, 'min-w-0 table-fixed w-full')}>
                 <thead className={LEAVE_TABLE_THEAD}>
                   <tr>
                     <th className={leaveThClass('left', 'w-[18%]')}>Workflow</th>
@@ -147,8 +147,15 @@ export function ApprovalWorkflowsLiveTable({ leaveTypes }: Props) {
                           <LeaveTypeChip code={row.leaveTypeCode} abbreviated />
                         )}
                       </td>
-                      <td className={leaveTdClass('left', 'font-normal')}>{row.stepsSummary}</td>
-                      <td className={leaveTdClass('left', 'font-normal')}>
+                      <td className={leaveTdClass('left', 'max-w-0 font-normal')}>
+                        <span
+                          className="line-clamp-2 break-words text-hrms-text-secondary"
+                          title={row.stepsSummary}
+                        >
+                          {row.stepsSummary}
+                        </span>
+                      </td>
+                      <td className={leaveTdClass('left', 'whitespace-nowrap font-normal')}>
                         <LeaveStatusPill status={row.active ? 'Active' : 'Inactive'} />
                       </td>
                       <td

@@ -93,6 +93,10 @@ export function ApprovalWorkflowDetailDialog({
       ? getApiErrorMessage(detailError, 'Could not load full workflow. Showing list data.')
       : null
 
+  /** List row already populates the modal; avoid a redundant loading line while GET by id completes. */
+  const showDetailRefreshHint =
+    shouldFetchDetail && detailFetching && !liveDetail && !detailIsError && !row
+
   const selfApprovalHints = display ? workflowDetailSelfApprovalHints(display) : []
 
   return (
@@ -109,7 +113,10 @@ export function ApprovalWorkflowDetailDialog({
             ) : null}
             <LeaveStatusPill status={display.active ? 'Active' : 'Inactive'} />
           </div>
-          <p className="mt-2 text-xs text-hrms-text-muted">Ref {display.id}</p>
+          <p className="mt-2 text-xs text-hrms-text-muted">
+            <span className="sr-only">Workflow reference id</span>
+            <span title={display.id}>Ref …{display.id.slice(-8)}</span>
+          </p>
         </LeaveDialogHeader>
         <LeaveDialogBody className="space-y-4">
           {detailErrorMessage ? (
@@ -120,17 +127,25 @@ export function ApprovalWorkflowDetailDialog({
               {detailErrorMessage}
             </p>
           ) : null}
-          {detailFetching && shouldFetchDetail ? (
+          {showDetailRefreshHint ? (
             <p className="text-xs text-hrms-text-muted">Loading workflow details…</p>
           ) : null}
           {display.description ? (
             <p className="text-sm text-hrms-text-secondary">{display.description}</p>
           ) : null}
           <WorkflowSelfApprovalCallout messages={selfApprovalHints} />
-          <section className="rounded-xl border border-hrms-border bg-hrms-muted-bg/50 p-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-hrms-text-muted">
-              Approval levels
-            </h3>
+          <section
+            className="rounded-xl border border-hrms-border bg-hrms-muted-bg/50 p-4"
+            aria-busy={shouldFetchDetail && detailFetching ? true : undefined}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-hrms-text-muted">
+                Approval levels
+              </h3>
+              {shouldFetchDetail && detailFetching && row ? (
+                <span className="text-xs text-hrms-text-muted">Refreshing…</span>
+              ) : null}
+            </div>
             {display.steps.length === 0 ? (
               <p className="mt-2 text-sm text-hrms-text-secondary">No steps returned.</p>
             ) : (
@@ -147,7 +162,7 @@ export function ApprovalWorkflowDetailDialog({
             )}
           </section>
         </LeaveDialogBody>
-        <LeaveDialogFooter>
+        <LeaveDialogFooter className="flex justify-end">
           <Dialog.Close asChild>
             <Button type="button" variant="outline" className={LEAVE_SECONDARY_BUTTON}>
               Close
