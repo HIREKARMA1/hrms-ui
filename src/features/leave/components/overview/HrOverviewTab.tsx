@@ -7,6 +7,8 @@ import { useLocation } from 'react-router-dom'
 
 import { Building2, CalendarCheck, Clock, Users } from 'lucide-react'
 
+import { cn } from '@/lib/utils'
+
 import { useLeave } from '../../hooks/useLeave'
 import { useLeaveOverviewLive } from '../../hooks/useLeaveOverviewLive'
 import { useLeaveOverviewAttention } from '../../hooks/useLeaveOverviewAttention'
@@ -37,6 +39,7 @@ import { OverviewRecentActivity } from './OverviewRecentActivity'
 import { OverviewHeaderActions } from './OverviewHeaderActions'
 import { OverviewPageHeader } from './OverviewPageHeader'
 import { OverviewErrorAlert } from './OverviewErrorAlert'
+import { buildHrLeaveMobileStats, HrLeaveMobileOverview } from './HrLeaveMobileOverview'
 import { OV_PAGE } from './overviewVisual'
 
 function safeStatDetail(detail: string | undefined, fallback: string): string {
@@ -139,8 +142,46 @@ export function HrOverviewTab({ onNavigate }: { onNavigate: HrOverviewNavigate }
     </>
   ) : null
 
+  const mobileStats = buildHrLeaveMobileStats({
+    onLeaveToday: String(liveStats?.onLeaveToday ?? values?.onLeaveToday ?? '—'),
+    onLeaveDetail: safeStatDetail(
+      liveStats?.onLeaveSubtitle ?? subtitles?.onLeaveToday,
+      'from leave dashboard',
+    ),
+    upcoming: String(liveStats?.upcoming ?? values?.upcoming ?? '—'),
+    upcomingDetail: safeStatDetail(
+      liveStats?.upcomingSubtitle ?? subtitles?.upcoming,
+      'starting in the next 7 days',
+    ),
+    pending: String(pendingStatValue),
+    pendingDetail: pendingStatDetail,
+    active: String(liveStats?.active ?? values?.active ?? '—'),
+    activeDetail: safeStatDetail(liveStats?.activeSubtitle ?? subtitles?.active, '0 on probation'),
+    calendarPath: leavePathForTab('Calendar', leaveBase),
+    requestsPath: pendingStatTo,
+    employeesPath: adminBase ? `${adminBase}/employees/directory` : undefined,
+  })
+
   return (
-    <div className={OV_PAGE}>
+    <>
+      <HrLeaveMobileOverview
+        leaveBase={leaveBase}
+        adminBase={adminBase}
+        superAdmin={superAdmin}
+        stats={mobileStats}
+        statsLoading={live.active ? live.statsLoading : loading}
+        snapshot={snapshot}
+        onNavigate={onNavigate}
+        loading={loading}
+        error={error}
+        onRetry={onRetry}
+        attentionSummary={serverMode ? attention.summary ?? undefined : undefined}
+        attentionLoading={serverMode ? attention.loading : undefined}
+        attentionError={serverMode ? attention.error : undefined}
+        onRetryAttention={() => void attention.refetch()}
+      />
+
+    <div className={cn(OV_PAGE, 'hidden lg:block')}>
       <OverviewPageHeader
         superAdminSubtitle={superAdmin}
         infoOpen={infoOpen}
@@ -290,5 +331,6 @@ export function HrOverviewTab({ onNavigate }: { onNavigate: HrOverviewNavigate }
         </div>
       </section>
     </div>
+    </>
   )
 }

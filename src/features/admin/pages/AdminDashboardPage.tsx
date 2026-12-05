@@ -24,8 +24,11 @@ import {
 } from 'recharts'
 
 import { Button } from '@/components/ui/button'
+import { AdminMobileHome } from '@/features/admin/components/mobile/AdminMobileHome'
 import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
 import { getUserDisplayName } from '@/features/auth/utils/authUser'
+import { useOwnEmployeeProfile } from '@/features/employees/hooks/useOwnEmployeeProfile'
+import { cn } from '@/lib/utils'
 import { useGetDashboardSummaryQuery } from '@/features/dashboard/api/dashboardApi'
 import { useGetPayrollDashboardQuery } from '@/features/payroll/api/payrollApi'
 import { useOptionalFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess'
@@ -68,7 +71,15 @@ import { getApiErrorMessage } from '@/services/api/errors'
 
 export function AdminDashboardPage() {
   const { user } = useAuthenticatedUser()
-  const displayName = user ? getUserDisplayName(user) : 'HR Admin'
+  const profile = useOwnEmployeeProfile()
+  const profileName = [
+    profile.record?.profile.firstName?.trim(),
+    profile.record?.profile.lastName?.trim(),
+  ]
+    .filter(Boolean)
+    .join(' ')
+  const displayName =
+    profileName || (user ? getUserDisplayName(user) : 'HR Admin')
   const shouldFetchSummary = useShouldFetchDashboardSummary()
   // Month-to-date only — attendance/leave analytics reject future endDates.
   const range = dashboardPeriodRange('this-month')
@@ -106,7 +117,12 @@ export function AdminDashboardPage() {
     })) ?? []
 
   return (
-    <div className={DASH_SHELL}>
+    <>
+      <div className="lg:hidden">
+        <AdminMobileHome prefix={HR_ADMIN_BASE} variant="hr" />
+      </div>
+
+      <div className={cn(DASH_SHELL, 'hidden lg:block')}>
       <WelcomeSection
         title={`Welcome Back, ${displayName}`}
         subtitle="Here's what's happening across your organization."
@@ -346,11 +362,12 @@ export function AdminDashboardPage() {
           <QuickActionCard title="Recruitment" icon={Briefcase} to="/hradmin/recruitment" description="ATS overview" />
           <QuickActionCard title="Employees" icon={Users} to="/hradmin/employees" description="Workforce" />
           <Button asChild variant="outline" className="h-auto justify-start rounded-2xl border-[#E2E6EF] p-4">
-            <Link to="/hradmin/employees/directory">Employee directory</Link>
+            <Link to="/hradmin/employees">Employee directory</Link>
           </Button>
         </div>
       </div>
     </div>
+    </>
   )
 }
 

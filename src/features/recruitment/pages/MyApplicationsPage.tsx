@@ -5,7 +5,7 @@
  * No status-management controls (PATCH status is for authorized ATS roles).
  */
 import { useMemo, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
 import { Badge } from '@/components/ui/badge'
@@ -33,6 +33,8 @@ import {
 } from '../api/applicationsApi'
 import { useGetMyCandidateQuery } from '../api/candidatesApi'
 import { RecruitmentPageShell } from '../components'
+import { MyApplicationCard } from '../components/mobile/MyApplicationCard'
+import { RecruitmentJobsSectionToggle } from '../components/mobile/RecruitmentJobsSectionToggle'
 import { RECRUITMENT_CARD } from '../components/shared/recruitmentUi'
 import { formatApplicationStatus } from '../utils/applicationFormat'
 import { formatPostedDate } from '../utils/jobFormat'
@@ -41,9 +43,11 @@ import { internalJobsPath, recruitmentWorkspacePrefix } from '../utils/recruitme
 
 export function MyApplicationsPage() {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const prefix = recruitmentWorkspacePrefix(pathname)
   const { user } = useAuthenticatedUser()
   const [page, setPage] = useState(1)
+  const jobsPath = internalJobsPath(prefix)
 
   const email = user?.email?.trim() ?? ''
   const myCandidate = useGetMyCandidateQuery(undefined, { skip: !email })
@@ -100,8 +104,8 @@ export function MyApplicationsPage() {
       activeSection="My Applications"
       trailing={
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" asChild>
-            <Link to={internalJobsPath(prefix)}>Browse jobs</Link>
+          <Button type="button" variant="outline" className="hidden lg:inline-flex" asChild>
+            <Link to={jobsPath}>Browse jobs</Link>
           </Button>
           <SmoothRefreshButton
             isRefreshing={refresh.isRefreshing}
@@ -115,6 +119,19 @@ export function MyApplicationsPage() {
         </div>
       }
     >
+      <div className="lg:hidden">
+        <RecruitmentJobsSectionToggle
+          value="applications"
+          onChange={(id) => {
+            if (id === 'open') navigate(jobsPath)
+          }}
+          tabs={[
+            { id: 'open', label: 'Open jobs' },
+            { id: 'applications', label: 'My applications' },
+          ]}
+        />
+      </div>
+
       {candidateLookupFailed ||
       candidateResolution.status === 'missing' ||
       candidateResolution.status === 'inactive' ? (
@@ -140,9 +157,13 @@ export function MyApplicationsPage() {
           </div>
         </div>
       ) : candidateResolution.status === 'pending' || myCandidate.isLoading || list.isLoading ? (
-        <div className="space-y-3 p-4">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
+        <div className="space-y-3">
+          <Skeleton className="h-28 w-full rounded-[1.25rem] lg:hidden" />
+          <Skeleton className="h-28 w-full rounded-[1.25rem] lg:hidden" />
+          <div className="hidden space-y-3 p-4 lg:block">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
         </div>
       ) : list.isError ? (
         <div className="space-y-3 rounded-2xl border border-red-200 bg-white p-6">
@@ -163,38 +184,46 @@ export function MyApplicationsPage() {
           </Button>
         </div>
       ) : (
-        <SmoothRefreshFrame
-          refreshing={refresh.isRefreshing}
-          className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm"
-        >
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Job</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="hidden sm:table-cell">Source</TableHead>
-                <TableHead>Applied</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((app) => (
-                <TableRow key={app.id}>
-                  <TableCell>
-                    <p className="font-medium text-navy">
-                      {app.jobPosting?.title ?? app.jobPostingId}
-                    </p>
-                    <p className="text-xs text-text-secondary break-all">{app.id}</p>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">{formatApplicationStatus(app.status)}</Badge>
-                  </TableCell>
-                  <TableCell className="hidden sm:table-cell">{app.source}</TableCell>
-                  <TableCell>{formatPostedDate(app.appliedAt ?? app.createdAt)}</TableCell>
+        <>
+          <SmoothRefreshFrame refreshing={refresh.isRefreshing} className="space-y-3 lg:hidden">
+            {items.map((app) => (
+              <MyApplicationCard key={app.id} application={app} />
+            ))}
+          </SmoothRefreshFrame>
+
+          <SmoothRefreshFrame
+            refreshing={refresh.isRefreshing}
+            className="hidden overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm lg:block"
+          >
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Job</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="hidden sm:table-cell">Source</TableHead>
+                  <TableHead>Applied</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </SmoothRefreshFrame>
+              </TableHeader>
+              <TableBody>
+                {items.map((app) => (
+                  <TableRow key={app.id}>
+                    <TableCell>
+                      <p className="font-medium text-navy">
+                        {app.jobPosting?.title ?? app.jobPostingId}
+                      </p>
+                      <p className="break-all text-xs text-text-secondary">{app.id}</p>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">{formatApplicationStatus(app.status)}</Badge>
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">{app.source}</TableCell>
+                    <TableCell>{formatPostedDate(app.appliedAt ?? app.createdAt)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </SmoothRefreshFrame>
+        </>
       )}
 
       {candidateId && pagination && totalPages > 0 ? (

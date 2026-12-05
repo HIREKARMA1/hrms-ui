@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 
 import { ToastBanner, useToast } from '@/hooks/useToast'
+
 import { Feature } from '@/features/rbac/components/Feature'
 import { useOptionalFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess'
 import { useOptionalRbacSession } from '@/features/rbac/hooks/useRbacSession'
@@ -359,7 +360,8 @@ function ServerProfileEditor({
             <CardHeader>
               <CardTitle>Employee documents</CardTitle>
               <CardDescription>
-                Documents uploaded at registration or later by HR from the Employee Documents page.
+                Documents uploaded at registration. Adding or replacing documents later is not
+                supported by the server yet.
               </CardDescription>
             </CardHeader>
             <CardContent>

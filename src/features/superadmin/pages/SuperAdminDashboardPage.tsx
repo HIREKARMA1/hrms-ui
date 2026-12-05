@@ -19,8 +19,11 @@ import {
 } from 'recharts'
 
 import { Button } from '@/components/ui/button'
+import { AdminMobileHome } from '@/features/admin/components/mobile/AdminMobileHome'
 import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
 import { getUserDisplayName } from '@/features/auth/utils/authUser'
+import { useOwnEmployeeProfile } from '@/features/employees/hooks/useOwnEmployeeProfile'
+import { cn } from '@/lib/utils'
 import { useGetDashboardSummaryQuery } from '@/features/dashboard/api/dashboardApi'
 import {
   DashboardChartCard,
@@ -46,7 +49,15 @@ import { getApiErrorMessage } from '@/services/api/errors'
 
 export function SuperAdminDashboardPage() {
   const { user } = useAuthenticatedUser()
-  const displayName = user ? getUserDisplayName(user) : 'Super Admin'
+  const profile = useOwnEmployeeProfile()
+  const profileName = [
+    profile.record?.profile.firstName?.trim(),
+    profile.record?.profile.lastName?.trim(),
+  ]
+    .filter(Boolean)
+    .join(' ')
+  const displayName =
+    profileName || (user ? getUserDisplayName(user) : 'Super Admin')
   const shouldFetchSummary = useShouldFetchDashboardSummary()
 
   const summary = useGetDashboardSummaryQuery(undefined, { skip: !shouldFetchSummary })
@@ -83,7 +94,12 @@ export function SuperAdminDashboardPage() {
       })) ?? []
 
   return (
-    <div className={DASH_SHELL}>
+    <>
+      <div className="lg:hidden">
+        <AdminMobileHome prefix="/superadmin" variant="superadmin" />
+      </div>
+
+      <div className={cn(DASH_SHELL, 'hidden lg:block')}>
       <WelcomeSection
         title={`Welcome Back, ${displayName}`}
         subtitle="Monitor your HRMS organization and system-wide activities."
@@ -275,6 +291,7 @@ export function SuperAdminDashboardPage() {
         </div>
       </div>
     </div>
+    </>
   )
 }
 

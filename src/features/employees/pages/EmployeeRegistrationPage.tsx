@@ -17,17 +17,16 @@ import { ToastBanner, useToast } from '@/hooks/useToast'
 import {
   buildCreateFormData,
   emptyCreateExtras,
+  SERVER_EMPLOYMENT_STATUSES,
   type EmployeeCreateExtras,
 } from '../api/employeeMappers'
 import { getEmployeeErrorMessage, useCreateEmployeeMutation } from '../api/employeesApi'
 import { CreateEmployeeLoginPanel } from '../components/CreateEmployeeLoginPanel'
 import { EmployeeNotice } from '../components/EmployeeNotice'
+import { EmployeeProfileForm } from '../components/EmployeeProfileForm'
+import { EmployeeServerDetailsSection } from '../components/EmployeeServerDetailsSection'
 import type { EmployeeProfileFormState } from '../types/employeeProfile.types'
-import { EmployeeRegistrationWizard } from '../components/registration/EmployeeRegistrationWizard'
-import { emptyEmployeeCreateForm } from '../utils/employeeForm'
-import { parseEmployeeCreateSaveError, type EmployeeCreateSaveError } from '../utils/employeeCreateSaveErrors'
-import { allRegistrationErrors } from '../utils/employeeRegistrationSteps'
-import { useBiometricDeviceList } from '@/features/biometric/hooks/useBiometricDevices'
+import { emptyEmployeeForm } from '../utils/employeeForm'
 import { validateEmployeeCreate } from '../validation/employeeForm.schema'
 
 type Notice = { tone: 'success' | 'warning'; text: string }
@@ -41,7 +40,7 @@ export function EmployeeRegistrationPage() {
   const rbac = useOptionalRbacSession()
   const prefix = rbac?.routePrefix ?? '/hr'
   const { message, tone, toast } = useToast(6000)
-  const [form, setForm] = useState<EmployeeProfileFormState>(() => emptyEmployeeCreateForm())
+  const [form, setForm] = useState<EmployeeProfileFormState>(() => emptyEmployeeForm())
   const [extras, setExtras] = useState<EmployeeCreateExtras>(() => emptyCreateExtras())
   const [notice, setNotice] = useState<Notice | null>(null)
   const [createdId, setCreatedId] = useState<string | null>(null)
@@ -51,16 +50,6 @@ export function EmployeeRegistrationPage() {
   // Remounts the file inputs, which cannot be cleared through state.
   const [formKey, setFormKey] = useState(0)
   const [createEmployee, createState] = useCreateEmployeeMutation()
-  const [saveError, setSaveError] = useState<EmployeeCreateSaveError | null>(null)
-  const deviceList = useBiometricDeviceList({ isActive: true, limit: 100, page: 1 })
-  const knownDeviceCodes = useMemo(
-    () => deviceList.data?.items.map((d) => d.deviceCode),
-    [deviceList.data?.items],
-  )
-  const registrationErrorOptions = useMemo(
-    () => (knownDeviceCodes?.length ? { knownDeviceCodes } : undefined),
-    [knownDeviceCodes],
-  )
   const departmentsQuery = useListDepartmentsQuery({ isActive: true, limit: 100, page: 1 })
   const departmentOptions =
     departmentsQuery.data?.items.map((d) => ({ id: d.id, name: d.name })) ?? []
@@ -68,10 +57,8 @@ export function EmployeeRegistrationPage() {
     ? getEmployeeErrorMessage(departmentsQuery.error, 'Could not load departments.')
     : undefined
 
-  const canSubmit = useMemo(
-    () => allRegistrationErrors(form, extras, registrationErrorOptions).length === 0,
-    [form, extras, registrationErrorOptions],
-  )
+  const createValidation = useMemo(() => validateEmployeeCreate(form, extras), [form, extras])
+  const canSubmit = createValidation.ok
 
   const save = async () => {
     const validation = validateEmployeeCreate(form, extras)
@@ -86,7 +73,6 @@ export function EmployeeRegistrationPage() {
       return
     }
     setNotice(null)
-    setSaveError(null)
     setCreatedId(null)
     setLoginDone(false)
     try {
@@ -107,25 +93,20 @@ export function EmployeeRegistrationPage() {
         toast('Employee registered successfully.', 'success')
       }
     } catch (error) {
-      const parsed = parseEmployeeCreateSaveError(error)
-      setSaveError(parsed)
-      toast(parsed.title, 'error')
+      toast(getEmployeeErrorMessage(error, 'Could not register the employee.'), 'error')
     }
   }
 
   const reset = () => {
-    setForm(emptyEmployeeCreateForm())
+    setForm(emptyEmployeeForm())
     setExtras(emptyCreateExtras())
     setNotice(null)
     setCreatedId(null)
     setCreatedEmail('')
     setCreatedLabel('')
     setLoginDone(false)
-    setSaveError(null)
     setFormKey((key) => key + 1)
   }
-
-  const attendanceSettingsPath = `${prefix}/attendance/settings`
 
   const saving = createState.isLoading
   const showForm = !createdId
@@ -175,39 +156,83 @@ export function EmployeeRegistrationPage() {
       {showForm ? (
         <Card className="border-border-soft shadow-sm" key={formKey}>
           <CardHeader>
-            <CardTitle>Onboarding steps</CardTitle>
+            <CardTitle>Registration form</CardTitle>
             <CardDescription>
-              Complete each step, then review and save. Fields marked with{' '}
-              <span className="text-rose-600">*</span> are required by the employee create API.
+              Fields marked with <span className="text-rose-600">*</span> are required. Save stays
+              disabled until every required field is valid.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <Feature
               name="employee.registration.edit"
               fallback={
-                <p className="text-sm text-text-secondary">
-                  You do not have permission to register employees.
-                </p>
+                <EmployeeProfileForm
+                  value={form}
+                  onChange={setForm}
+                  readOnly
+                  mode="create"
+                  departmentOptions={departmentOptions}
+                  departmentId={extras.departmentId}
+                  departmentsLoading={departmentsQuery.isLoading || departmentsQuery.isFetching}
+                  departmentsError={departmentsError}
+                />
               }
             >
-              <EmployeeRegistrationWizard
-                form={form}
-                onFormChange={setForm}
-                extras={extras}
-                onExtrasChange={setExtras}
+              <EmployeeProfileForm
+                value={form}
+                onChange={setForm}
+                readOnly={saving}
+                mode="create"
+                statusOptions={SERVER_EMPLOYMENT_STATUSES}
                 departmentOptions={departmentOptions}
+                departmentId={extras.departmentId}
+                onDepartmentIdChange={(departmentId) =>
+                  setExtras((prev) => ({ ...prev, departmentId }))
+                }
                 departmentsLoading={departmentsQuery.isLoading || departmentsQuery.isFetching}
                 departmentsError={departmentsError}
+              />
+              <EmployeeServerDetailsSection
+                value={extras}
+                onChange={setExtras}
                 disabled={saving}
-                canSave={canSubmit}
-                saving={saving}
-                onSave={() => void save()}
-                onCancel={() => navigate(`${prefix}/employees`)}
-                saveError={saveError}
-                onDismissSaveError={() => setSaveError(null)}
-                attendanceSettingsPath={attendanceSettingsPath}
               />
             </Feature>
+
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Feature name="employee.registration.edit">
+                  <Button
+                    type="button"
+                    disabled={saving || !canSubmit}
+                    onClick={() => void save()}
+                  >
+                    {saving ? 'Saving…' : 'Save Employee'}
+                  </Button>
+                </Feature>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={saving}
+                  onClick={() => navigate(`${prefix}/employees`)}
+                >
+                  Cancel
+                </Button>
+              </div>
+              {!canSubmit ? (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  <p className="font-medium">Save is disabled until these are fixed:</p>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                    {createValidation.errors.slice(0, 6).map((error) => (
+                      <li key={error}>{error}</li>
+                    ))}
+                    {createValidation.errors.length > 6 ? (
+                      <li>+{createValidation.errors.length - 6} more…</li>
+                    ) : null}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
           </CardContent>
         </Card>
       ) : null}

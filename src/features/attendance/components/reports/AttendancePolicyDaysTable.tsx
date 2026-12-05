@@ -37,13 +37,13 @@ function durationCell(minutes?: number): { text: string; muted: boolean } {
 }
 
 function issueCodes(day: AttendanceDayRecord): string[] {
-  const codes = day.issues?.length ? day.issues : day.flags ?? []
-  return codes.filter((code) => !/^(LUNCH_|TEA_BREAK_)/i.test(code))
+  if (day.issues?.length) return day.issues
+  if (day.flags?.length) return day.flags
+  return []
 }
 
-function IssueTags({ codes, regularisedCodes = [] }: { codes: string[]; regularisedCodes?: string[] }) {
+function IssueTags({ codes }: { codes: string[] }) {
   if (codes.length === 0) return <span className={policyMutedText}>—</span>
-  const regularised = new Set(regularisedCodes)
   return (
     <div className="flex max-w-md flex-wrap gap-1.5">
       {codes.map((code) => {
@@ -53,14 +53,10 @@ function IssueTags({ codes, regularisedCodes = [] }: { codes: string[]; regulari
             key={code}
             className={cn(
               'rounded-md px-[7px] py-[5px] font-mono text-[11px] font-medium',
-              regularised.has(code)
-                ? 'bg-emerald-100 text-emerald-800'
-                : isMissedOut
-                  ? 'bg-[#FDEAEA] text-[#EF4444]'
-                  : 'bg-[#FEF3DC] text-[#B45309]',
+              isMissedOut ? 'bg-[#FDEAEA] text-[#EF4444]' : 'bg-[#FEF3DC] text-[#B45309]',
             )}
           >
-            {regularised.has(code) ? `${code} · regularised` : code}
+            {code}
           </span>
         )
       })}
@@ -73,15 +69,25 @@ function PunchChips({ day }: { day: AttendanceDayRecord }) {
   if (punches.length === 0) return <span className={policyMutedText}>—</span>
   return (
     <div className="flex max-w-[300px] flex-wrap gap-1.5">
-      {punches.map((p, i) => (
-        <span
-          key={`${p.punchTime}-${i}`}
-          className="rounded-md bg-[#EEF0F6] px-2 py-1 text-xs text-[#17213A]"
-        >
-          <span className="text-[11px] font-bold text-[#0F766E]">PUNCH</span>{' '}
-          {formatAttendanceTime(p.punchTime)}
-        </span>
-      ))}
+      {punches.map((p, i) => {
+        const type = (p.punchType ?? 'PUNCH').toUpperCase()
+        const isIn = type === 'IN'
+        const isOut = type === 'OUT'
+        const labelClass = isIn
+          ? 'text-[#16A34A]'
+          : isOut
+            ? 'text-[#7055EB]'
+            : 'text-[#17213A]'
+        return (
+          <span
+            key={`${p.punchTime}-${i}`}
+            className="rounded-md bg-[#EEF0F6] px-2 py-1 text-xs text-[#17213A]"
+          >
+            <span className={cn('text-[11px] font-bold', labelClass)}>{type}</span>{' '}
+            {formatAttendanceTime(p.punchTime)}
+          </span>
+        )
+      })}
     </div>
   )
 }
@@ -112,21 +118,16 @@ export function AttendancePolicyDaysTable({ days, onDaySelect }: AttendancePolic
               <th className={thClass}>OT</th>
               <th className={thClass}>Context</th>
               <th className={thClass}>Issues</th>
-              <th className={thClass}>Punch INs</th>
+              <th className={thClass}>Punches</th>
               <th className={cn(thClass, 'text-right')}>Action</th>
             </tr>
           </thead>
           <tbody>
             {days.map((day, index) => {
-              const worked = durationCell(day.grossMinutes ?? day.workingMinutes)
+              const worked = durationCell(day.workingMinutes)
               const late = durationCell(day.lateMinutes ?? day.lateAfterGraceMinutes)
               const ot = durationCell(day.overtimeMinutes)
-              const stateText =
-                day.displayState === 'VIOLATION' && day.isRegularised
-                  ? 'PARTIALLY REGULARISED'
-                  : day.displayState?.trim()
-                    ? day.displayState
-                    : '—'
+              const stateText = day.displayState?.trim() ? day.displayState : '—'
               const contextText = day.dayContext?.trim() ? day.dayContext : '—'
 
               return (
@@ -161,7 +162,7 @@ export function AttendancePolicyDaysTable({ days, onDaySelect }: AttendancePolic
                     {contextText}
                   </td>
                   <td className={tdClass}>
-                    <IssueTags codes={issueCodes(day)} regularisedCodes={day.regularisedIssues} />
+                    <IssueTags codes={issueCodes(day)} />
                   </td>
                   <td className={tdClass}>
                     <PunchChips day={day} />
@@ -169,7 +170,7 @@ export function AttendancePolicyDaysTable({ days, onDaySelect }: AttendancePolic
                   <td className={cn(tdClass, 'text-right')}>
                     <button
                       type="button"
-                      className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-[#E2E6EF] bg-white text-[#7055EB] transition-colors hover:bg-[#CCFBF1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#8B5CF6]"
+                      className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-[#E2E6EF] bg-white text-[#7055EB] transition-colors hover:bg-[#F0EDFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#8B5CF6]"
                       aria-label={`View attendance for ${day.date}`}
                       onClick={() => onDaySelect?.(day)}
                     >

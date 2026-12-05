@@ -1,8 +1,10 @@
 /**
  * From / to / source filters and refresh for live attendance report cards.
  */
-import { SmoothRefreshButton, useSmoothRefresh } from '@/components/ui/smooth-refresh'
-import { DatePicker } from '@/components/ui/date-picker'
+import { RefreshCw } from 'lucide-react'
+
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -36,25 +38,24 @@ export function AttendanceReportRangeControls({
   refreshDisabled = false,
   isFetching = false,
 }: AttendanceReportRangeControlsProps) {
-  const refresh = useSmoothRefresh({ isFetching })
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <div className="w-[180px] space-y-1">
+      <div className="space-y-1">
         <Label htmlFor={`${idPrefix}-from`}>From</Label>
-        <DatePicker
+        <Input
           id={`${idPrefix}-from`}
+          type="date"
           value={range.fromDate}
-          onChange={(fromDate) => onRangeChange({ ...range, fromDate })}
-          placeholder="From date"
+          onChange={(event) => onRangeChange({ ...range, fromDate: event.target.value })}
         />
       </div>
-      <div className="w-[180px] space-y-1">
+      <div className="space-y-1">
         <Label htmlFor={`${idPrefix}-to`}>To</Label>
-        <DatePicker
+        <Input
           id={`${idPrefix}-to`}
+          type="date"
           value={range.toDate}
-          onChange={(toDate) => onRangeChange({ ...range, toDate })}
-          placeholder="To date"
+          onChange={(event) => onRangeChange({ ...range, toDate: event.target.value })}
         />
       </div>
       <div className="space-y-1">
@@ -72,13 +73,17 @@ export function AttendanceReportRangeControls({
           </SelectContent>
         </Select>
       </div>
-      <SmoothRefreshButton
+      <Button
+        type="button"
+        variant="outline"
         size="sm"
         className="gap-1"
         disabled={refreshDisabled}
-        isRefreshing={refresh.isRefreshing}
-        onRefresh={() => void refresh.run(() => onRefresh())}
-      />
+        onClick={onRefresh}
+      >
+        <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+        Refresh
+      </Button>
     </div>
   )
 }

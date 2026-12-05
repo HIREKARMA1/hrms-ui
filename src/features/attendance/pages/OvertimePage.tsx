@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { CalendarDays, Clock } from 'lucide-react'
 
 import { Card, CardContent } from '@/components/ui/card'
@@ -39,6 +39,12 @@ export function OvertimePage() {
   const [mode, setMode] = useState<HrLookupMode>('code')
   const [employeeCodeInput, setEmployeeCodeInput] = useState('')
   const [employeeIdInput, setEmployeeIdInput] = useState('')
+  const [loadPending, setLoadPending] = useState(false)
+  const isLoadingReport = loadPending || isFetching
+
+  useEffect(() => {
+    if (isFetching) setLoadPending(false)
+  }, [isFetching])
 
   const handleRosterSelect = useCallback(
     (record: Parameters<typeof onRosterSelect>[0]) => {
@@ -51,6 +57,10 @@ export function OvertimePage() {
   )
 
   const handleSubmit = useCallback(() => {
+    const code = employeeCodeInput.trim()
+    const id = employeeIdInput.trim()
+    if (mode === 'code' ? !code : !id) return
+    setLoadPending(true)
     submitLookup(mode, employeeCodeInput, employeeIdInput)
   }, [employeeCodeInput, employeeIdInput, mode, submitLookup])
 
@@ -81,10 +91,10 @@ export function OvertimePage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6 pb-14 lg:pb-16">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-navy">Overtime</h1>
-        <p className={`mt-1 text-xs ${policySecondaryText}`}>
+        <p className={`mt-1 text-sm ${policySecondaryText}`}>
           Policy-computed overtime from attendance reports (read-only, max 31-day range).
         </p>
       </div>
@@ -136,8 +146,8 @@ export function OvertimePage() {
           source={source}
           onSourceChange={setSource}
           onRefresh={() => void active.refetch()}
-          refreshDisabled={!lookupReady || isFetching || Boolean(rangeError)}
-          isFetching={isFetching}
+          refreshDisabled={!lookupReady || isLoadingReport || Boolean(rangeError)}
+          isFetching={isLoadingReport}
         />
         {showResult && active.data ? (
           <AttendancePolicyReportEmployeeStrip data={active.data} dayCount={rows.length} />
@@ -149,7 +159,7 @@ export function OvertimePage() {
         placeholder={
           !lookupReady ? 'Choose an employee or enter code / ID, then click Load report.' : null
         }
-        isLoading={isLoading}
+        isLoading={isLoading || (isLoadingReport && !showResult)}
         isError={lookupReady && active.isError}
         error={active.error}
         loadingMessage="Loading attendance report…"

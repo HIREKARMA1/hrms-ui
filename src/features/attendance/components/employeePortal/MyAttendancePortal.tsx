@@ -89,13 +89,15 @@ export function MyAttendancePortal() {
   }
 
   return (
-    <div className="space-y-4 sm:space-y-5">
-      <MyAttendanceGreetingBanner displayName={displayName} />
+    <div className="space-y-4 px-4 pb-2 lg:px-0 sm:space-y-5">
+      <div className="hidden lg:block">
+        <MyAttendanceGreetingBanner displayName={displayName} />
+      </div>
       <MyAttendanceTabs value={tab} onChange={setTab} />
       <MyAttendanceEmployeeStrip data={active.data} fallbackName={displayName} />
 
       {tab !== 'regularization' ? (
-        <div className="rounded-2xl border border-border-soft bg-white p-3 shadow-[0_1px_2px_rgba(23,33,58,0.04)] sm:p-4">
+        <div className="rounded-[1.25rem] border border-[#E8EBF2] bg-white p-3 shadow-[0_2px_8px_rgba(23,33,58,0.04)] sm:p-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_minmax(180px,220px)_auto] lg:items-end">
             <div className="space-y-1">
               <p className="text-xs font-medium text-text-secondary">From</p>

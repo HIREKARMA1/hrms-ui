@@ -1,9 +1,7 @@
 /**
  * HR policy attendance report — Attendance Reports page (summary + policy days).
  */
-import { useCallback, useState } from 'react'
-import { CalendarDays } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { useCallback, useEffect, useState } from 'react'
 
 import type { EmployeeRecord } from '@/features/employees/api/employeeMappers'
 
@@ -12,7 +10,6 @@ import { useAttendanceReportRangeState } from '../hooks/useAttendanceReportRange
 import type { HrLookupMode } from '../hooks/useHrAttendanceReportActive'
 import { useHrAttendanceReportActive } from '../hooks/useHrAttendanceReportActive'
 import { AttendancePolicyReportResultSection } from './reports/AttendancePolicyReportResultSection'
-import { AttendanceMonthlyReportCalendar } from './reports/AttendanceMonthlyReportCalendar'
 import { AttendanceReportEmployeePicker } from './reports/AttendanceReportEmployeePicker'
 import { AttendancePolicyReportEmployeeStrip } from './reports/policyReport/AttendancePolicyReportEmployeeStrip'
 import { AttendancePolicyReportFetchState } from './reports/policyReport/AttendancePolicyReportFetchState'
@@ -28,7 +25,6 @@ export function HrAttendancePolicyReport() {
   const [mode, setMode] = useState<HrLookupMode>('code')
   const [employeeCodeInput, setEmployeeCodeInput] = useState('')
   const [employeeIdInput, setEmployeeIdInput] = useState('')
-  const [showMonthlyCalendar, setShowMonthlyCalendar] = useState(false)
   const { range, setRange, source, setSource, rangeError, singleDay } =
     useAttendanceReportRangeState()
   const { active, days, activeLookup, lookupReady, submitLookup } = useHrAttendanceReportActive(
@@ -38,11 +34,36 @@ export function HrAttendancePolicyReport() {
     singleDay,
   )
 
+  const [loadPending, setLoadPending] = useState(false)
+  const isLoadingReport = loadPending || active.isFetching
+
+  // Keep the spinner until RTK actually starts fetching (don't clear on the click render).
+  useEffect(() => {
+    if (active.isFetching) setLoadPending(false)
+  }, [active.isFetching])
+
   const onRosterSelect = useCallback((record: EmployeeRecord) => {
     setMode('code')
     setEmployeeCodeInput(record.profile.employeeId)
     setEmployeeIdInput(record.server.id)
   }, [])
+
+  const handleLoadReport = () => {
+    const code = employeeCodeInput.trim()
+    const id = employeeIdInput.trim()
+    if (mode === 'code' ? !code : !id) return
+    setLoadPending(true)
+    const sameLookup =
+      lookupReady &&
+      activeLookup?.mode === mode &&
+      (mode === 'code'
+        ? activeLookup.employeeCode === code
+        : activeLookup.employeeId === id)
+    submitLookup(mode, employeeCodeInput, employeeIdInput)
+    if (sameLookup) {
+      void active.refetch().finally(() => setLoadPending(false))
+    }
+  }
 
   const showResult = lookupReady && !active.isError && !rangeError && Boolean(active.data)
 
@@ -74,7 +95,7 @@ export function HrAttendancePolicyReport() {
           onEmployeeCodeChange={setEmployeeCodeInput}
           employeeId={employeeIdInput}
           onEmployeeIdChange={setEmployeeIdInput}
-          onSubmit={() => submitLookup(mode, employeeCodeInput, employeeIdInput)}
+          onSubmit={handleLoadReport}
           employeePicker={
             <AttendanceReportEmployeePicker
               selectedCode={employeeCodeInput}
@@ -87,19 +108,11 @@ export function HrAttendancePolicyReport() {
           source={source}
           onSourceChange={setSource}
           onRefresh={() => void active.refetch()}
-          refreshDisabled={!lookupReady || active.isFetching || Boolean(rangeError)}
-          isFetching={active.isFetching}
+          refreshDisabled={!lookupReady || isLoadingReport || Boolean(rangeError)}
+          isFetching={isLoadingReport}
         />
         {showResult && active.data ? (
           <AttendancePolicyReportEmployeeStrip data={active.data} dayCount={days.length} />
-        ) : null}
-        {showResult && active.data && activeLookup ? (
-          <div className="border-t border-[#E2E6EF] px-[22px] py-4">
-            <Button type="button" variant="outline" onClick={() => setShowMonthlyCalendar((open) => !open)}>
-              <CalendarDays className="mr-2 h-4 w-4" />
-              {showMonthlyCalendar ? 'Hide monthly attendance report' : 'Generate monthly attendance report'}
-            </Button>
-          </div>
         ) : null}
       </div>
 
@@ -110,7 +123,7 @@ export function HrAttendancePolicyReport() {
             ? 'Choose an employee or enter code / ID, then click Load report.'
             : null
         }
-        isLoading={lookupReady && active.isFetching && !active.data}
+        isLoading={lookupReady && isLoadingReport && !active.data}
         isError={lookupReady && active.isError}
         error={active.error}
         loadingMessage="Loading attendance report…"
@@ -119,17 +132,6 @@ export function HrAttendancePolicyReport() {
 
       {showResult && active.data ? (
         <AttendancePolicyReportResultSection data={active.data} days={days} />
-      ) : null}
-      {showMonthlyCalendar && active.data && activeLookup ? (
-        <AttendanceMonthlyReportCalendar
-          employee={{
-            ...activeLookup,
-            employeeCode: activeLookup.employeeCode ?? '',
-            employeeId: activeLookup.employeeId ?? '',
-          }}
-          source={source}
-          initialDate={active.data.toDate ?? range.toDate}
-        />
       ) : null}
     </div>
   )

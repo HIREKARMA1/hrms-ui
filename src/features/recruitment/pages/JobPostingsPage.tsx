@@ -70,6 +70,8 @@ import { DeleteJobDialog } from '../components/jobs/DeleteJobDialog'
 import { JobDescriptionDialog } from '../components/jobs/JobDescriptionDialog'
 import { JobDetailDialog } from '../components/jobs/JobDetailDialog'
 import { JobFormDialog } from '../components/jobs/JobFormDialog'
+import { OpenJobCard } from '../components/mobile/OpenJobCard'
+import { RecruitmentCreateJobFab } from '../components/mobile/RecruitmentCreateJobFab'
 import { RECRUITMENT_FILTER_BAR } from '../components/shared/recruitmentUi'
 import { jobHiringDeskPath, recruitmentRoutePrefix } from '../utils/recruitmentRoutes'
 
@@ -206,7 +208,7 @@ export function JobPostingsPage() {
             onRefresh={() => void refresh.run(() => list.refetch())}
           />
           <Feature name="recruitment.manage">
-            <Button type="button" className="gap-2" onClick={openCreate}>
+            <Button type="button" className="hidden gap-2 lg:inline-flex" onClick={openCreate}>
               <Plus className="h-4 w-4" />
               Create Job
             </Button>
@@ -226,6 +228,12 @@ export function JobPostingsPage() {
           {notice.text}
         </p>
       ) : null}
+
+      <p className="mb-4 rounded-xl border border-[#CCFBF1] bg-[#F0FDFA] px-4 py-3 text-sm text-[#0F766E] lg:hidden">
+        {canManage
+          ? 'Manage job postings, edit openings, and review applicants. Use Create job to add a new role.'
+          : 'Browse job postings and open the hiring desk to review applicants.'}
+      </p>
 
       <div className={RECRUITMENT_FILTER_BAR}>
         <div className="relative flex-1">
@@ -331,9 +339,64 @@ export function JobPostingsPage() {
         </Select>
       </div>
 
+      {/* Mobile job cards */}
+      <div className="space-y-3 lg:hidden">
+        {list.isLoading ? (
+          <>
+            <Skeleton className="h-48 w-full rounded-[1.25rem]" />
+            <Skeleton className="h-48 w-full rounded-[1.25rem]" />
+          </>
+        ) : list.isError ? (
+          <div className="space-y-3 rounded-[1.25rem] border border-red-200 bg-white p-6">
+            <p role="alert" className="text-sm text-red-600">
+              {getApiErrorMessage(list.error, 'Could not load job postings.')}
+            </p>
+            <Button type="button" variant="outline" onClick={() => void list.refetch()}>
+              Retry
+            </Button>
+          </div>
+        ) : items.length === 0 ? (
+          <p className="rounded-[1.25rem] border border-[#E8EBF2] bg-white p-8 text-center text-sm text-[#667085]">
+            No job postings match these filters.
+          </p>
+        ) : (
+          items.map((job) => (
+            <OpenJobCard
+              key={job.id}
+              job={job}
+              onViewDetails={() => setDetailId(job.id)}
+              adminActions={
+                <>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-9 rounded-xl"
+                    asChild
+                  >
+                    <Link to={jobHiringDeskPath(routePrefix, job.id)}>Applicants</Link>
+                  </Button>
+                  {canManage ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="h-9 rounded-xl bg-[#0F766E] hover:bg-[#115E59]"
+                      onClick={() => openEdit(job)}
+                    >
+                      <Pencil className="h-4 w-4" />
+                      Edit
+                    </Button>
+                  ) : null}
+                </>
+              }
+            />
+          ))
+        )}
+      </div>
+
       <SmoothRefreshFrame
         refreshing={refresh.isRefreshing}
-        className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm"
+        className="hidden overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm lg:block"
       >
         {list.isLoading ? (
           <div className="space-y-3 p-4">
@@ -536,6 +599,8 @@ export function JobPostingsPage() {
           setDescriptionTarget(null)
         }}
       />
+
+      {canManage ? <RecruitmentCreateJobFab onClick={openCreate} /> : null}
     </RecruitmentPageShell>
   )
 }

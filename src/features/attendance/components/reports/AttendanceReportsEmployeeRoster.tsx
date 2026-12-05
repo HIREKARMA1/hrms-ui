@@ -1,14 +1,10 @@
 /**
  * GET /employees roster for Attendance Reports — search, copy code/id, fill live lookup.
  */
-import { Search } from 'lucide-react'
+import { RefreshCw, Search } from 'lucide-react'
 import { useCallback } from 'react'
 
-import {
-  SmoothRefreshButton,
-  SmoothRefreshFrame,
-  useSmoothRefresh,
-} from '@/components/ui/smooth-refresh'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -32,9 +28,6 @@ export function AttendanceReportsEmployeeRoster({
   const roster = useAttendanceReportsEmployeeRoster()
   const { active, page, rows, pageInfo, showPagination, pageSize, search, setSearch, skip, setSkip } =
     roster
-  const refresh = useSmoothRefresh({
-    isFetching: active.isFetching && Boolean(page),
-  })
 
   const onCopyField = useCallback(
     async (label: string, value: string) => {
@@ -53,7 +46,7 @@ export function AttendanceReportsEmployeeRoster({
       <CardHeader>
         <CardTitle className="text-navy">Employee roster</CardTitle>
         <CardDescription>
-          Search the employee directory — copy code or HRMS id, or use an employee in the report below.
+          From GET /employees — copy code or HRMS id, or use in the live report below.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -67,13 +60,17 @@ export function AttendanceReportsEmployeeRoster({
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <SmoothRefreshButton
+          <Button
+            type="button"
+            variant="outline"
             size="sm"
             className="gap-1"
-            isRefreshing={refresh.isRefreshing}
-            disabled={active.isLoading}
-            onRefresh={() => void refresh.run(() => active.refetch())}
-          />
+            disabled={active.isFetching}
+            onClick={() => void active.refetch()}
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${active.isFetching ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
         </div>
 
         {active.isError ? (
@@ -89,13 +86,11 @@ export function AttendanceReportsEmployeeRoster({
             <Skeleton className="h-9 w-full" />
           </div>
         ) : (
-          <SmoothRefreshFrame refreshing={refresh.isRefreshing}>
-            <AttendanceReportsRosterTable
-              rows={rows}
-              onCopyField={(label, value) => void onCopyField(label, value)}
-              onUseInReport={onUseInReport}
-            />
-          </SmoothRefreshFrame>
+          <AttendanceReportsRosterTable
+            rows={rows}
+            onCopyField={(label, value) => void onCopyField(label, value)}
+            onUseInReport={onUseInReport}
+          />
         )}
 
         {showPagination && pageInfo ? (

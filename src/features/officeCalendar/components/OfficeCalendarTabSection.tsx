@@ -84,7 +84,6 @@ export function OfficeCalendarTabSection({
       ) : null}
       {holidayTabActive ? (
         <OfficeCalendarHolidaysTab
-          role={role}
           holidays={holidays}
           readOnly={isReadOnlyHolidays}
           onSave={onSaveHoliday}

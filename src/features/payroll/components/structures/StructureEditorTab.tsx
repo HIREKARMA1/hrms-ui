@@ -4,16 +4,8 @@
  */
 
 import { Button } from '@/components/ui/button'
-import { DatePicker } from '@/components/ui/date-picker'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 
 import { SALARY_COMPONENT_IDS, SALARY_COMPONENT_LABELS } from '../../constants/salaryComponents'
 import type { PayrollSettings } from '../../types/payrollSettings'
@@ -85,41 +77,15 @@ export function StructureEditorTab({
         ))}
       </div>
       <StructureStatutoryFields draft={draft} settings={settings} onChange={onChange} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <Label htmlFor="effective-from">Effective from</Label>
-          <div className="mt-1">
-            <DatePicker
-              id="effective-from"
-              value={draft.effectiveFrom}
-              onChange={(next) => onChange({ ...draft, effectiveFrom: next })}
-              placeholder="Effective from"
-            />
-          </div>
-        </div>
-        <div>
-          <Label>Salary pay cycle day</Label>
-          <Select
-            value={String(draft.defaultPayCycleDay ?? 20)}
-            onValueChange={(value) =>
-              onChange({
-                ...draft,
-                defaultPayCycleDay: Number(value) as 10 | 20,
-              })
-            }
-          >
-            <SelectTrigger className="mt-1">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="10">10th of month</SelectItem>
-              <SelectItem value="20">20th of month</SelectItem>
-            </SelectContent>
-          </Select>
-          <p className="mt-1 text-xs text-hrms-text-muted">
-            Used when generating salary slips. Not shown on employee-facing slips.
-          </p>
-        </div>
+      <div>
+        <Label htmlFor="effective-from">Effective from</Label>
+        <Input
+          id="effective-from"
+          type="date"
+          value={draft.effectiveFrom}
+          onChange={(event) => onChange({ ...draft, effectiveFrom: event.target.value })}
+          className="mt-1"
+        />
       </div>
       <StructureLivePreview preview={preview} />
       <div>

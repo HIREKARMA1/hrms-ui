@@ -77,7 +77,11 @@ export function StructureDetailPanel({ structure, onClose }: StructureDetailPane
         <PayrollDialogContent size="md" className="flex max-h-[min(90vh,720px)] flex-col p-0">
           <PayrollDialogHeader
             title={draft.employeeName}
-            description={`${draft.employeeCode || draft.employeeId} · ${draft.department}`}
+            description={
+              draft.id.startsWith('new-')
+                ? `${draft.employeeCode ?? draft.employeeId} · ${draft.department} · New structure`
+                : `${draft.employeeCode ?? draft.employeeId} · ${draft.department}`
+            }
           />
           <div
             role="tablist"
@@ -116,13 +120,7 @@ export function StructureDetailPanel({ structure, onClose }: StructureDetailPane
                 onSave={handleSave}
               />
             ) : (
-              <RevisionHistoryTab
-                employeeId={draft.employeeId}
-                loadRevisions={async (employeeId) => {
-                  if (draft.id.startsWith('new-')) return []
-                  return fetchRevisions(employeeId)
-                }}
-              />
+              <RevisionHistoryTab employeeId={draft.employeeId} loadRevisions={fetchRevisions} />
             )}
           </PayrollDialogBody>
           <PayrollDialogCloseButton />

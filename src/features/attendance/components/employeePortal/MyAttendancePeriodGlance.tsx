@@ -99,7 +99,7 @@ export function MyAttendancePeriodGlance({
 }: MyAttendancePeriodGlanceProps) {
   if (!summary) {
     return (
-      <section className="flex h-[420px] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border-soft bg-white p-4 shadow-[0_1px_2px_rgba(23,33,58,0.04)] sm:h-[460px] sm:p-5">
+      <section className="flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border-soft bg-white p-4 shadow-[0_1px_2px_rgba(23,33,58,0.04)] lg:h-[460px] sm:p-5">
         <h3 className="text-base font-semibold text-navy">Period at a Glance</h3>
         <p className="mt-3 text-sm text-text-secondary">No summary for this range yet.</p>
       </section>
@@ -114,12 +114,12 @@ export function MyAttendancePeriodGlance({
       className={
         compact
           ? 'flex w-full flex-col rounded-2xl border border-border-soft bg-white p-4 shadow-[0_1px_2px_rgba(23,33,58,0.04)] sm:p-5'
-          : 'flex h-[420px] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border-soft bg-white p-4 shadow-[0_1px_2px_rgba(23,33,58,0.04)] sm:h-[460px] sm:p-5'
+          : 'flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border-soft bg-white p-4 shadow-[0_1px_2px_rgba(23,33,58,0.04)] lg:h-[460px] sm:p-5'
       }
     >
       <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
         <h3 className="text-base font-semibold text-navy">
-          {compact ? 'Attendance Summary' : 'Period at a Glance'}
+          {compact ? 'Period at a glance' : 'Period at a Glance'}
         </h3>
         {rangeLabel ? <p className="text-xs text-text-secondary">{rangeLabel}</p> : null}
       </div>
@@ -130,7 +130,10 @@ export function MyAttendancePeriodGlance({
             : 'grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto pr-1'
         }
       >
-        {METRICS.map(({ key, label, formatMinutes, icon: Icon, tileClass, iconClass }) => {
+        {(compact
+          ? METRICS.filter((metric) => !metric.formatMinutes).slice(0, 5)
+          : METRICS
+        ).map(({ key, label, formatMinutes, icon: Icon, tileClass, iconClass }) => {
           const value = summary[key]
           if (value === undefined) return null
           const display = formatMinutes ? formatMinutesAsDuration(value) : String(value)

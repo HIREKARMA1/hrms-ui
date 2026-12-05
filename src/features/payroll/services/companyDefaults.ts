@@ -88,11 +88,6 @@ export const companyDefaultSettings: PayrollSettings = {
       { id: 'pt-mh-2', fromGross: 7500, toGross: 9999, monthlyAmount: 175 },
       { id: 'pt-mh-3', fromGross: 10000, toGross: null, monthlyAmount: 200, februaryAmount: 300 },
     ],
-    Odisha: [
-      { id: 'pt-od-1', fromGross: 0, toGross: 13303, monthlyAmount: 0 },
-      { id: 'pt-od-2', fromGross: 13304, toGross: 25000, monthlyAmount: 125 },
-      { id: 'pt-od-3', fromGross: 25001, toGross: null, monthlyAmount: 200, februaryAmount: 300 },
-    ],
   },
   tdsMode: 'manual_per_employee',
   lossOfPayBasis: 'fixed_30',

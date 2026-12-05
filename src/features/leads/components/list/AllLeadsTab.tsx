@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 
-import { Button } from '@/components/ui/button'
+import { TablePagination } from '@/components/ui/table-pagination'
 import { cn } from '@/lib/utils'
 
 import { EMPLOYEE_MAX_TAKE, useListEmployeesQuery } from '@/features/employees/api/employeesApi'
 import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
 
 import { useListLeadCallStatusesQuery } from '../../api/leadCallStatusesApi'
+import { LEADS_MAX_LIMIT, LEADS_PAGE_SIZE } from '../../api/leadsApi'
 import { LEAD_PRIORITIES } from '../../constants/leadOptions'
 import { useLeads } from '../../hooks/useLeads'
 import type { Lead, LeadPriority } from '../../types/lead'
@@ -60,26 +61,27 @@ export function AllLeadsTab({
   const [deleteTarget, setDeleteTarget] = useState<Lead | null>(null)
   const [deleting, setDeleting] = useState(false)
   const { user } = useAuthenticatedUser()
+  const canListEmployees = Boolean(user?.permissions?.includes('employees:read'))
   const { data: callStatusesPage } = useListLeadCallStatusesQuery({ isActive: true })
   const callStatuses = callStatusesPage?.items ?? []
   const { data: employeesPage } = useListEmployeesQuery(
     { skip: 0, take: EMPLOYEE_MAX_TAKE },
-    {
-      skip:
-        !listQuery.assignedEmployeeId ||
-        !user?.permissions?.includes('employees:read'),
-    },
+    { skip: !canListEmployees },
   )
-  const assigneeFilterLabel = useMemo(() => {
-    const id = listQuery.assignedEmployeeId
-    if (!id) return null
-    const match = (employeesPage?.items ?? []).find((item) => item.server.id === id)
-    if (!match) return id
-    const name =
-      `${match.profile.firstName} ${match.profile.lastName}`.trim() ||
-      match.server.employeeCode
-    return `${name} (${match.server.employeeCode})`
-  }, [listQuery.assignedEmployeeId, employeesPage?.items])
+  const ownerOptions = useMemo(() => {
+    return (employeesPage?.items ?? [])
+      .map((item) => {
+        const name =
+          `${item.profile.firstName} ${item.profile.lastName}`.trim() ||
+          item.server.employeeCode
+        return {
+          value: item.server.id,
+          label: `${item.server.employeeCode} — ${name}`,
+          code: item.server.employeeCode,
+        }
+      })
+      .sort((a, b) => a.code.localeCompare(b.code))
+  }, [employeesPage?.items])
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
@@ -97,22 +99,6 @@ export function AllLeadsTab({
 
   return (
     <div className="space-y-4">
-      {listQuery.assignedEmployeeId ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-hrms-border bg-hrms-muted-bg/50 px-4 py-2 text-sm text-hrms-navy">
-          <span>
-            Filtered to assignee{' '}
-            <span className="font-semibold">{assigneeFilterLabel}</span>
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            className="h-8 px-3 text-xs"
-            onClick={() => setListQuery({ assignedEmployeeId: undefined })}
-          >
-            Clear assignee filter
-          </Button>
-        </div>
-      ) : null}
       <LeadsListToolbar
         search={search}
         onSearchChange={setSearch}
@@ -132,6 +118,17 @@ export function AllLeadsTab({
           value: item,
           label: item,
         }))}
+        ownerValue={listQuery.assignedEmployeeId ?? 'All'}
+        onOwnerChange={
+          canListEmployees
+            ? (value) =>
+                setListQuery({
+                  assignedEmployeeId: value === 'All' ? undefined : value,
+                })
+            : undefined
+        }
+        ownerOptions={ownerOptions}
+        ownerLabel="All employees (owner)"
         actions={
           <>
             <LeadCallStatusAddControls variant="toolbar" />
@@ -206,31 +203,36 @@ export function AllLeadsTab({
           <p className="px-4 py-8 text-center text-sm text-hrms-text-muted">No leads match filters.</p>
         ) : null}
       </div>
-      {pagination.totalPages > 1 ? (
-        <div className="flex items-center justify-between gap-2 text-sm text-hrms-text-secondary">
-          <span>
-            Page {pagination.page} of {pagination.totalPages} · {pagination.total} total
-          </span>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={pagination.page <= 1}
-              onClick={() => setListQuery({ page: pagination.page - 1 })}
-            >
-              Previous
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={pagination.page >= pagination.totalPages}
-              onClick={() => setListQuery({ page: pagination.page + 1 })}
-            >
-              Next
-            </Button>
-          </div>
-        </div>
-      ) : null}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <label className="flex items-center gap-2 text-sm text-hrms-text-secondary">
+          <span className="whitespace-nowrap">Rows per page</span>
+          <select
+            className="h-9 rounded-xl border border-hrms-border bg-white px-3 text-sm text-hrms-navy"
+            value={listQuery.limit}
+            onChange={(event) => setListQuery({ limit: Number(event.target.value) })}
+            aria-label="Rows per page"
+          >
+            {[LEADS_PAGE_SIZE, 50, LEADS_MAX_LIMIT]
+              .filter((value, index, all) => all.indexOf(value) === index)
+              .map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+          </select>
+        </label>
+        {pagination.totalPages > 0 ? (
+          <TablePagination
+            className="sm:ml-auto"
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            total={pagination.total}
+            itemLabel="leads"
+            disabled={loading}
+            onPageChange={(page) => setListQuery({ page })}
+          />
+        ) : null}
+      </div>
       {canAssignLeads ? (
         <AssignLeadDialog
           lead={assignLead}

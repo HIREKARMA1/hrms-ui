@@ -33,7 +33,7 @@ export function AttendancePolicyDayPunchesTable({ punches }: AttendancePolicyDay
         {punches.map((punch, index) => (
           <TableRow key={`${punch.punchTime}-${index}`}>
             <TableCell>{formatAttendanceTime(punch.punchTime)}</TableCell>
-            <TableCell>PUNCH IN</TableCell>
+            <TableCell>{punch.punchType ?? '—'}</TableCell>
             <TableCell className="text-text-secondary">{punch.verifyMode ?? '—'}</TableCell>
             <TableCell className="font-mono text-xs text-text-secondary">
               {punch.sourceRowId ?? '—'}

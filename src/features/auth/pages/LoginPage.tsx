@@ -2,7 +2,6 @@ import { Navigate, useLocation } from 'react-router-dom'
 
 import { useAppSelector } from '@/app/store/hooks'
 
-import { HrmsBrandLockup } from '../components/HrmsBrandLockup'
 import { LoginBranding } from '../components/LoginBranding'
 import { LoginForm } from '../components/LoginForm'
 import { selectCurrentUser } from '../store/authSlice'
@@ -56,10 +55,6 @@ export function LoginPage() {
             fill="currentColor"
           />
         </svg>
-
-        <div className="relative z-10 mb-8 w-full max-w-[440px] lg:hidden">
-          <HrmsBrandLockup />
-        </div>
 
         <div className="relative z-10 w-full flex justify-center">
           <LoginForm />
