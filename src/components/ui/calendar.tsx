@@ -35,9 +35,8 @@ function CalendarDropdown({ value, onChange, options, 'aria-label': ariaLabel }:
         <SelectValue placeholder={selected?.label ?? ariaLabel}>
           {selected?.label ?? String(value ?? '')}
         </SelectValue>
-        <ChevronDown className="h-3.5 w-3.5 opacity-60" />
       </SelectTrigger>
-      <SelectContent className="max-h-64">
+      <SelectContent className="z-[130] max-h-64">
         {(options ?? []).map((option) => (
           <SelectItem
             key={String(option.value)}
