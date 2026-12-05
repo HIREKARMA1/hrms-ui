@@ -24,6 +24,9 @@ import { ApprovalWorkflowMetaFields } from './approvalWorkflow/ApprovalWorkflowM
 import { ApprovalWorkflowStepsList } from './approvalWorkflow/ApprovalWorkflowStepsList'
 import { useApiApprovalWorkflowDialogState } from './approvalWorkflow/useApiApprovalWorkflowDialogState'
 
+const SCROLL_BODY =
+  'space-y-4 overscroll-contain [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-hrms-border/80'
+
 export type ApiApprovalWorkflowDialogMode = 'create' | 'edit'
 
 type Props = {
@@ -68,37 +71,41 @@ export function ApiApprovalWorkflowDialog({
           subtitle="Each level uses an assignee type from the server (processor queue, department, or named employees)."
           icon={GitBranchPlus}
         />
-        <LeaveDialogBody className="space-y-4">
-          {vm.detailLoading && mode === 'edit' ? (
-            <p className="text-xs text-hrms-text-muted">Loading workflow…</p>
-          ) : null}
+        <LeaveDialogBody className={SCROLL_BODY}>
           {error ? (
             <p className="rounded-lg border border-hrms-danger/20 bg-hrms-danger/5 px-3 py-2 text-xs text-hrms-danger">
               {error}
             </p>
           ) : null}
-          <WorkflowSelfApprovalCallout messages={vm.selfApprovalWarnings} />
-          <ApprovalWorkflowMetaFields
-            form={vm.form}
-            activeLeaveTypes={vm.activeLeaveTypes}
-            selectedLeaveType={vm.selectedLeaveType}
-            leaveTypeInactive={vm.leaveTypeInactive}
-            onFormChange={(patch) => vm.setForm((prev) => ({ ...prev, ...patch }))}
-            onClearErrors={vm.clearErrors}
-          />
-          <ApprovalWorkflowStepsList
-            form={vm.form}
-            employees={employees}
-            onAddStep={vm.addStep}
-            onRemoveStep={vm.removeStep}
-            onPatchStep={vm.patchStep}
-            onToggleEmployee={vm.toggleEmployee}
-          />
+          {vm.editDetailPending ? (
+            <p className="py-10 text-center text-sm text-hrms-text-muted">Loading workflow…</p>
+          ) : (
+            <>
+              <WorkflowSelfApprovalCallout messages={vm.selfApprovalWarnings} />
+              <ApprovalWorkflowMetaFields
+                form={vm.form}
+                activeLeaveTypes={vm.activeLeaveTypes}
+                selectedLeaveType={vm.selectedLeaveType}
+                leaveTypeInactive={vm.leaveTypeInactive}
+                onFormChange={(patch) => vm.setForm((prev) => ({ ...prev, ...patch }))}
+                onClearErrors={vm.clearErrors}
+              />
+              <ApprovalWorkflowStepsList
+                form={vm.form}
+                employees={employees}
+                onAddStep={vm.addStep}
+                onRemoveStep={vm.removeStep}
+                onPatchStep={vm.patchStep}
+                onToggleEmployee={vm.toggleEmployee}
+              />
+            </>
+          )}
         </LeaveDialogBody>
         <LeaveDialogFooter>
           <LeaveDialogFooterActions
             primaryLabel={mode === 'create' ? 'Create workflow' : 'Save changes'}
             loading={loading}
+            primaryDisabled={vm.editDetailPending}
             onPrimary={vm.handleSubmit}
           />
         </LeaveDialogFooter>
