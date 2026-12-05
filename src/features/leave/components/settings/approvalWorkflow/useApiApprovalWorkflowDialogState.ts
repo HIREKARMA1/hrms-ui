@@ -46,6 +46,7 @@ export function useApiApprovalWorkflowDialogState(
   const { data: liveDetail, isFetching: detailLoading } = useGetApprovalWorkflowByIdQuery(workflowId ?? '', {
     skip: !shouldFetch,
   })
+  const editDetailPending = shouldFetch && detailLoading && !liveDetail
 
   useEffect(() => {
     if (!open) {
@@ -120,6 +121,7 @@ export function useApiApprovalWorkflowDialogState(
     setForm,
     localError,
     detailLoading,
+    editDetailPending,
     activeLeaveTypes,
     selectedLeaveType,
     leaveTypeInactive,
