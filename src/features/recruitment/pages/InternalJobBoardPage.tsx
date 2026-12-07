@@ -84,7 +84,8 @@ export function InternalJobBoardPage() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const prefix = recruitmentWorkspacePrefix(pathname)
-  const employeeView = prefix === 'employee'
+  // Employee and manager browse internal jobs to refer candidates (not self-apply).
+  const referOnlyView = prefix === 'employee' || prefix === 'manager'
   const { user } = useAuthenticatedUser()
   const { message: toastMessage, tone: toastTone, toast } = useToast()
   const { canAccess } = useOptionalFeatureAccess()
@@ -156,7 +157,7 @@ export function InternalJobBoardPage() {
 
   const email = user?.email?.trim() ?? ''
   const myCandidate = useGetMyCandidateQuery(undefined, {
-    skip: !email || employeeView,
+    skip: !email || referOnlyView,
   })
   const candidateLookupStatus = (myCandidate.error as { status?: unknown } | undefined)?.status
   const candidateResolution = useMemo(
@@ -186,7 +187,7 @@ export function InternalJobBoardPage() {
   const canApplyWithCandidate = candidateResolution.status === 'resolved'
   const myApplications = useListMyApplicationsQuery(
     { limit: 100, page: 1 },
-    { skip: !email || employeeView },
+    { skip: !email || referOnlyView },
   )
   const appliedJobIds = useMemo(() => {
     const ids = new Set<string>()
@@ -211,7 +212,7 @@ export function InternalJobBoardPage() {
   const refresh = useSmoothRefresh({
     isFetching:
       (list.isFetching && Boolean(list.data)) ||
-      (!employeeView && myCandidate.isFetching && Boolean(myCandidate.data)),
+      (!referOnlyView && myCandidate.isFetching && Boolean(myCandidate.data)),
   })
 
   const handleApply = async (job: BackendJob) => {
@@ -299,7 +300,7 @@ export function InternalJobBoardPage() {
             onRefresh={() =>
               void refresh.run(async () => {
                 const tasks: Array<Promise<unknown>> = [list.refetch()]
-                if (!employeeView) {
+                if (!referOnlyView) {
                   tasks.push(myCandidate.refetch(), myApplications.refetch())
                 }
                 await Promise.all(tasks)
@@ -323,7 +324,7 @@ export function InternalJobBoardPage() {
       </div>
 
       <p className="rounded-xl border border-[#CCFBF1] bg-[#F0FDFA] px-4 py-3 text-sm text-[#0F766E]">
-        {employeeView
+        {referOnlyView
           ? 'Browse published internal openings and refer a candidate. Draft and inactive jobs are hidden.'
           : 'Browse published internal openings and apply with your linked recruitment candidate profile. Draft and inactive jobs are hidden.'}
       </p>
@@ -341,13 +342,13 @@ export function InternalJobBoardPage() {
         </p>
       ) : null}
 
-      {!employeeView && email && candidateResolution.status === 'pending' ? (
+      {!referOnlyView && email && candidateResolution.status === 'pending' ? (
         <p role="status" className="rounded-xl border border-[#E2E6EF] bg-white px-4 py-3 text-sm text-[#667085]">
           Looking up your linked candidate profile…
         </p>
       ) : null}
 
-      {!employeeView && email &&
+      {!referOnlyView && email &&
       (candidateResolution.status === 'missing' ||
         candidateResolution.status === 'inactive' ||
         candidateResolution.status === 'error') ? (
@@ -427,12 +428,12 @@ export function InternalJobBoardPage() {
               job={job}
               onViewDetails={() => setSelected(job)}
               referTo={
-                employeeView
+                referOnlyView
                   ? `${internalJobsPath(prefix)}/${encodeURIComponent(job.id)}/refer`
                   : undefined
               }
               applySlot={
-                employeeView ? undefined : (
+                referOnlyView ? undefined : (
                   <Button
                     type="button"
                     size="sm"
@@ -491,7 +492,7 @@ export function InternalJobBoardPage() {
             <p className="mb-4 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{selected.description}</p>
             {selected.requirements ? <p className="mb-4 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700"><span className="font-medium text-[#17213A]">Requirements: </span>{selected.requirements}</p> : null}
 
-            {employeeView ? (
+            {referOnlyView ? (
               <div className="space-y-4">
                 <div className="space-y-2">
                   <label htmlFor="share-job-url" className="block text-sm font-medium text-[#17213A]">Shareable job link</label>
