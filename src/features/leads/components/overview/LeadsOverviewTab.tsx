@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Activity, AlertTriangle, Filter, GitBranch } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -9,6 +10,7 @@ import {
   isSuperAdminExperience,
 } from '@/features/leave/constants/userRoles'
 
+import { useGetLeadEmployeeAnalyticsQuery } from '../../api/leadsApi'
 import { useListLeadCallStatusesQuery } from '../../api/leadCallStatusesApi'
 import type { LeadsListScope } from '../../constants/leadsDemoActor'
 import type { LeadsPageTabId } from '../../hooks/useLeadsPageTabs'
@@ -52,26 +54,70 @@ export function LeadsOverviewTab({
       ? 'team'
       : 'org'
   const { scopedLeads, canViewAnalytics } = useLeadsScope(role, scope)
+  const showAdmin = isHrAdminExperience(role) || isSuperAdminExperience(role)
+  const teamView = isManagerExperience(role)
+  const leadsListTab: LeadsPageTabId = showAdmin
+    ? 'All Leads'
+    : teamView
+      ? 'Team Leads'
+      : 'My Leads'
+
   const { data: callStatusesPage } = useListLeadCallStatusesQuery(
     { isActive: true },
     { skip: !canViewAnalytics },
   )
+  const { data: employeeAnalytics } = useGetLeadEmployeeAnalyticsQuery(undefined, {
+    skip: !canViewAnalytics,
+  })
+
   const callStatusNames = (callStatusesPage?.items ?? []).map((item) => item.name)
   const localSummary = summarizeLeads(scopedLeads)
-  const callStatusCounts = countLeadsByCallStatus(scopedLeads)
-  const snapshotRows = buildLeadCallStatusFunnel(scopedLeads, callStatusNames)
-  const funnel = buildLeadCallStatusFunnel(scopedLeads, callStatusNames)
+  const localCallStatusCounts = countLeadsByCallStatus(scopedLeads)
+  const localFunnel = buildLeadCallStatusFunnel(scopedLeads, callStatusNames)
+
+  // Prefer live employee-analytics totals so Status snapshot reflects the full
+  // readable pipeline (manager team / org), not only the current list page.
+  const liveStatusRows = useMemo(() => {
+    const totals = employeeAnalytics?.totals.byCallStatus
+    if (!totals?.length) return null
+
+    const counts = new Map(totals.map((row) => [row.name, row.count]))
+    if (callStatusNames.length > 0) {
+      return callStatusNames.map((name) => ({
+        status: name,
+        count: counts.get(name) ?? 0,
+      }))
+    }
+
+    return [...totals]
+      .map((row) => ({ status: row.name, count: row.count }))
+      .sort((a, b) => b.count - a.count || a.status.localeCompare(b.status))
+  }, [callStatusNames, employeeAnalytics?.totals.byCallStatus])
+
+  const snapshotRows = liveStatusRows ?? localFunnel
+  const funnel = liveStatusRows ?? localFunnel
+  const callStatusCounts = useMemo(() => {
+    if (!liveStatusRows) return localCallStatusCounts
+    return liveStatusRows.reduce<Record<string, number>>((acc, row) => {
+      acc[row.status] = row.count
+      return acc
+    }, {})
+  }, [liveStatusRows, localCallStatusCounts])
+
   const sources = buildLeadSourceBreakdown(scopedLeads)
   const attention = leadsNeedingAttention(scopedLeads)
   const activity = recentLeadActivities(scopedLeads, 10)
   const duplicateCount = countDuplicatePairs(scopedLeads)
-  const showAdmin = isHrAdminExperience(role) || isSuperAdminExperience(role)
-  const teamView = isManagerExperience(role)
   const recentLeads = [...scopedLeads].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-  const withResponse = scopedLeads.filter((lead) => Boolean(lead.callStatusName?.trim())).length
+  const withResponse = liveStatusRows
+    ? liveStatusRows
+        .filter((row) => row.status !== 'Unset' && row.count > 0)
+        .reduce((sum, row) => sum + row.count, 0)
+    : scopedLeads.filter((lead) => Boolean(lead.callStatusName?.trim())).length
 
   const summary = {
     ...localSummary,
+    total: employeeAnalytics?.totals.total ?? localSummary.total,
     withResponse,
     byCallStatus: callStatusCounts,
   }
@@ -87,7 +133,7 @@ export function LeadsOverviewTab({
               onNavigate
                 ? (target) => {
                     if (target === 'all') {
-                      onNavigate(showAdmin ? 'All Leads' : 'Team Leads')
+                      onNavigate(leadsListTab)
                       return
                     }
                     onNavigate(showAdmin ? 'All Leads' : 'My Leads')
@@ -108,11 +154,7 @@ export function LeadsOverviewTab({
         {canViewAnalytics ? (
           <LeadsStatusSnapshot
             rows={snapshotRows}
-            onViewLeads={
-              onNavigate
-                ? () => onNavigate(showAdmin ? 'All Leads' : 'My Leads')
-                : undefined
-            }
+            onViewLeads={onNavigate ? () => onNavigate(leadsListTab) : undefined}
           />
         ) : null}
 
@@ -149,9 +191,7 @@ export function LeadsOverviewTab({
             >
               <LeadsPipelineFunnelCard
                 data={funnel}
-                onStatusClick={() =>
-                  onNavigate?.(showAdmin ? 'All Leads' : 'My Leads')
-                }
+                onStatusClick={() => onNavigate?.(leadsListTab)}
               />
             </LeadsOverviewCard>
           ) : null}

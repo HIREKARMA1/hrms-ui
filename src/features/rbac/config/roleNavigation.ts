@@ -75,8 +75,12 @@ function internalJobsNavChildren(prefix: string): RoleNavItem['children'] {
   ]
 }
 
-function attendanceChildren(prefix: string): RoleNavItem['children'] {
-  return [
+function attendanceChildren(
+  prefix: string,
+  options?: { includeSettings?: boolean },
+): RoleNavItem['children'] {
+  const includeSettings = options?.includeSettings ?? true
+  const items: NonNullable<RoleNavItem['children']> = [
     {
       title: 'Attendance Overview',
       path: `${prefix}/attendance`,
@@ -123,12 +127,15 @@ function attendanceChildren(prefix: string): RoleNavItem['children'] {
       path: `${prefix}/attendance/reports`,
       feature: 'attendance.reports',
     },
-    {
+  ]
+  if (includeSettings) {
+    items.push({
       title: 'Attendance Settings',
       path: `${prefix}/attendance/settings`,
       feature: 'attendance.settings',
-    },
-  ]
+    })
+  }
+  return items
 }
 
 const superAdminNav: RoleNavItem[] = [
@@ -397,24 +404,25 @@ const managerNav: RoleNavItem[] = [
     iconName: 'UserPlus',
     feature: 'employee.registration.edit',
   },
-  {
-    title: 'Employee Documents',
-    path: '/manager/documents',
-    iconName: 'FileText',
-    feature: 'employee.documents.view',
-  },
-  {
-    title: 'Departments',
-    path: '/manager/departments',
-    iconName: 'Building2',
-    feature: 'employee.organization.view',
-  },
+  // Hidden for Manager — documents & departments stay with HR Admin / Super Admin.
+  // {
+  //   title: 'Employee Documents',
+  //   path: '/manager/documents',
+  //   iconName: 'FileText',
+  //   feature: 'employee.documents.view',
+  // },
+  // {
+  //   title: 'Departments',
+  //   path: '/manager/departments',
+  //   iconName: 'Building2',
+  //   feature: 'employee.organization.view',
+  // },
   {
     title: 'Attendance',
     path: '/manager/attendance',
     iconName: 'ClipboardList',
     feature: 'attendance.overview',
-    children: attendanceChildren('/manager'),
+    children: attendanceChildren('/manager', { includeSettings: false }),
   },
   {
     title: 'Leave Management',
