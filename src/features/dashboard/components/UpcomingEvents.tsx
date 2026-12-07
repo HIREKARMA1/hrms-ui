@@ -1,3 +1,7 @@
+/**
+ * Manager dashboard upcoming events — live GET /calendar/widget/upcoming.
+ */
+
 import { useMemo } from 'react'
 import { CalendarClock } from 'lucide-react'
 
@@ -8,12 +12,12 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useGetCalendarWidgetUpcomingQuery } from '@/features/officeCalendar/api/calendarApi'
 import { useShouldFetchCalendarEvents } from '@/features/officeCalendar/hooks/useShouldFetchCalendarEvents'
 import { formatOfficeDate } from '@/features/officeCalendar/utils/formatOfficeCalendarDate'
 import { mapApiCalendarEventsListToOfficeEvents } from '@/features/officeCalendar/utils/mapApiCalendarEventToOfficeEvent'
-
-import { upcomingEvents as mockUpcomingEvents } from '../utils/sampleData'
+import { getApiErrorMessage } from '@/services/api/errors'
 
 function formatEventTime(startTime?: string, allDay?: boolean): string {
   if (allDay) return 'All day'
@@ -23,52 +27,42 @@ function formatEventTime(startTime?: string, allDay?: boolean): string {
 
 export function UpcomingEvents() {
   const shouldFetch = useShouldFetchCalendarEvents()
-  const { data, isFetching, isError } = useGetCalendarWidgetUpcomingQuery(
+  const { data, isFetching, isLoading, isError, error } = useGetCalendarWidgetUpcomingQuery(
     { days: 30, limit: 5 },
     { skip: !shouldFetch },
   )
 
   const rows = useMemo(() => {
-    if (!shouldFetch || isError) {
-      return mockUpcomingEvents.map((event) => ({
-        id: event.id,
-        title: event.title,
-        date: event.date,
-        time: event.time,
-      }))
-    }
-
+    if (!shouldFetch) return []
     const live = mapApiCalendarEventsListToOfficeEvents(data?.items ?? [])
-    if (live.length === 0 && isFetching) {
-      return mockUpcomingEvents.map((event) => ({
-        id: event.id,
-        title: event.title,
-        date: event.date,
-        time: event.time,
-      }))
-    }
-
     return live.map((event) => ({
       id: event.id,
       title: event.title,
-      date: formatOfficeDate(event.startDate, { day: 'numeric', month: 'short', year: 'numeric' }),
+      date: formatOfficeDate(event.startDate, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }),
       time: formatEventTime(event.startTime, event.allDay),
     }))
-  }, [data?.items, isError, isFetching, shouldFetch])
-
-  const description =
-    shouldFetch && !isError
-      ? 'From GET /calendar/widget/upcoming'
-      : 'Scheduled HR and team activities'
+  }, [data?.items, shouldFetch])
 
   return (
     <Card className="h-full">
       <CardHeader>
         <CardTitle>Upcoming Events</CardTitle>
-        <CardDescription>{description}</CardDescription>
+        <CardDescription>Scheduled HR and team activities (next 30 days)</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        {rows.length === 0 ? (
+        {!shouldFetch ? (
+          <p className="text-sm text-slate-500">Calendar access is not available for this role.</p>
+        ) : isLoading || (isFetching && rows.length === 0) ? (
+          <Skeleton className="h-40 w-full rounded-xl" />
+        ) : isError ? (
+          <p className="text-sm text-rose-700">
+            {getApiErrorMessage(error, 'Could not load upcoming events.')}
+          </p>
+        ) : rows.length === 0 ? (
           <p className="text-sm text-slate-500">No upcoming events in the next 30 days.</p>
         ) : (
           rows.map((event) => (

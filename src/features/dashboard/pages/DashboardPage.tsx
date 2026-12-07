@@ -1,6 +1,15 @@
+/**
+ * Manager (and legacy shared) dashboard — live workforce + operational widgets.
+ */
+
+import { useMemo } from 'react'
 import { CalendarRange } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import {
+  dashboardPeriodRange,
+  formatDashboardDate,
+} from '@/features/employees/utils/dashboardDateRange'
 
 import { AttendanceOverview } from '../components/AttendanceOverview'
 import { DashboardStats } from '../components/DashboardStats'
@@ -16,20 +25,20 @@ type DashboardPageProps = {
 }
 
 export function DashboardPage({ showWorkforceSummary = false }: DashboardPageProps) {
+  const range = useMemo(() => dashboardPeriodRange('this-month'), [])
+
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6 pb-14 lg:pb-16">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Dashboard
-          </h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Dashboard</h1>
           <p className="mt-1 text-sm text-slate-500">
             Overview of your organization&apos;s HR operations.
           </p>
         </div>
         <Button type="button" variant="outline" className="h-10 gap-2 self-start">
           <CalendarRange className="h-4 w-4" />
-          Nov 1 – Nov 12, 2026
+          {formatDashboardDate(range.startDate)} – {formatDashboardDate(range.endDate)}
         </Button>
       </div>
 
