@@ -26,6 +26,15 @@ export function MyAttendanceRegularizationPanel() {
     <div className="space-y-5">
       <ToastBanner message={message} />
 
+      <header>
+        <h2 className="text-xl font-bold tracking-tight text-navy sm:text-2xl">
+          Attendance Regularization
+        </h2>
+        <p className="mt-1 text-sm text-text-secondary">
+          Report a missed punch, half day or other attendance issue for HR to review.
+        </p>
+      </header>
+
       {!page.canSubmitRequest ? (
         <p className="text-sm text-text-secondary">
           Your account cannot submit attendance regularisation requests.
@@ -40,29 +49,29 @@ export function MyAttendanceRegularizationPanel() {
       ) : null}
 
       {page.canSubmitRequest ? (
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,420px)_1fr]">
-          <AttendanceRegularizationForm
-            showEmployeeIdField={false}
-            defaultEmployeeId=""
-            disabled={
-              !page.canSubmitRequest ||
-              (page.isEmployeeWorkspace && !page.linkedEmployeeId) ||
-              page.isCreating
-            }
-            isEmployeeWorkspace
-            linkedEmployeeId={page.linkedEmployeeId}
-            onSubmit={handleCreate}
-          />
-          {page.linkedEmployeeId ? (
-            <AttendanceRegularizationRequestList
-              title="My regularisation requests"
-              items={page.myRequests.data?.items ?? []}
-              loading={page.myRequests.isLoading}
-              error={page.myRequests.isError ? 'Could not load your requests.' : null}
-              onRefresh={() => void page.myRequests.refetch()}
-            />
-          ) : null}
-        </div>
+        <AttendanceRegularizationForm
+          showEmployeeIdField={false}
+          defaultEmployeeId=""
+          disabled={
+            !page.canSubmitRequest ||
+            (page.isEmployeeWorkspace && !page.linkedEmployeeId) ||
+            page.isCreating
+          }
+          isEmployeeWorkspace
+          linkedEmployeeId={page.linkedEmployeeId}
+          onSubmit={handleCreate}
+        />
+      ) : null}
+
+      {page.linkedEmployeeId ? (
+        <AttendanceRegularizationRequestList
+          title="My regularisation requests"
+          variant="mine"
+          items={page.myRequests.data?.items ?? []}
+          loading={page.myRequests.isLoading}
+          error={page.myRequests.isError ? 'Could not load your requests.' : null}
+          onRefresh={() => void page.myRequests.refetch()}
+        />
       ) : null}
 
       <RevokeRegularizationDialog

@@ -4,6 +4,9 @@
 
 export const SCHEDULE_CARD = 'overflow-hidden rounded-2xl border border-gray-200 bg-white'
 
+/** Horizontal inset for schedule card header, legend, and grid (matches filter bar on small screens). */
+export const SCHEDULE_CARD_INSET_X = 'px-4 sm:px-[22px]'
+
 export const SCHEDULE_MOTION =
   'transition-[filter,background-color,border-color] duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hrms-focus'
 

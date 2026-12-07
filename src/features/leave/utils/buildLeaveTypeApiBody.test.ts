@@ -23,7 +23,7 @@ describe('buildLeaveTypeCreateBody', () => {
     expect(body).not.toHaveProperty('description')
   })
 
-  it('rejects decimal max days at parse time', () => {
-    expect(parseLeaveTypeMaxDays('1.5')).toBe('decimal')
+  it('accepts fractional max paid days (e.g. 1.5 for LOP split)', () => {
+    expect(parseLeaveTypeMaxDays('1.5')).toBe(1.5)
   })
 })

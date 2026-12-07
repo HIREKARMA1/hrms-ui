@@ -6,6 +6,7 @@
 import { useMemo, useState } from 'react'
 
 import { useGetLeaveBalanceQuery } from '../../api/leaveApi'
+import { useLeaveApplyComposePreview } from '../../hooks/useLeaveApplyComposePreview'
 import { useEmployeeLeaveRequestsForValidation } from '../../hooks/useEmployeeLeaveRequestsForValidation'
 import { availableByTypeCode, mapLeaveBalanceRows } from '../../api/leaveMappers'
 import { applyLeaveTypeOptionsFromBalance } from '../../utils/applyLeaveTypeOptionsFromBalance'
@@ -30,6 +31,10 @@ export function HrApplyOnBehalfDialog({ open, onOpenChange, snapshot, submitterN
 
   const api = snapshot.api
   const balance = useGetLeaveBalanceQuery({ employeeId: resolvedId }, { skip: !api || !open || !resolvedId })
+  const composePreview = useLeaveApplyComposePreview(
+    resolvedId,
+    !api || !open || !resolvedId,
+  )
   const balanceRows = useMemo(
     () => (api && balance.data ? mapLeaveBalanceRows(balance.data, api.leaveTypes) : null),
     [api, balance.data],
@@ -66,6 +71,10 @@ export function HrApplyOnBehalfDialog({ open, onOpenChange, snapshot, submitterN
       serverBalances={serverBalances}
       balanceTypeOptions={balanceTypeOptions}
       balanceTypesLoading={Boolean(api && open && balance.isFetching && !balanceRows)}
+      composePreviewEnabled={composePreview.composePreviewEnabled}
+      composePreview={composePreview.composePreview}
+      composePreviewLoading={composePreview.composePreviewLoading}
+      composePreviewError={composePreview.composePreviewError}
       hrEmployeePicker={{ options, value: resolvedId, onChange: setEmployeeId }}
       onSubmit={(input) => onSubmit(resolvedId, input)}
     />

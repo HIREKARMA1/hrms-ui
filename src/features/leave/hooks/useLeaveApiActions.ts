@@ -21,6 +21,7 @@ import {
   useRejectLeaveMutation,
   useRunAccrualMutation,
   useRunCarryForwardMutation,
+  useRunYearEndResetMutation,
 } from '../api/leaveApi'
 import {
   useApproveWorkflowLeaveMutation,
@@ -32,12 +33,14 @@ import type {
   ExpireCarryForwardBody,
   RunAccrualBody,
   RunCarryForwardBody,
+  RunYearEndResetBody,
 } from '../api/leaveApi.types'
 import {
   buildApplyLeaveBody,
   describeAccrualRun,
   describeCarryForwardExpiry,
   describeCarryForwardRun,
+  describeYearEndReset,
   type ApplyLeaveInput,
   type LeaveTypeOption,
 } from '../api/leaveMappers'
@@ -78,6 +81,7 @@ export function useLeaveApiActions() {
   const [adjustLeaveBalance] = useAdjustLeaveBalanceMutation()
   const [runAccrual] = useRunAccrualMutation()
   const [runCarryForward] = useRunCarryForwardMutation()
+  const [runYearEndReset] = useRunYearEndResetMutation()
   const [expireCarryForward] = useExpireCarryForwardMutation()
   const [approveWorkflowLeave] = useApproveWorkflowLeaveMutation()
   const [rejectWorkflowLeave] = useRejectWorkflowLeaveMutation()
@@ -140,6 +144,9 @@ export function useLeaveApiActions() {
       runCarryForward(body: RunCarryForwardBody): Promise<LeaveRunResult> {
         return toRunResult(runCarryForward(body).unwrap(), describeCarryForwardRun, 'Could not run carry-forward.')
       },
+      runYearEndReset(body: RunYearEndResetBody): Promise<LeaveRunResult> {
+        return toRunResult(runYearEndReset(body).unwrap(), describeYearEndReset, 'Could not run year-end reset.')
+      },
       expireCarryForward(body: ExpireCarryForwardBody): Promise<LeaveRunResult> {
         return toRunResult(
           expireCarryForward(body).unwrap(),
@@ -163,6 +170,7 @@ export function useLeaveApiActions() {
       rejectWorkflowLeave,
       runAccrual,
       runCarryForward,
+      runYearEndReset,
     ],
   )
 }

@@ -169,6 +169,7 @@ export interface UpdateEmployeeBody {
   maritalStatus?: string
   nationality?: string
   noticePeriod?: string
+  departmentId?: string
   permanentAddress?: AddressInput
   currentAddress?: AddressInput
   /** TimeWatch device code (PATCH when linking an existing employee). */

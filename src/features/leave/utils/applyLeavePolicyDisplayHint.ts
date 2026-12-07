@@ -5,7 +5,7 @@ export function applyLeavePolicyDisplayHint(policy: LeaveTypePolicy | undefined)
   if (!policy) return null
   const parts: string[] = []
   if (policy.maxConsecutiveDays !== null && policy.maxConsecutiveDays > 0) {
-    parts.push(`Up to ${policy.maxConsecutiveDays} consecutive days`)
+    parts.push(`Up to ${policy.maxConsecutiveDays} paid day(s) per request (extra as LOP)`)
   }
   if (policy.minNoticeDays > 0) {
     parts.push(`${policy.minNoticeDays} day(s) notice`)

@@ -145,6 +145,29 @@ const superAdminNav: RoleNavItem[] = [
     iconName: 'LayoutDashboard',
   },
   {
+    title: 'Worksheet',
+    path: '/superadmin/worksheet',
+    iconName: 'ClipboardList',
+    feature: 'worksheet.own',
+    children: [
+      {
+        title: 'My Worksheet',
+        path: '/superadmin/worksheet',
+        feature: 'worksheet.own',
+      },
+      {
+        title: 'All Worksheets',
+        path: '/superadmin/worksheet/team',
+        feature: 'worksheet.readAll',
+      },
+      {
+        title: 'Worksheet Settings',
+        path: '/superadmin/worksheet/settings',
+        feature: 'worksheet.settings',
+      },
+    ],
+  },
+  {
     title: 'User Management',
     path: '/superadmin/users',
     iconName: 'Users',
@@ -263,6 +286,29 @@ const superAdminNav: RoleNavItem[] = [
 
 const hrAdminNav: RoleNavItem[] = [
   { title: 'Dashboard', path: '/hradmin/dashboard', iconName: 'LayoutDashboard' },
+  {
+    title: 'Worksheet',
+    path: '/hradmin/worksheet',
+    iconName: 'ClipboardList',
+    feature: 'worksheet.own',
+    children: [
+      {
+        title: 'My Worksheet',
+        path: '/hradmin/worksheet',
+        feature: 'worksheet.own',
+      },
+      {
+        title: 'All Worksheets',
+        path: '/hradmin/worksheet/team',
+        feature: 'worksheet.readAll',
+      },
+      {
+        title: 'Worksheet Settings',
+        path: '/hradmin/worksheet/settings',
+        feature: 'worksheet.settings',
+      },
+    ],
+  },
   {
     title: 'User Management',
     path: '/hradmin/users',
@@ -444,6 +490,24 @@ const managerNav: RoleNavItem[] = [
     feature: 'support.adminRequests',
   },
   {
+    title: 'Worksheet',
+    path: '/manager/worksheet',
+    iconName: 'ClipboardList',
+    feature: 'worksheet.own',
+    children: [
+      {
+        title: 'My Worksheet',
+        path: '/manager/worksheet',
+        feature: 'worksheet.own',
+      },
+      {
+        title: 'Team Worksheets',
+        path: '/manager/worksheet/team',
+        feature: 'worksheet.team',
+      },
+    ],
+  },
+  {
     title: 'Internal Jobs',
     path: '/manager/recruitment/jobs',
     iconName: 'Briefcase',
@@ -488,6 +552,12 @@ const employeeNav: RoleNavItem[] = [
     path: '/employee/attendance',
     iconName: 'ClipboardList',
     feature: 'attendance.my',
+  },
+  {
+    title: 'Worksheet',
+    path: '/employee/worksheet',
+    iconName: 'FileText',
+    feature: 'worksheet.own',
   },
   // Hidden for now — biometric punch-first flow; re-enable when needed.
   // {
@@ -534,12 +604,6 @@ const employeeNav: RoleNavItem[] = [
     iconName: 'Briefcase',
     feature: 'recruitment.jobs',
     children: internalJobsNavChildren('/employee'),
-  },
-  {
-    title: 'Company Holidays',
-    path: '/employee/holidays',
-    iconName: 'Palmtree',
-    feature: 'attendance.holidays',
   },
   {
     title: 'Office Calendar',

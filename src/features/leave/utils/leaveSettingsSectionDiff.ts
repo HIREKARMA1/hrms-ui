@@ -22,8 +22,6 @@ export function leaveSettingsSectionDirty(draft: LeaveSettings, saved: LeaveSett
       )
     case 'approvals':
       return jsonSlice(draft.leaveTypes) !== jsonSlice(saved.leaveTypes) || jsonSlice(draft.escalation) !== jsonSlice(saved.escalation)
-    case 'holidays':
-      return jsonSlice(draft.holidays) !== jsonSlice(saved.holidays)
     case 'encashment':
       return jsonSlice(draft.encashmentRules) !== jsonSlice(saved.encashmentRules)
     case 'coverage':
@@ -36,6 +34,6 @@ export function leaveSettingsSectionDirty(draft: LeaveSettings, saved: LeaveSett
 }
 
 export function countDirtySections(draft: LeaveSettings, saved: LeaveSettings): number {
-  const ids: LeaveSettingsSectionId[] = ['leave-types', 'general', 'approvals', 'holidays', 'encashment', 'coverage']
+  const ids: LeaveSettingsSectionId[] = ['leave-types', 'general', 'approvals', 'encashment', 'coverage']
   return ids.filter((id) => leaveSettingsSectionDirty(draft, saved, id)).length
 }

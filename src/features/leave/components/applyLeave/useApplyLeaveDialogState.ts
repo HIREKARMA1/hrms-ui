@@ -119,7 +119,9 @@ export function useApplyLeaveDialogState(
     [employee.id, existing, ledger, serverBalances, serverMode],
   )
   const balanceBefore = balanceFor(leaveTypeCode)
-  const balanceAfter = balanceBefore === null ? null : balanceBefore - (preview?.daysCounted ?? 0)
+  const paidDaysPreview =
+    preview == null ? 0 : Math.max(0, preview.daysCounted - (preview.extraLwpDays ?? 0))
+  const balanceAfter = balanceBefore === null ? null : balanceBefore - paidDaysPreview
 
   return {
     policy,

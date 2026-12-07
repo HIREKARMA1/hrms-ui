@@ -11,13 +11,13 @@ export const LEADS_INFO_BANNER =
 export const LEADS_TOOLBAR_CONTROL = 'h-10 shrink-0'
 
 export const LEADS_TOOLBAR_BTN =
-  'inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-hrms-border bg-white px-3 text-sm font-medium text-hrms-navy transition-colors hover:bg-hrms-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hrms-focus disabled:opacity-60'
+  'inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-hrms-border bg-white px-3 text-sm font-medium text-hrms-navy transition-colors hover:bg-hrms-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hrms-focus disabled:opacity-60 sm:w-auto'
 
 export const LEADS_FILTER_INPUT =
   'h-10 w-full rounded-xl border border-hrms-border bg-white pl-9 pr-3 text-sm text-hrms-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hrms-focus'
 
 export const LEADS_FILTER_SELECT =
-  'h-10 min-w-[9.5rem] rounded-xl border border-hrms-border bg-white px-3 text-sm text-hrms-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hrms-focus'
+  'h-10 w-full min-w-0 rounded-xl border border-hrms-border bg-white px-3 text-sm text-hrms-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hrms-focus sm:w-auto sm:min-w-[9.5rem]'
 
 export const LEADS_FILTER_BAR =
   'rounded-xl border border-hrms-border bg-white px-4 py-3 shadow-sm'

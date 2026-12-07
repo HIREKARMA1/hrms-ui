@@ -98,13 +98,13 @@ export function LeaveTypeDialogFormBody({
       </LeaveTypeFormSection>
 
       <LeaveTypeFormSection title="Limits">
-        <LeaveDialogField label="Max days per request" htmlFor="lt-max" error={maxError ?? undefined} touched={touched.max}>
+        <LeaveDialogField label="Max paid days per request" htmlFor="lt-max" error={maxError ?? undefined} touched={touched.max}>
           <input
             id="lt-max"
             type="number"
-            min={0}
-            step={1}
-            inputMode="numeric"
+            min={0.5}
+            step={0.5}
+            inputMode="decimal"
             className={LEAVE_SETTINGS_NUMBER_INPUT}
             value={form.maxAllowedDays}
             disabled={loading}
@@ -116,7 +116,7 @@ export function LeaveTypeDialogFormBody({
             placeholder="No limit"
           />
           <p className="mt-1.5 text-xs text-hrms-text-secondary">
-            Whole days only. Leave blank if a single request may span any duration allowed by balance.
+            Caps paid days in one continuous request (e.g. 1.5). Extra days become loss of pay and still go for approval. Leave blank for no cap beyond balance.
           </p>
         </LeaveDialogField>
       </LeaveTypeFormSection>

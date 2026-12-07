@@ -67,20 +67,22 @@ function Calendar({
       classNames={{
         months: 'relative flex flex-col gap-3',
         month: 'relative space-y-3',
-        month_caption: 'relative flex items-center justify-center px-10',
+        month_caption: 'relative flex h-8 items-center justify-center px-10',
         caption_label: 'text-sm font-semibold text-navy',
         dropdowns: 'flex items-center justify-center gap-2',
         dropdown_root: 'relative',
         months_dropdown: 'relative',
         years_dropdown: 'relative',
+        // Default DayPicker nav (when navLayout is unset)
         nav: 'pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between',
+        // navLayout="around" renders prev/next as Month siblings — pin them beside the caption
         button_previous: cn(
           buttonVariants({ variant: 'outline', size: 'icon' }),
-          'pointer-events-auto z-10 h-8 w-8 rounded-lg border-border-soft bg-white p-0 text-navy shadow-none',
+          'pointer-events-auto absolute left-0 top-0 z-10 h-8 w-8 rounded-lg border-border-soft bg-white p-0 text-navy shadow-none',
         ),
         button_next: cn(
           buttonVariants({ variant: 'outline', size: 'icon' }),
-          'pointer-events-auto z-10 h-8 w-8 rounded-lg border-border-soft bg-white p-0 text-navy shadow-none',
+          'pointer-events-auto absolute right-0 top-0 z-10 h-8 w-8 rounded-lg border-border-soft bg-white p-0 text-navy shadow-none',
         ),
         month_grid: 'w-full border-collapse',
         weekdays: 'flex',

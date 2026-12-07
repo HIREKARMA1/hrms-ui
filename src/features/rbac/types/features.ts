@@ -143,3 +143,7 @@ export type FeatureAccessKey =
   | 'employee.delete'
   | 'employee.syncDevice'
   | 'support.adminRequests'
+  | 'worksheet.own'
+  | 'worksheet.team'
+  | 'worksheet.readAll'
+  | 'worksheet.settings'

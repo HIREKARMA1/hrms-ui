@@ -215,7 +215,7 @@ export function ApiLeaveSettingsTab() {
         subtitle="Manage leave types, approval workflows, and leave policies on the server."
       />
       <LeaveServerNotice>
-        Leave types, approval workflows, and leave policies are saved to the server. Holidays, team coverage and notice
+        Leave types, approval workflows, and leave policies are saved to the server. Team coverage and notice
         rules are not stored here yet.
       </LeaveServerNotice>
       <LeavePolicyDefaultsCard

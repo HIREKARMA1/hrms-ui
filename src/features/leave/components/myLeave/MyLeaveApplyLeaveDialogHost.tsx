@@ -5,6 +5,7 @@
 import { useMemo, useState } from 'react'
 
 import { useGetLeaveBalanceQuery } from '../../api/leaveApi'
+import { useLeaveApplyComposePreview } from '../../hooks/useLeaveApplyComposePreview'
 import { availableByTypeCode, mapLeaveBalanceRows } from '../../api/leaveMappers'
 import { useLeave } from '../../hooks/useLeave'
 import { useLeaveToast } from '../../hooks/useLeaveToast'
@@ -52,6 +53,10 @@ function MyLeaveApplyLeaveDialogHostInner({
   const serverBalance = useGetLeaveBalanceQuery(
     { employeeId: viewer.employeeId, year: Number(year) },
     { skip: !api || !open },
+  )
+  const composePreview = useLeaveApplyComposePreview(
+    viewer.employeeId,
+    !api || !open,
   )
 
   const serverRows = useMemo(
@@ -103,6 +108,10 @@ function MyLeaveApplyLeaveDialogHostInner({
       serverBalances={serverBalances}
       balanceTypeOptions={applyBalanceTypeOptions}
       balanceTypesLoading={Boolean(api && open && serverBalance.isFetching && !serverRows)}
+      composePreviewEnabled={composePreview.composePreviewEnabled}
+      composePreview={composePreview.composePreview}
+      composePreviewLoading={composePreview.composePreviewLoading}
+      composePreviewError={composePreview.composePreviewError}
       onSubmit={submitApply}
     />
   )

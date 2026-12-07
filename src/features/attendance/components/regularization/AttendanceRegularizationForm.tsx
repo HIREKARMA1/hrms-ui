@@ -4,8 +4,8 @@
 import { useCallback, useMemo, useState, type FormEvent } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { DatePicker } from '@/components/ui/date-picker'
 import type { EmployeeRecord } from '@/features/employees/api/employeeMappers'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -15,10 +15,11 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { formatAttendanceTime } from '../../utils/attendanceReportDisplay'
+import { cn } from '@/lib/utils'
 
 import { useAttendanceRegularizationTypeOptions } from '../../hooks/useAttendanceRegularizationTypeOptions'
 import { AttendanceReportEmployeePicker } from '../reports/AttendanceReportEmployeePicker'
+import { AttendanceRegularizationPunchCard } from './AttendanceRegularizationPunchCard'
 
 export type AttendanceRegularizationFormValues = {
   employeeId: string
@@ -34,6 +35,7 @@ type AttendanceRegularizationFormProps = {
   isEmployeeWorkspace: boolean
   linkedEmployeeId: string
   onSubmit: (values: AttendanceRegularizationFormValues) => void | Promise<void>
+  className?: string
 }
 
 const emptyValues = (employeeId = ''): AttendanceRegularizationFormValues => ({
@@ -50,6 +52,7 @@ export function AttendanceRegularizationForm({
   isEmployeeWorkspace,
   linkedEmployeeId,
   onSubmit,
+  className,
 }: AttendanceRegularizationFormProps) {
   const [values, setValues] = useState(() => emptyValues(defaultEmployeeId))
   const [fieldError, setFieldError] = useState<string | null>(null)
@@ -146,40 +149,51 @@ export function AttendanceRegularizationForm({
   }, [canFetchReport, isFetchingReport, options, reportLoaded, showEmployeeIdField])
 
   const selectedDay = report?.days?.find((day) => day.date === values.attendanceDate)
+  const showPunch = Boolean(values.attendanceDate)
+
+  const punchProps = {
+    day: reportLoaded ? selectedDay ?? null : null,
+    attendanceDate: values.attendanceDate,
+    loading: isFetchingReport,
+  }
 
   return (
     <form
       onSubmit={(event) => void handleSubmit(event)}
-      className="space-y-4 rounded-2xl border border-border-soft bg-white p-5 shadow-sm"
+      className={cn('grid gap-5 lg:grid-cols-2', className)}
       noValidate
     >
-      {showEmployeeIdField ? (
-        <AttendanceReportEmployeePicker
-          selectedCode={employeeCode}
-          selectedName={employeeDisplayName}
-          label="Employee roster"
-          disabled={disabled}
-          onSelect={onRosterSelect}
-        />
-      ) : null}
+      <div className="space-y-4 rounded-2xl border border-border-soft bg-white p-5 shadow-sm">
+        <h2 className="text-base font-semibold text-navy">Request details</h2>
 
-      <div className="grid gap-4 md:grid-cols-2">
+        {showEmployeeIdField ? (
+          <AttendanceReportEmployeePicker
+            selectedCode={employeeCode}
+            selectedName={employeeDisplayName}
+            label="Employee roster"
+            disabled={disabled}
+            onSelect={onRosterSelect}
+          />
+        ) : null}
+
         <div className="space-y-2">
           <Label htmlFor="reg-attendance-date">Attendance date</Label>
-          <Input
+          <DatePicker
             id="reg-attendance-date"
-            type="date"
+            mode="single"
             disabled={disabled}
             value={values.attendanceDate}
-            onChange={(event) =>
+            onChange={(attendanceDate) =>
               setValues((prev) => ({
                 ...prev,
-                attendanceDate: event.target.value,
+                attendanceDate,
                 type: '',
               }))
             }
+            placeholder="Select date"
           />
         </div>
+
         <div className="space-y-2">
           <Label>Type (report issue)</Label>
           <Select
@@ -187,62 +201,59 @@ export function AttendanceRegularizationForm({
             disabled={typeSelectDisabled || !hasReportIssues}
             onValueChange={(type) => setValues((prev) => ({ ...prev, type }))}
           >
-            <SelectTrigger>
+            <SelectTrigger className="h-11 rounded-xl">
               <SelectValue placeholder={typePlaceholder} />
             </SelectTrigger>
             <SelectContent>
               {options.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
-                  <span className="font-mono text-[12px]">{option.value}</span>
-                  <span className="ml-2 text-text-secondary">({option.label})</span>
+                  <span className="rounded-md bg-muted-bg px-1.5 py-0.5 font-mono text-[11px]">
+                    {option.value}
+                  </span>
+                  <span className="ml-2 text-text-secondary">{option.label}</span>
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <p className="text-xs text-text-secondary">{typeHint}</p>
         </div>
-      </div>
 
-      {reportLoaded && selectedDay ? (
-        <section className="rounded-xl border border-border-soft bg-muted-bg/30 p-4" aria-label="Punch-in data">
-          <h3 className="text-sm font-semibold text-navy">Punch-in data for this date</h3>
-          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-text-secondary">
-            <span>First in: {formatAttendanceTime(selectedDay.checkIn)}</span>
-            <span>Last out: {formatAttendanceTime(selectedDay.checkOut)}</span>
-            <span>Status: {selectedDay.status ?? '—'}</span>
+        {showPunch ? (
+          <div className="lg:hidden">
+            <AttendanceRegularizationPunchCard variant="nested" {...punchProps} />
           </div>
-          {selectedDay.punches?.length ? (
-            <ul className="mt-3 grid gap-1 sm:grid-cols-2">
-              {selectedDay.punches.map((punch, index) => (
-                <li key={`${punch.punchTime}-${index}`} className="text-xs text-text-secondary">
-                  <span className="font-semibold text-navy">{punch.punchType ?? 'PUNCH'}</span>{' '}
-                  {formatAttendanceTime(punch.punchTime)}
-                  {punch.verifyMode ? ` · ${punch.verifyMode}` : ''}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-2 text-xs text-text-secondary">No punches were returned for this date.</p>
-          )}
-        </section>
-      ) : null}
+        ) : null}
 
-      <div className="space-y-2">
-        <Label htmlFor="reg-reason">Reason</Label>
-        <Textarea
-          id="reg-reason"
-          disabled={disabled}
-          placeholder="Why regularization is needed"
-          value={values.reason}
-          onChange={(event) => setValues((prev) => ({ ...prev, reason: event.target.value }))}
-        />
+        <div className="space-y-2">
+          <Label htmlFor="reg-reason">Reason</Label>
+          <Textarea
+            id="reg-reason"
+            disabled={disabled}
+            placeholder="Why regularization is needed"
+            value={values.reason}
+            onChange={(event) => setValues((prev) => ({ ...prev, reason: event.target.value }))}
+            className="min-h-[110px] rounded-xl"
+          />
+        </div>
+
+        {fieldError ? <p className="text-xs text-[#EF4444]">{fieldError}</p> : null}
+
+        <Button
+          type="submit"
+          disabled={submitDisabled}
+          className="h-11 w-full rounded-xl bg-teal text-white hover:bg-teal/90 sm:w-auto"
+        >
+          Submit request
+        </Button>
       </div>
 
-      {fieldError ? <p className="text-xs text-[#EF4444]">{fieldError}</p> : null}
-
-      <Button type="submit" disabled={submitDisabled}>
-        Submit request
-      </Button>
+      <div className="hidden lg:block">
+        {showPunch ? (
+          <AttendanceRegularizationPunchCard variant="panel" {...punchProps} />
+        ) : (
+          <AttendanceRegularizationPunchCard variant="panel" attendanceDate="" day={null} />
+        )}
+      </div>
     </form>
   )
 }

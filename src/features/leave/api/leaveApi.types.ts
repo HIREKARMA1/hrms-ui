@@ -92,6 +92,19 @@ export type ReviewLeaveBody = { note?: string }
 /** POST /leaves/:id/cancel body (cancelLeaveSchema, strict). */
 export type CancelLeaveBody = { reason?: string }
 
+/** GET /leaves/compose-preview?employeeId */
+export type BackendLeaveComposePreview = {
+  from: { name: string; email: string }
+  to: string[]
+  cc: string[]
+  applicant: {
+    id: string
+    name: string
+    email: string
+    role: string
+  }
+}
+
 /** leaves.mapper.ts `LeaveBalanceItem`. */
 export type BackendLeaveBalanceItem = {
   employeeId: string
@@ -198,10 +211,11 @@ export type CreateLeaveTypeBody = {
 /** PATCH /leave-types/:id body (updateLeaveTypeSchema, strict). */
 export type UpdateLeaveTypeBody = {
   name?: string
-  description?: string
+  description?: string | null
   isPaid?: boolean
   isActive?: boolean
-  maxAllowedDays?: number
+  /** `null` clears the max paid-days cap on the server. */
+  maxAllowedDays?: number | null
 }
 
 // ---------------------------------------------------------------------------
@@ -284,6 +298,18 @@ export type BackendCarryForwardRunResult = {
   carriedCount: number
   skippedDisabled: number
   skippedDuplicate: number
+  fromYear: number
+  toYear: number
+}
+
+/** POST /leave-policies/year-end/reset body. */
+export type RunYearEndResetBody = { fromYear: number; toYear?: number; leaveTypeId?: string }
+
+/** leave-policies.mapper.ts `YearEndResetResult`. */
+export type BackendYearEndResetResult = {
+  processedPairs: number
+  openedZero: number
+  skippedExisting: number
   fromYear: number
   toYear: number
 }

@@ -31,12 +31,18 @@ export function RegularizationPage() {
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6">
       <ToastBanner message={message} />
-      <div>
+
+      <header>
         <h1 className="text-2xl font-bold tracking-tight text-navy">Attendance Regularization</h1>
-      </div>
+        <p className="mt-1 max-w-2xl text-sm text-text-secondary">
+          Report a missed punch, half day or other attendance issue for HR to review.
+        </p>
+      </header>
 
       {!page.canSubmitRequest ? (
-        <p className="text-sm text-text-secondary">Your account cannot submit attendance regularisation requests.</p>
+        <p className="text-sm text-text-secondary">
+          Your account cannot submit attendance regularisation requests.
+        </p>
       ) : null}
 
       {page.isEmployeeWorkspace && !page.linkedEmployeeId ? (
@@ -47,38 +53,42 @@ export function RegularizationPage() {
       ) : null}
 
       {page.canSubmitRequest ? (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,420px)_1fr]">
         <AttendanceRegularizationForm
           showEmployeeIdField={!page.isEmployeeWorkspace}
           defaultEmployeeId=""
-          disabled={!page.canSubmitRequest || (page.isEmployeeWorkspace && !page.linkedEmployeeId) || page.isCreating}
+          disabled={
+            !page.canSubmitRequest ||
+            (page.isEmployeeWorkspace && !page.linkedEmployeeId) ||
+            page.isCreating
+          }
           isEmployeeWorkspace={page.isEmployeeWorkspace}
           linkedEmployeeId={page.linkedEmployeeId}
           onSubmit={handleCreate}
         />
-
-          {page.canRegularize ? (
-            <AttendanceRegularizationRequestList
-              title="Regularisation requests for approval"
-              items={page.pendingRequests.data?.items ?? []}
-              loading={page.pendingRequests.isLoading}
-              error={page.pendingRequests.isError ? 'Could not load approval requests.' : null}
-              canReview
-              busyId={page.reviewRequestId}
-              onReview={(id, decision, reason) => void handleReview(id, decision, reason)}
-              onRefresh={() => void page.pendingRequests.refetch()}
-            />
-          ) : null}
-        </div>
       ) : null}
 
       {page.linkedEmployeeId ? (
         <AttendanceRegularizationRequestList
           title="My regularisation requests"
+          variant="mine"
           items={page.myRequests.data?.items ?? []}
           loading={page.myRequests.isLoading}
           error={page.myRequests.isError ? 'Could not load your requests.' : null}
           onRefresh={() => void page.myRequests.refetch()}
+        />
+      ) : null}
+
+      {page.canRegularize ? (
+        <AttendanceRegularizationRequestList
+          title="Regularisation requests for approval"
+          variant="review"
+          items={page.pendingRequests.data?.items ?? []}
+          loading={page.pendingRequests.isLoading}
+          error={page.pendingRequests.isError ? 'Could not load approval requests.' : null}
+          canReview
+          busyId={page.reviewRequestId}
+          onReview={(id, decision, reason) => void handleReview(id, decision, reason)}
+          onRefresh={() => void page.pendingRequests.refetch()}
         />
       ) : null}
 

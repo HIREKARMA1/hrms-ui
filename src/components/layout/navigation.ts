@@ -61,7 +61,6 @@ export const navigationItems: NavItem[] = [
       { title: 'Attendance Regularization', path: '/attendance/regularization' },
       { title: 'Overtime Management', path: '/attendance/overtime' },
       { title: 'Weekly Off Management', path: '/attendance/weekly-off' },
-      { title: 'Holiday Management', path: '/attendance/holidays' },
       { title: 'Attendance Reports', path: '/attendance/reports' },
       { title: 'Attendance Settings', path: '/attendance/settings' },
     ],

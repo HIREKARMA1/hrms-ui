@@ -3,7 +3,7 @@
  * changes so stale data from a previous user is not shown.
  */
 import { Loader2 } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 
 import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
 import { Feature } from '@/features/rbac/components/Feature'
@@ -39,8 +39,15 @@ import {
   useRemoveUserRoleMutation,
   useUpdateUserMutation,
 } from '../api/usersApi'
-import type { BackendUser } from '../api/usersApi.types'
+import type { BackendUser, BackendUserRole } from '../api/usersApi.types'
 import { validateUpdateUserForm, type UpdateUserFormErrors } from '../utils/userFormValidation'
+
+const LEGACY_USER_ROLES: BackendUserRole[] = [
+  'EMPLOYEE',
+  'MANAGER',
+  'HR_ADMIN',
+  'SUPER_ADMIN',
+]
 
 type UserDetailDialogProps = {
   userId: string | null
@@ -68,7 +75,9 @@ function UserEditForm({
 }) {
   const { canAccess } = useOptionalFeatureAccess()
   const { user: actor } = useAuthenticatedUser()
+  const actorIsSuperAdmin = Boolean(actor && userHoldsRole(actor, 'SUPER_ADMIN'))
   const canAssignRoles = canAccess('users.assignRoles')
+  const canUpdateUser = canAccess('users.update')
   const canReadRoles = canAccess('module.roles')
   const [updateUser, updateState] = useUpdateUserMutation()
   const [assignUserRoles, assignRoleState] = useAssignUserRolesMutation()
@@ -80,6 +89,8 @@ function UserEditForm({
   const [formError, setFormError] = useState<string | null>(null)
   const [roleError, setRoleError] = useState<string | null>(null)
   const [assignRoleError, setAssignRoleError] = useState<string | null>(null)
+  const [legacyRole, setLegacyRole] = useState<BackendUserRole>(user.role)
+  const [legacyRoleError, setLegacyRoleError] = useState<string | null>(null)
   const [selectedRoleId, setSelectedRoleId] = useState('')
   const [pendingRemoveRoleId, setPendingRemoveRoleId] = useState<string | null>(null)
   const rolesQuery = useListRolesQuery(
@@ -87,19 +98,59 @@ function UserEditForm({
     { skip: !canAssignRoles || !canReadRoles },
   )
 
-  const availableRoles = (rolesQuery.data?.items ?? []).filter((role) => {
-    if (!role.isActive || user.roles.some((assigned) => assigned.id === role.id)) return false
-    if (role.code === 'SUPER_ADMIN' && !(actor && userHoldsRole(actor, 'SUPER_ADMIN'))) return false
-    return true
-  })
+  const hasDynamicEmployee = user.roles.some((role) => role.code === 'EMPLOYEE')
+  const employeeRoleId = rolesQuery.data?.items.find((role) => role.code === 'EMPLOYEE')?.id
 
-  const handleAssignRole = async () => {
-    if (!selectedRoleId || assignRoleState.isLoading) return
+  const availableRoles = useMemo(() => {
+    const filtered = (rolesQuery.data?.items ?? []).filter((role) => {
+      if (!role.isActive || user.roles.some((assigned) => assigned.id === role.id)) {
+        return false
+      }
+      // Manager access uses legacy User.role; dynamic MANAGER is not assigned here.
+      if (role.code === 'MANAGER') return false
+      if (role.code === 'SUPER_ADMIN' && !(actor && userHoldsRole(actor, 'SUPER_ADMIN'))) {
+        return false
+      }
+      return true
+    })
+    return filtered.sort((a, b) => {
+      if (a.code === 'EMPLOYEE') return -1
+      if (b.code === 'EMPLOYEE') return 1
+      return a.code.localeCompare(b.code)
+    })
+  }, [actor, rolesQuery.data?.items, user.roles])
+
+  const legacyRoleChoices = LEGACY_USER_ROLES.filter(
+    (code) => code !== 'SUPER_ADMIN' || actorIsSuperAdmin,
+  )
+
+  const handleSaveLegacyRole = async () => {
+    if (legacyRole === user.role || updateState.isLoading) return
+    if (actor?.id === user.id) {
+      setLegacyRoleError('You cannot change your own legacy role.')
+      return
+    }
+    setLegacyRoleError(null)
+    try {
+      const updated = await updateUser({
+        id: user.id,
+        body: { role: legacyRole },
+      }).unwrap()
+      onUpdated(updated)
+    } catch (error) {
+      setLegacyRoleError(
+        getUserErrorMessage(error, 'Could not update legacy role.'),
+      )
+    }
+  }
+
+  const handleAssignRole = async (roleIds: string[]) => {
+    if (!roleIds.length || assignRoleState.isLoading) return
     setAssignRoleError(null)
     try {
       const updated = await assignUserRoles({
         id: user.id,
-        body: { roleIds: [selectedRoleId] },
+        body: { roleIds },
       }).unwrap()
       setSelectedRoleId('')
       onUpdated(updated)
@@ -173,8 +224,87 @@ function UserEditForm({
 
       <Feature name="users.assignRoles">
         <div className="space-y-2 rounded-xl border border-slate-100 p-4">
-          <p className="text-sm font-medium text-navy">Assigned roles</p>
+          <p className="text-sm font-medium text-navy">Roles</p>
+          {canUpdateUser ? (
+            <div className="space-y-2 rounded-lg bg-slate-50 p-3">
+              <Label htmlFor="legacy-user-role">Legacy role</Label>
+              <p className="text-xs text-slate-500">
+                Controls default workspace routing and compatibility with older authorization
+                checks. Dynamic roles below still grant permissions.
+              </p>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Select
+                  value={legacyRole}
+                  onValueChange={(value) => setLegacyRole(value as BackendUserRole)}
+                  disabled={updateState.isLoading || actor?.id === user.id}
+                >
+                  <SelectTrigger id="legacy-user-role" className="flex-1">
+                    <SelectValue placeholder="Select legacy role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {legacyRoleChoices.map((code) => (
+                      <SelectItem key={code} value={code}>
+                        {code}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={
+                    legacyRole === user.role ||
+                    updateState.isLoading ||
+                    actor?.id === user.id
+                  }
+                  onClick={() => void handleSaveLegacyRole()}
+                >
+                  {updateState.isLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      Saving...
+                    </>
+                  ) : (
+                    'Save legacy role'
+                  )}
+                </Button>
+              </div>
+              {actor?.id === user.id ? (
+                <p className="text-xs text-amber-700">
+                  Ask another admin to change your legacy role.
+                </p>
+              ) : null}
+              {legacyRoleError ? (
+                <p role="alert" className="text-sm text-red-600">
+                  {legacyRoleError}
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <p className="text-sm text-slate-600">
+              Legacy role: <span className="font-medium text-navy">{user.role}</span>
+            </p>
+          )}
           <Feature name="module.roles">
+            <p className="text-sm font-medium text-navy">Assigned roles (dynamic)</p>
+            <p className="text-xs text-slate-500">
+              Always include the EMPLOYEE role for base access. Use legacy role above for Manager /
+              HR Admin; MANAGER is not assigned from this list.
+            </p>
+            {!hasDynamicEmployee && employeeRoleId ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                <span>This user is missing the EMPLOYEE dynamic role.</span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={assignRoleState.isLoading}
+                  onClick={() => void handleAssignRole([employeeRoleId])}
+                >
+                  Assign EMPLOYEE
+                </Button>
+              </div>
+            ) : null}
             <div className="space-y-2 rounded-lg bg-slate-50 p-3">
               <Label htmlFor="assign-user-role">Assign role</Label>
               <div className="flex flex-col gap-2 sm:flex-row">
@@ -211,7 +341,9 @@ function UserEditForm({
                   type="button"
                   variant="outline"
                   disabled={!selectedRoleId || assignRoleState.isLoading}
-                  onClick={() => void handleAssignRole()}
+                  onClick={() =>
+                    void handleAssignRole(selectedRoleId ? [selectedRoleId] : [])
+                  }
                 >
                   {assignRoleState.isLoading ? (
                     <>
@@ -393,8 +525,8 @@ export function UserDetailDialog({
         <DialogHeader>
           <DialogTitle>User details</DialogTitle>
           <DialogDescription>
-            Loaded from the server for this user id. Email and employee link update here; role
-            removal requires assign-roles permission; active status uses deactivate.
+            Loaded from the server for this user id. Legacy role, dynamic role assignment,
+            email, and employee link update here; active status uses deactivate.
           </DialogDescription>
         </DialogHeader>
 

@@ -27,7 +27,11 @@ export function GeneralSettingsSection({ draft, onChange }: GeneralSettingsSecti
   return (
     <div className="space-y-6">
       <EmployeeLeavePolicyDefaultsLiveTable />
-      <SettingsField label="Leave year" helper="Balances are credited and reset at the start of each leave year." tip="Changing this shifts when yearly quotas reset.">
+      <SettingsField
+        label="Leave year"
+        helper="At year-end unused balances become zero. HR sets leave credits again for the new year (Accruals → Year-end reset)."
+        tip="Changing this shifts when yearly quotas reset."
+      >
         <SettingsSegmented
           ariaLabel="Leave year"
           value={draft.leaveYearMode}

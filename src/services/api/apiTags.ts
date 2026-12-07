@@ -30,6 +30,9 @@ export const API_TAGS = [
   'OrganisationOnboarding',
   'Payroll',
   'Finance',
+  'Worksheet',
+  'WorksheetSettings',
+  'WorksheetCategory',
 ] as const
 
 export type ApiTag = (typeof API_TAGS)[number]

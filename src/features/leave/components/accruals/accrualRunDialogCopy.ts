@@ -1,4 +1,4 @@
-export type AccrualPendingRun = 'accrual' | 'carryForward' | 'expire'
+export type AccrualPendingRun = 'accrual' | 'yearEndReset' | 'expire'
 
 export function accrualRunDialogCopy(
   run: AccrualPendingRun,
@@ -13,11 +13,11 @@ export function accrualRunDialogCopy(
       label: 'Run accrual',
     }
   }
-  if (run === 'carryForward') {
+  if (run === 'yearEndReset') {
     return {
-      title: 'Run carry-forward?',
-      description: `Carries unused ${fromYear} balances into ${fromYear + 1} under the carry-forward policies.`,
-      label: 'Run carry-forward',
+      title: 'Run year-end reset?',
+      description: `Opens ${fromYear + 1} leave balances at zero for eligible employees. Unused ${fromYear} days are not carried forward. HR must set leave credits again for the new year.`,
+      label: 'Reset to zero',
     }
   }
   return {
