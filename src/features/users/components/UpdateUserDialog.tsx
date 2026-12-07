@@ -108,12 +108,19 @@ export function UpdateUserDialog({
   const assignableRoles = useMemo(() => {
     const items = rolesQuery.data?.items ?? []
     const assignedIds = new Set(user?.roles.map((role) => role.id) ?? [])
-    return items.filter((role) => {
-      if (!role.isActive) return false
-      if (assignedIds.has(role.id)) return false
-      if (role.code === 'SUPER_ADMIN' && !actorIsSuperAdmin) return false
-      return true
-    })
+    return items
+      .filter((role) => {
+        if (!role.isActive) return false
+        if (assignedIds.has(role.id)) return false
+        if (role.code === 'MANAGER') return false
+        if (role.code === 'SUPER_ADMIN' && !actorIsSuperAdmin) return false
+        return true
+      })
+      .sort((a, b) => {
+        if (a.code === 'EMPLOYEE') return -1
+        if (b.code === 'EMPLOYEE') return 1
+        return a.code.localeCompare(b.code)
+      })
   }, [actorIsSuperAdmin, rolesQuery.data?.items, user?.roles])
 
   const resetFormFields = () => {

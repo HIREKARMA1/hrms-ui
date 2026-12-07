@@ -2,6 +2,8 @@
  * Email-style header (From / To / Cc / Subject) for leave apply.
  */
 
+import { useState } from 'react'
+
 import { cn } from '@/lib/utils'
 
 import type { BackendLeaveComposePreview } from '../../api/leaveApi.types'
@@ -24,19 +26,74 @@ function formatAddress(name: string, email: string): string {
 
 function ComposeRow({
   label,
-  value,
+  children,
   valueClassName,
 }: {
   label: string
-  value: string
+  children: React.ReactNode
   valueClassName?: string
 }) {
   return (
-    <div className="grid grid-cols-[3.25rem_1fr] gap-x-3 gap-y-0.5 text-sm">
-      <span className="pt-0.5 text-xs font-semibold uppercase tracking-wide text-hrms-text-muted">
+    <div className="grid grid-cols-[3.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 border-b border-hrms-border/40 py-2.5 last:border-b-0">
+      <span className="pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-hrms-text-muted">
         {label}
       </span>
-      <span className={cn('min-w-0 break-words text-hrms-text', valueClassName)}>{value}</span>
+      <div className={cn('min-w-0 text-sm text-hrms-text', valueClassName)}>{children}</div>
+    </div>
+  )
+}
+
+function RecipientChips({
+  emails,
+  loading,
+  maxCollapsed = 3,
+}: {
+  emails: string[]
+  loading?: boolean
+  maxCollapsed?: number
+}) {
+  const [expanded, setExpanded] = useState(false)
+
+  if (loading) {
+    return <span className="text-hrms-text-muted">Loading…</span>
+  }
+  if (emails.length === 0) {
+    return <span className="text-hrms-text-muted">—</span>
+  }
+
+  const showAll = expanded || emails.length <= maxCollapsed
+  const visible = showAll ? emails : emails.slice(0, maxCollapsed)
+  const hiddenCount = emails.length - visible.length
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {visible.map((email) => (
+        <span
+          key={email}
+          className="inline-block max-w-full truncate rounded-md border border-hrms-border/60 bg-hrms-muted-bg/50 px-2 py-0.5 text-xs font-medium text-hrms-navy"
+          title={email}
+        >
+          {email}
+        </span>
+      ))}
+      {!showAll && hiddenCount > 0 ? (
+        <button
+          type="button"
+          className="text-xs font-semibold text-hrms-primary underline-offset-2 hover:underline"
+          onClick={() => setExpanded(true)}
+        >
+          +{hiddenCount} more
+        </button>
+      ) : null}
+      {expanded && emails.length > maxCollapsed ? (
+        <button
+          type="button"
+          className="text-xs font-medium text-hrms-text-muted underline-offset-2 hover:underline"
+          onClick={() => setExpanded(false)}
+        >
+          Show less
+        </button>
+      ) : null}
     </div>
   )
 }
@@ -58,21 +115,32 @@ export function ApplyLeaveComposeHeader({
     : from
       ? formatAddress(from.name, from.email)
       : '—'
-  const toDisplay = loading ? 'Loading…' : preview?.to.length ? preview.to.join(', ') : '—'
-  const ccDisplay = loading ? 'Loading…' : preview?.cc.length ? preview.cc.join(', ') : '—'
 
   return (
-    <div className="space-y-2 border-b border-hrms-border/70 bg-hrms-muted-bg/25 px-5 py-4">
-      <ComposeRow label="From" value={fromDisplay} />
-      <ComposeRow label="To" value={toDisplay} />
-      <ComposeRow label="Cc" value={ccDisplay} />
-      <ComposeRow label="Subject" value={subject || 'Leave request'} valueClassName="font-medium" />
-      {errorMessage ? <p className="text-xs text-hrms-danger">{errorMessage}</p> : null}
-      {!loading && preview && preview.to.length === 0 ? (
-        <p className="text-xs text-amber-900">
-          No To recipients were resolved for this applicant. The request can still be submitted in HRMS.
-        </p>
+    <div className="border-b border-hrms-border/70 px-4 pb-1 pt-3 sm:px-5 sm:pt-4">
+      <ComposeRow label="From">
+        <span className="break-words">{fromDisplay}</span>
+      </ComposeRow>
+      <ComposeRow label="To">
+        <RecipientChips emails={preview?.to ?? []} loading={loading} />
+      </ComposeRow>
+      <ComposeRow label="Cc">
+        <RecipientChips emails={preview?.cc ?? []} loading={loading} maxCollapsed={2} />
+      </ComposeRow>
+      <ComposeRow label="Subject" valueClassName="font-medium text-hrms-navy">
+        {subject || 'Leave request'}
+      </ComposeRow>
+      {errorMessage ? (
+        <p className="pb-2 text-xs text-hrms-danger">{errorMessage}</p>
       ) : null}
     </div>
   )
+}
+
+/** For summary rail callouts (empty To is routing, not a compose error). */
+export function leaveComposeNotifyToEmpty(
+  preview: BackendLeaveComposePreview | null | undefined,
+  loading?: boolean,
+): boolean {
+  return Boolean(!loading && preview && preview.to.length === 0)
 }

@@ -30,7 +30,11 @@ import {
 import type { BackendLeaveComposePreview } from '../../api/leaveApi.types'
 import { applyLeaveComposeSubject } from '../../utils/applyLeaveComposeSubject'
 import { LEAVE_TYPE_LABELS } from '../../constants/leaveTypeCodes'
-import { ApplyLeaveComposeHeader } from './ApplyLeaveComposeHeader'
+import { ApplyLeaveComposeCard } from './ApplyLeaveComposeCard'
+import {
+  ApplyLeaveComposeHeader,
+  leaveComposeNotifyToEmpty,
+} from './ApplyLeaveComposeHeader'
 import { ApplyLeaveFormColumn } from './ApplyLeaveFormColumn'
 import { ApplyLeaveSummaryPanel } from './ApplyLeaveSummaryPanel'
 import { OnBehalfEmployeeSection } from './onBehalf/OnBehalfEmployeeSection'
@@ -206,16 +210,78 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
     [employee.name, leaveTypeLabel, state.fromDate, state.toDate],
   )
 
+  const emailLayout = Boolean(composePreviewEnabled)
+  const formColumnProps = {
+    settings,
+    balanceFor: state.balanceFor,
+    policy: state.policy,
+    preview: state.preview,
+    leaveTypeCode: state.leaveTypeCode,
+    setLeaveTypeCode: state.setLeaveTypeCode,
+    fromDate: state.fromDate,
+    setFromDate: state.setFromDate,
+    toDate: state.toDate,
+    setToDate: state.setToDate,
+    portion: state.portion,
+    setPortion: state.setPortion,
+    halfDayAvailable: state.halfDayAvailable,
+    reason: state.reason,
+    setReason: state.setReason,
+    attachmentName: state.attachmentName,
+    setAttachmentName: state.setAttachmentName,
+    convertLwp: state.convertLwp,
+    setConvertLwp: state.setConvertLwp,
+    touched: state.touched,
+    setTouched: state.setTouched,
+    balanceTypeOptions,
+    balanceTypesLoading,
+    compactAttachment: true as const,
+    datesSectionId: 'apply-leave-dates-section',
+    notesSectionId: 'apply-leave-notes-section',
+    validationAttempted,
+    layout: emailLayout ? ('email' as const) : ('classic' as const),
+  }
+
+  const summaryPanel = (
+    <ApplyLeaveSummaryPanel
+      preview={displayPreview}
+      chain={state.chain}
+      balanceBefore={state.balanceBefore}
+      balanceAfter={state.balanceAfter}
+      applicantName={employee.name}
+      hasDates={state.hasDates}
+      hasType={Boolean(state.leaveTypeCode)}
+      hasReason={hasReason}
+      onBehalf={onBehalf}
+      submitterName={submitterName}
+      layout={emailLayout ? 'rail' : 'classic'}
+      composeSubject={emailLayout ? composeSubject : undefined}
+      reasonPreview={emailLayout && state.reason.trim() ? state.reason.trim() : undefined}
+      notifyToEmpty={
+        emailLayout
+          ? leaveComposeNotifyToEmpty(composePreview, composePreviewLoading)
+          : false
+      }
+      notifyLoadError={emailLayout ? composePreviewError : null}
+    />
+  )
+
   return (
     <LeaveDialogRoot open={open} onOpenChange={handleOpenChange}>
       <LeaveDialogContent size="xl" describedBy={subtitleId} className="max-h-[min(90vh,calc(100dvh-2rem))]">
         <LeaveDialogHeader
-          title={onBehalf ? 'Apply on behalf' : 'Apply for leave'}
-          subtitle={
-            composePreviewEnabled
+          title={
+            emailLayout
               ? onBehalf
-                ? 'Notifications follow the routing below. Complete the body and send your request.'
-                : 'Notifications are sent as below. Complete the body and send your request.'
+                ? 'Leave request on behalf'
+                : 'New leave request'
+              : onBehalf
+                ? 'Apply on behalf'
+                : 'Apply for leave'
+          }
+          subtitle={
+            emailLayout
+              ? 'Approvers receive an email when you send. Complete the message and check the summary.'
               : onBehalf
                 ? 'Select an employee, then complete leave type, dates, and reason.'
                 : 'Select a leave type, set your dates, then add a short reason.'
@@ -223,68 +289,60 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
           subtitleId={subtitleId}
           icon={onBehalf ? UserRound : CalendarPlus}
         />
-        <LeaveDialogBody className="flex min-h-0 flex-1 flex-col overflow-hidden p-0">
-          <div className="grid min-h-0 min-h-[22rem] flex-1 grid-cols-1 lg:grid-cols-[1.15fr_1fr]">
-            <div className="min-h-0 overflow-y-auto overscroll-contain border-b border-hrms-border bg-white lg:border-b-0 lg:border-r">
-              <ApplyLeaveComposeHeader
-                enabled={composePreviewEnabled}
-                preview={composePreview}
-                subject={composeSubject}
-                loading={composePreviewLoading}
-                errorMessage={composePreviewError}
-              />
-              {onBehalf && hrEmployeePicker ? (
-                <OnBehalfEmployeeSection
-                  options={hrEmployeePicker.options}
-                  value={hrEmployeePicker.value}
-                  onChange={hrEmployeePicker.onChange}
-                  employee={employee}
-                  submitterName={submitterName}
-                />
-              ) : null}
-              <ApplyLeaveFormColumn
-                settings={settings}
-                balanceFor={state.balanceFor}
-                policy={state.policy}
-                preview={state.preview}
-                leaveTypeCode={state.leaveTypeCode}
-                setLeaveTypeCode={state.setLeaveTypeCode}
-                fromDate={state.fromDate}
-                setFromDate={state.setFromDate}
-                toDate={state.toDate}
-                setToDate={state.setToDate}
-                portion={state.portion}
-                setPortion={state.setPortion}
-                halfDayAvailable={state.halfDayAvailable}
-                reason={state.reason}
-                setReason={state.setReason}
-                attachmentName={state.attachmentName}
-                setAttachmentName={state.setAttachmentName}
-                convertLwp={state.convertLwp}
-                setConvertLwp={state.setConvertLwp}
-                touched={state.touched}
-                setTouched={state.setTouched}
-                balanceTypeOptions={balanceTypeOptions}
-                balanceTypesLoading={balanceTypesLoading}
-                compactAttachment
-                datesSectionId="apply-leave-dates-section"
-                notesSectionId="apply-leave-notes-section"
-                validationAttempted={validationAttempted}
-              />
-            </div>
-            <div className="min-h-0 overflow-y-auto overscroll-contain bg-hrms-muted-bg/30 p-5">
-              <ApplyLeaveSummaryPanel
-                preview={displayPreview}
-                chain={state.chain}
-                balanceBefore={state.balanceBefore}
-                balanceAfter={state.balanceAfter}
-                applicantName={employee.name}
-                hasDates={state.hasDates}
-                hasType={Boolean(state.leaveTypeCode)}
-                hasReason={hasReason}
-                onBehalf={onBehalf}
-                submitterName={submitterName}
-              />
+        <LeaveDialogBody className="flex min-h-0 flex-1 flex-col overflow-hidden bg-hrms-muted-bg/25 p-0">
+          <div
+            className={cn(
+              'grid min-h-0 min-h-[22rem] flex-1 grid-cols-1',
+              emailLayout ? 'lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.9fr)]' : 'lg:grid-cols-[1.15fr_1fr]',
+            )}
+          >
+            {emailLayout ? (
+              <ApplyLeaveComposeCard
+                chrome={
+                  <>
+                    <ApplyLeaveComposeHeader
+                      enabled
+                      preview={composePreview}
+                      subject={composeSubject}
+                      loading={composePreviewLoading}
+                      errorMessage={composePreviewError}
+                    />
+                    {onBehalf && hrEmployeePicker ? (
+                      <OnBehalfEmployeeSection
+                        variant="inline"
+                        options={hrEmployeePicker.options}
+                        value={hrEmployeePicker.value}
+                        onChange={hrEmployeePicker.onChange}
+                        employee={employee}
+                        submitterName={submitterName}
+                      />
+                    ) : null}
+                  </>
+                }
+              >
+                <ApplyLeaveFormColumn {...formColumnProps} />
+              </ApplyLeaveComposeCard>
+            ) : (
+              <div className="min-h-0 overflow-y-auto overscroll-contain border-b border-hrms-border bg-white lg:border-b-0 lg:border-r">
+                {onBehalf && hrEmployeePicker ? (
+                  <OnBehalfEmployeeSection
+                    options={hrEmployeePicker.options}
+                    value={hrEmployeePicker.value}
+                    onChange={hrEmployeePicker.onChange}
+                    employee={employee}
+                    submitterName={submitterName}
+                  />
+                ) : null}
+                <ApplyLeaveFormColumn {...formColumnProps} layout="classic" />
+              </div>
+            )}
+            <div
+              className={cn(
+                'min-h-0 overflow-y-auto overscroll-contain border-t border-hrms-border/70 bg-hrms-muted-bg/20 lg:border-t-0 lg:border-l',
+                emailLayout ? 'p-4 sm:p-5' : 'bg-hrms-muted-bg/30 p-5',
+              )}
+            >
+              {summaryPanel}
             </div>
           </div>
         </LeaveDialogBody>

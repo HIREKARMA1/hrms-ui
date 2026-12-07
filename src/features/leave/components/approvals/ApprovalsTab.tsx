@@ -85,7 +85,7 @@ export function ApprovalsTab({ viewer }: ApprovalsTabProps) {
     <div className="space-y-6">
       <LeaveTabHeader
         title="Approvals"
-        subtitle="Review leave, encashment, and comp-off requests from your direct reports."
+        subtitle="Review leave, encashment, and comp-off requests from your department team."
         actions={
           <Button type="button" variant="outline" className={cn(LEAVE_SECONDARY_BUTTON)} onClick={() => setDelegateOpen(true)}>
             Set delegate

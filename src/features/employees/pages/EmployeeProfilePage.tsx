@@ -1,5 +1,10 @@
 import { ExternalLink, RefreshCw } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
+
+import {
+  getDepartmentErrorMessage,
+  useListDepartmentsQuery,
+} from '@/features/organization/api/departmentsApi'
 import { useNavigate, useParams } from 'react-router-dom'
 
 import { ToastBanner, useToast } from '@/hooks/useToast'
@@ -160,7 +165,30 @@ function ServerProfileEditor({
   const { canAccess } = useOptionalFeatureAccess()
   const canEdit = canAccess('employee.manage')
   const { message, tone, toast } = useToast(6000)
+  const [editRecord, setEditRecord] = useState(record)
   const [form, setForm] = useState<EmployeeProfileFormState>(() => toFormState(record.profile))
+  const [departmentId, setDepartmentId] = useState(
+    () => record.server.departmentId ?? '',
+  )
+  const departmentsQuery = useListDepartmentsQuery({
+    isActive: true,
+    limit: 100,
+    page: 1,
+  })
+  const departmentOptions = useMemo(
+    () =>
+      departmentsQuery.data?.items.map((department) => ({
+        id: department.id,
+        name: department.name,
+      })) ?? [],
+    [departmentsQuery.data],
+  )
+  const departmentsError = departmentsQuery.isError
+    ? getDepartmentErrorMessage(
+        departmentsQuery.error,
+        'Could not load departments.',
+      )
+    : undefined
   const [notice, setNotice] = useState<Notice | null>(null)
   const [activity, setActivity] = useState<EmployeeActivityItem[]>([])
   const [updateEmployee, updateState] = useUpdateEmployeeMutation()
@@ -181,7 +209,7 @@ function ServerProfileEditor({
       toast(validation.errors.join(' · '), 'error')
       return
     }
-    const result = buildUpdatePayload(form, record)
+    const result = buildUpdatePayload(form, editRecord, { departmentId })
     if (result.errors.length > 0) {
       toast(result.errors.join(' · '), 'error')
       return
@@ -198,7 +226,10 @@ function ServerProfileEditor({
         id: serverView.id,
         body: result.body,
       }).unwrap()
+      setEditRecord(updated)
       setServerView(updated.server)
+      setForm(toFormState(updated.profile))
+      setDepartmentId(updated.server.departmentId ?? '')
       setDeviceLink(deviceLinkFromServer(updated.server))
       setActivity((prev) => [sessionActivity('Profile saved', 'You (this session)'), ...prev])
       const savedText = `Profile saved.${deviceSyncText(deviceSync)}`
@@ -318,6 +349,11 @@ function ServerProfileEditor({
                 readOnly={!canEdit || updateState.isLoading}
                 mode="update"
                 statusOptions={SERVER_EMPLOYMENT_STATUSES}
+                departmentOptions={departmentOptions}
+                departmentId={departmentId}
+                onDepartmentIdChange={setDepartmentId}
+                departmentsLoading={departmentsQuery.isLoading}
+                departmentsError={departmentsError}
               />
               {canEdit ? (
                 <div className="flex flex-wrap items-center gap-2">
@@ -333,7 +369,8 @@ function ServerProfileEditor({
                     variant="outline"
                     disabled={updateState.isLoading}
                     onClick={() => {
-                      setForm(toFormState(record.profile))
+                      setForm(toFormState(editRecord.profile))
+                      setDepartmentId(editRecord.server.departmentId ?? '')
                       setNotice(null)
                     }}
                   >

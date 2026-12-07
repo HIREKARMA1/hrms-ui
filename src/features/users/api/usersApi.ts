@@ -58,6 +58,9 @@ function normaliseUpdateBody(body: UpdateUserBody): UpdateUserBody {
   if (typeof body.password === 'string' && body.password.length > 0) {
     next.password = body.password
   }
+  if (body.role) {
+    next.role = body.role
+  }
   return next
 }
 

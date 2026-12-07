@@ -490,6 +490,21 @@ describe('update user', () => {
     expect(await calls[0].json()).toEqual({ password: 'CorrectHorse2' })
   })
 
+  it('PATCHes legacy role without stripping role from the body', async () => {
+    const calls = stubFetch(() =>
+      jsonResponse(200, envelope({ ...USER, role: 'EMPLOYEE' }, 'User updated')),
+    )
+    await makeStore()
+      .dispatch(
+        usersApi.endpoints.updateUser.initiate({
+          id: 'user-1',
+          body: { role: 'EMPLOYEE' },
+        }),
+      )
+      .unwrap()
+    expect(await calls[0].json()).toEqual({ role: 'EMPLOYEE' })
+  })
+
   it('submitUpdateUser updates email and assigns a role', async () => {
     const updated = { ...USER, email: 'fresh@example.test' }
     const elevated = {

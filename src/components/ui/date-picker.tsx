@@ -50,6 +50,8 @@ type DatePickerProps = {
 
   birthDate?: boolean
 
+  className?: string
+
 }
 
 
@@ -125,6 +127,8 @@ export function DatePicker({
   popoverModal = false,
 
   birthDate = false,
+
+  className,
 
 }: DatePickerProps) {
 
@@ -230,9 +234,11 @@ export function DatePicker({
 
           className={cn(
 
-            'h-10 w-full justify-start px-3 text-left font-normal',
+            'h-10 w-full min-w-0 justify-start px-3 text-left font-normal',
 
             !selected && 'text-text-secondary',
+
+            className,
 
           )}
 
