@@ -27,7 +27,6 @@ function summarizeSection(section: LeaveSettingsSectionId, before: LeaveSettings
   if (section === 'coverage') {
     return `Team coverage: max ${after.teamCoverage.maxSameDepartmentPerDay} (${after.teamCoverage.mode})`
   }
-  if (section === 'holidays') return 'Holiday calendar updated'
   if (section === 'approvals') {
     return `Escalation after ${after.escalation.daysPendingBeforeEscalation} days pending`
   }
@@ -49,7 +48,7 @@ function summarizeSection(section: LeaveSettingsSectionId, before: LeaveSettings
 }
 
 export function buildSettingsHistoryEntries(before: LeaveSettings, after: LeaveSettings, userName: string): SettingsHistoryEntry[] {
-  const sections: LeaveSettingsSectionId[] = ['leave-types', 'general', 'approvals', 'holidays', 'encashment', 'coverage']
+  const sections: LeaveSettingsSectionId[] = ['leave-types', 'general', 'approvals', 'encashment', 'coverage']
   const when = leaveToday().toISOString()
   return sections
     .filter((section) => leaveSettingsSectionDirty(after, before, section))

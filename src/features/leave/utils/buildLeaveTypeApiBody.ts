@@ -1,26 +1,25 @@
 /**
- * POST/PATCH /leave-types bodies aligned with the live strict schemas
- * (no requiresApproval; integer maxAllowedDays; optional description).
+ * POST/PATCH /leave-types bodies aligned with the live schemas
+ * (optional description; maxAllowedDays may be fractional for paid/LOP split).
  */
 
 import type { CreateLeaveTypeBody, UpdateLeaveTypeBody } from '../api/leaveApi.types'
 
-export type MaxDaysParse = number | null | 'invalid' | 'decimal'
+export type MaxDaysParse = number | null | 'invalid'
 
 export function parseLeaveTypeMaxDays(raw: string): MaxDaysParse {
   const trimmed = raw.trim()
   if (!trimmed) return null
-  if (!/^\d+$/.test(trimmed)) {
-    if (/^\d*\.\d+$/.test(trimmed)) return 'decimal'
-    return 'invalid'
-  }
+  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return 'invalid'
   const n = Number(trimmed)
-  return Number.isSafeInteger(n) && n >= 0 ? n : 'invalid'
+  if (!Number.isFinite(n) || n < 0.5 || n > 365) return 'invalid'
+  return Math.round(n * 100) / 100
 }
 
 export function maxDaysFieldError(parsed: MaxDaysParse): string | null {
-  if (parsed === 'decimal') return 'Use a whole number of days (no decimals).'
-  if (parsed === 'invalid') return 'Enter a valid number of days or leave the field empty.'
+  if (parsed === 'invalid') {
+    return 'Enter a valid number of days (e.g. 1 or 1.5), at least 0.5, or leave empty.'
+  }
   return null
 }
 
@@ -38,7 +37,7 @@ export function buildLeaveTypeCreateBody(form: FormSlice): CreateLeaveTypeBody |
   const name = form.name.trim()
   if (!code || !name) return null
   const maxAllowedDays = parseLeaveTypeMaxDays(form.maxAllowedDays)
-  if (maxAllowedDays === 'invalid' || maxAllowedDays === 'decimal') return null
+  if (maxAllowedDays === 'invalid') return null
 
   const body: CreateLeaveTypeBody = {
     code,
@@ -56,7 +55,7 @@ export function buildLeaveTypeUpdateBody(form: FormSlice): UpdateLeaveTypeBody |
   const name = form.name.trim()
   if (!name) return null
   const maxAllowedDays = parseLeaveTypeMaxDays(form.maxAllowedDays)
-  if (maxAllowedDays === 'invalid' || maxAllowedDays === 'decimal') return null
+  if (maxAllowedDays === 'invalid') return null
 
   const body: UpdateLeaveTypeBody = {
     name,
@@ -66,5 +65,6 @@ export function buildLeaveTypeUpdateBody(form: FormSlice): UpdateLeaveTypeBody |
   const description = form.description.trim()
   if (description) body.description = description
   if (maxAllowedDays !== null) body.maxAllowedDays = maxAllowedDays
+  else body.maxAllowedDays = null
   return body
 }

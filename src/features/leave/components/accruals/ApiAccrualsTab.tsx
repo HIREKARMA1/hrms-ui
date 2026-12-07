@@ -29,7 +29,7 @@ import { useApiEncashmentPolicyCreates } from '../../hooks/useApiEncashmentPolic
 
 const RUN_TOAST_OK: Record<AccrualPendingRun, string> = {
   accrual: 'Accrual run finished.',
-  carryForward: 'Carry-forward run finished.',
+  yearEndReset: 'Year-end reset finished. Set leave credits for the new year.',
   expire: 'Expiry run finished.',
 }
 
@@ -60,7 +60,7 @@ export function ApiAccrualsTab({ openAccrualConfirm = false }: { openAccrualConf
     setSaving(true)
     let result: LeaveRunResult
     if (run === 'accrual') result = await actions.runAccrual({ asOfDate })
-    else if (run === 'carryForward') result = await actions.runCarryForward({ fromYear })
+    else if (run === 'yearEndReset') result = await actions.runYearEndReset({ fromYear })
     else result = await actions.expireCarryForward({ year: expireYear })
     setSaving(false)
     setPending(null)
@@ -76,7 +76,10 @@ export function ApiAccrualsTab({ openAccrualConfirm = false }: { openAccrualConf
 
   return (
     <div className="space-y-6">
-      <LeaveTabHeader title="Accruals & year-end" subtitle="Server accrual and carry-forward policies, and policy runs." />
+      <LeaveTabHeader
+        title="Accruals & year-end"
+        subtitle="At year-end unused balances become zero. HR sets leave credits again for the new year."
+      />
       {permissions.canRunAccrual ? (
         <div className="grid gap-4 lg:grid-cols-3">
           <AccrualRunCard
@@ -95,13 +98,16 @@ export function ApiAccrualsTab({ openAccrualConfirm = false }: { openAccrualConf
             />
           </AccrualRunCard>
           <AccrualRunCard
-            title="Carry-forward"
-            button="Run carry-forward"
-            runFeedback={runFeedback.carryForward}
-            onRun={() => setPending('carryForward')}
+            title="Year-end reset"
+            button="Open new year at zero"
+            runFeedback={runFeedback.yearEndReset}
+            onRun={() => setPending('yearEndReset')}
           >
-            <span className={LEAVE_FIELD_LABEL}>From year</span>
+            <span className={LEAVE_FIELD_LABEL}>Closing year</span>
             <AccrualYearSelect value={fromYear} years={years} onChange={setFromYear} />
+            <p className="mt-2 text-xs text-hrms-text-secondary">
+              Opens {fromYear + 1} at zero. Then assign policies or adjust balances to set credits.
+            </p>
           </AccrualRunCard>
           <AccrualRunCard
             title="Carry-forward expiry"

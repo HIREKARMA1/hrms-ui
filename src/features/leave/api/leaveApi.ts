@@ -14,10 +14,12 @@ import type {
   BackendCarryForwardExpiryResult,
   BackendCarryForwardPolicy,
   BackendCarryForwardRunResult,
+  BackendYearEndResetResult,
   CreateAccrualPolicyBody,
   CreateCarryForwardPolicyBody,
   BackendLeaveAdjustment,
   BackendLeaveBalance,
+  BackendLeaveComposePreview,
   BackendLeaveCalendar,
   BackendLeavePolicyDefault,
   ExpireCarryForwardBody,
@@ -31,6 +33,7 @@ import type {
   ListLeaveTypesArgs,
   RunAccrualBody,
   RunCarryForwardBody,
+  RunYearEndResetBody,
   UpdateLeavePolicyDefaultBody,
   UpdateLeaveTypeBody,
   UpsertLeavePolicyDefaultBody,
@@ -44,6 +47,7 @@ import {
   optionalNote,
   readEnvelopeData,
   readLeaveBalance,
+  readLeaveComposePreview,
   readLeaveCalendar,
   readPage,
   type LeaveTypeOption,
@@ -217,6 +221,16 @@ export const leaveApi = baseApi.injectEndpoints({
       providesTags: [CALENDAR],
     }),
 
+    /** GET /leaves/compose-preview?employeeId (leaves:create or create_on_behalf). */
+    getLeaveComposePreview: build.query<BackendLeaveComposePreview, { employeeId: string }>({
+      queryFn: ({ employeeId }, _api, _extra, baseQuery) =>
+        fetchEnvelope(
+          baseQuery,
+          { url: '/leaves/compose-preview', params: { employeeId: id(employeeId) } },
+          readLeaveComposePreview,
+        ),
+    }),
+
     /** POST /leaves (leaves:create for own employeeId, leaves:create_on_behalf otherwise). */
     applyLeave: build.mutation<LeaveRequest, ApplyLeaveBody>({
       queryFn: (body, _api, _extra, baseQuery) =>
@@ -372,6 +386,23 @@ export const leaveApi = baseApi.injectEndpoints({
           baseQuery,
           { url: '/leave-policies/carry-forward/run', method: 'POST', body },
           readCounters<BackendCarryForwardRunResult>(['processedBalances', 'carriedCount', 'skippedDisabled', 'skippedDuplicate', 'fromYear', 'toYear']),
+        ),
+      invalidatesTags: [BALANCE],
+    }),
+
+    /** POST /leave-policies/year-end/reset (leave_policies:run). */
+    runYearEndReset: build.mutation<BackendYearEndResetResult, RunYearEndResetBody>({
+      queryFn: (body, _api, _extra, baseQuery) =>
+        fetchEnvelope(
+          baseQuery,
+          { url: '/leave-policies/year-end/reset', method: 'POST', body },
+          readCounters<BackendYearEndResetResult>([
+            'processedPairs',
+            'openedZero',
+            'skippedExisting',
+            'fromYear',
+            'toYear',
+          ]),
         ),
       invalidatesTags: [BALANCE],
     }),
@@ -566,6 +597,7 @@ export const {
   useGetLeaveBalanceQuery,
   useGetLeaveCalendarQuery,
   useGetTeamLeaveCalendarQuery,
+  useGetLeaveComposePreviewQuery,
   useApplyLeaveMutation,
   useApproveLeaveMutation,
   useRejectLeaveMutation,
@@ -580,6 +612,7 @@ export const {
   useCreateCarryForwardPolicyMutation,
   useRunAccrualMutation,
   useRunCarryForwardMutation,
+  useRunYearEndResetMutation,
   useExpireCarryForwardMutation,
   useListEncashmentsQuery,
   useCreateEncashmentMutation,

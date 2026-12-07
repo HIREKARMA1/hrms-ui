@@ -23,6 +23,7 @@ import { useLeave } from '../../hooks/useLeave'
 import { useLeaveToast } from '../../hooks/useLeaveToast'
 import { useLeavePermissions } from '../../hooks/useLeavePermissions'
 import { useEmployeeLeaveRequestsForValidation } from '../../hooks/useEmployeeLeaveRequestsForValidation'
+import { useLeaveApplyComposePreview } from '../../hooks/useLeaveApplyComposePreview'
 import { useMyLeaveActions } from '../../hooks/useMyLeaveActions'
 import { isLinkedLeaveViewer, type LeaveViewer, type LinkedLeaveViewer } from '../../types/viewer'
 import { LEAVE_TYPE_CODES } from '../../constants/leaveTypeCodes'
@@ -95,6 +96,10 @@ function MyLeaveTabContent({ viewer }: { viewer: LinkedLeaveViewer }) {
   const serverBalance = useGetLeaveBalanceQuery(
     { employeeId: viewer.employeeId, year: Number(year) },
     { skip: !api },
+  )
+  const composePreview = useLeaveApplyComposePreview(
+    viewer.employeeId,
+    !api || !applyOpen,
   )
   const serverRows = useMemo(
     () => (api && serverBalance.data ? mapLeaveBalanceRows(serverBalance.data, api.leaveTypes) : null),
@@ -372,6 +377,10 @@ function MyLeaveTabContent({ viewer }: { viewer: LinkedLeaveViewer }) {
         serverBalances={serverBalances}
         balanceTypeOptions={applyBalanceTypeOptions}
         balanceTypesLoading={Boolean(api && applyOpen && serverBalance.isFetching && !serverRows)}
+        composePreviewEnabled={composePreview.composePreviewEnabled}
+        composePreview={composePreview.composePreview}
+        composePreviewLoading={composePreview.composePreviewLoading}
+        composePreviewError={composePreview.composePreviewError}
         onSubmit={submitApply}
       />
       <EarnCompOffDialog open={compOpen} onOpenChange={setCompOpen} onSubmit={() => showToast('Comp-off credit submitted.')} />

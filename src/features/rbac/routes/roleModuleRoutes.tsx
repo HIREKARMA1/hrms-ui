@@ -7,7 +7,6 @@ import { AttendanceReportsPage } from '@/features/attendance/pages/AttendanceRep
 import { AttendanceSettingsPage } from '@/features/attendance/pages/AttendanceSettingsPage'
 // import { CheckInPage } from '@/features/attendance/pages/CheckInPage'
 import { DailyAttendancePage } from '@/features/attendance/pages/DailyAttendancePage'
-import { AttendanceHolidaysPage } from '@/features/attendance/pages/AttendanceHolidaysPage'
 import { OvertimePage } from '@/features/attendance/pages/OvertimePage'
 import { RegularizationPage } from '@/features/attendance/pages/RegularizationPage'
 import { WeeklyOffPage } from '@/features/attendance/pages/WeeklyOffPage'
@@ -29,6 +28,7 @@ import { createLeadsModuleRoutes } from './leadsModuleRoutes'
 import { createOfficeCalendarModuleRoutes } from './calendarModuleRoutes'
 import { createRecruitmentModuleRoutes } from './recruitmentModuleRoutes'
 import { createSupportModuleRoutes } from './supportModuleRoutes'
+import { createOrgWorksheetRoutes } from './worksheetModuleRoutes'
 
 type RolePrefix = 'superadmin' | 'hradmin' | 'manager'
 
@@ -261,15 +261,6 @@ export function createOrgRoleModuleRoutes(prefix: RolePrefix): ReactElement[] {
       }
     />,
     <Route
-      key={`${prefix}-attendance-holidays`}
-      path={`/${prefix}/attendance/holidays`}
-      element={
-        <RequireAccess feature="attendance.holidays" featureLabel="Holiday Management">
-          <AttendanceHolidaysPage />
-        </RequireAccess>
-      }
-    />,
-    <Route
       key={`${prefix}-attendance-reports`}
       path={`/${prefix}/attendance/reports`}
       element={
@@ -298,5 +289,6 @@ export function createOrgRoleModuleRoutes(prefix: RolePrefix): ReactElement[] {
     ...(prefix === 'hradmin' || prefix === 'superadmin' || prefix === 'manager'
       ? createOfficeCalendarModuleRoutes(prefix)
       : []),
+    ...createOrgWorksheetRoutes(prefix),
   ]
 }

@@ -9,8 +9,7 @@ import { calendarBaseFromPathname } from './calendarModuleBasePath'
 
 export function calendarPathForTab(tab: OfficeCalendarPageTabId, base = '/hradmin/calendar'): string {
   if (tab === 'Overview') return base
-  if (tab === 'Calendar') return `${base}/schedule`
-  return `${base}/holidays`
+  return `${base}/schedule`
 }
 
 export function calendarTabFromSection(
@@ -26,9 +25,9 @@ export function calendarTabFromSection(
     return defaultTab
   }
 
+  // Legacy /holidays URLs redirect to the default calendar tab (holidays UI removed).
   if (pathname.endsWith('/holidays')) {
-    const tab = allowed.find((item) => item === 'Holiday Management' || item === 'Holidays')
-    return tab ?? defaultTab
+    return defaultTab
   }
 
   if (section === 'schedule' && allowed.includes('Calendar')) {

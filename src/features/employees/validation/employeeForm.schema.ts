@@ -171,6 +171,10 @@ export function validateEmployeeCreate(
     errors.push('Profile Photo is required. Upload a photo first.')
   }
 
+  if (!extras.departmentId.trim()) {
+    errors.push('Department is required.')
+  }
+
   for (const { field, label } of EMPLOYEE_DOCUMENT_FIELDS) {
     const file = extras.documents[field]
     if (!file) continue

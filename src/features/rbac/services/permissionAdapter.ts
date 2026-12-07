@@ -132,6 +132,10 @@ export const FEATURE_PERMISSION_MAP: Partial<
   'leads.statuses.manage': 'lead_statuses:manage',
   'leads.import': 'leads:import',
   'leads.bulk': 'leads:bulk',
+  'worksheet.own': 'worksheets:write',
+  'worksheet.team': 'worksheets:read_team',
+  'worksheet.readAll': 'worksheets:read_all',
+  'worksheet.settings': 'worksheets:settings',
   // POST /holidays, PATCH /holidays/:id, DELETE /holidays/:id
   'holidays.create': 'holidays:create',
   'holidays.update': 'holidays:update',

@@ -81,12 +81,18 @@ export function CreateUserDialog({ open, onOpenChange, onCreated }: CreateUserDi
 
   const assignableRoles = useMemo(() => {
     const items = rolesQuery.data?.items ?? []
-    return items.filter((role) => {
-      if (!role.isActive) return false
-      if (role.code === 'EMPLOYEE') return false
-      if (role.code === 'SUPER_ADMIN' && !actorIsSuperAdmin) return false
-      return true
-    })
+    return items
+      .filter((role) => {
+        if (!role.isActive) return false
+        if (role.code === 'MANAGER') return false
+        if (role.code === 'SUPER_ADMIN' && !actorIsSuperAdmin) return false
+        return true
+      })
+      .sort((a, b) => {
+        if (a.code === 'EMPLOYEE') return -1
+        if (b.code === 'EMPLOYEE') return 1
+        return a.code.localeCompare(b.code)
+      })
   }, [actorIsSuperAdmin, rolesQuery.data?.items])
 
   const reset = () => {

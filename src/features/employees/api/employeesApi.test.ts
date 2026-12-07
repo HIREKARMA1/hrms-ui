@@ -375,7 +375,7 @@ describe('update payload (PATCH /employees/:id)', () => {
     expect(buildUpdatePayload(toFormState(record.profile), record).body).toEqual({})
   })
 
-  it('reports frontend-only, designation and department edits instead of sending them', () => {
+  it('reports frontend-only designation edits and sends departmentId when it changes', () => {
     const record = original()
     const form = {
       ...toFormState(record.profile),
@@ -383,10 +383,16 @@ describe('update payload (PATCH /employees/:id)', () => {
       department: 'Product',
       workLocation: 'Remote',
     }
-    const result = buildUpdatePayload(form, record)
-    expect(result.body).toEqual({})
-    expect(result.unsupported.map((u) => u.field).sort()).toEqual([
-      'department',
+    const unsupportedOnly = buildUpdatePayload(form, record)
+    expect(unsupportedOnly.body).toEqual({})
+    expect(unsupportedOnly.unsupported.map((u) => u.field).sort()).toEqual([
+      'designation',
+      'workLocation',
+    ])
+
+    const withDept = buildUpdatePayload(form, record, { departmentId: 'dep-2' })
+    expect(withDept.body).toEqual({ departmentId: 'dep-2' })
+    expect(withDept.unsupported.map((u) => u.field).sort()).toEqual([
       'designation',
       'workLocation',
     ])
