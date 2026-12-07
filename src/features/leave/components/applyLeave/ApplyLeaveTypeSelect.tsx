@@ -95,8 +95,13 @@ export function ApplyLeaveTypeSelect({
 
   return (
     <Select value={value || undefined} disabled={disabled || empty} onValueChange={onChange}>
-      <SelectTrigger id={id} className={cn(LEAVE_DIALOG_SELECT, 'h-10', triggerClassName)}>
-        <SelectValue placeholder={placeholder}>{triggerText ?? undefined}</SelectValue>
+      <SelectTrigger
+        id={id}
+        className={cn(LEAVE_DIALOG_SELECT, 'h-10 w-full min-w-0', triggerClassName)}
+      >
+        <SelectValue placeholder={placeholder} className="truncate">
+          {triggerText ?? undefined}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent className="max-h-[min(18rem,50vh)]">
         {demoOptions

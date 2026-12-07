@@ -92,6 +92,19 @@ export type ReviewLeaveBody = { note?: string }
 /** POST /leaves/:id/cancel body (cancelLeaveSchema, strict). */
 export type CancelLeaveBody = { reason?: string }
 
+/** GET /leaves/compose-preview?employeeId */
+export type BackendLeaveComposePreview = {
+  from: { name: string; email: string }
+  to: string[]
+  cc: string[]
+  applicant: {
+    id: string
+    name: string
+    email: string
+    role: string
+  }
+}
+
 /** leaves.mapper.ts `LeaveBalanceItem`. */
 export type BackendLeaveBalanceItem = {
   employeeId: string

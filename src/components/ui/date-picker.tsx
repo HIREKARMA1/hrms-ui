@@ -108,10 +108,7 @@ export function DatePicker(props: DatePickerProps) {
   const [open, setOpen] = useState(false)
   const selectedSingle = useMemo(() => parseIsoDate(singleValue), [singleValue])
   const selectedMultiple = useMemo(
-    () =>
-      multiValues
-        .map(parseIsoDate)
-        .filter((date): date is Date => Boolean(date)),
+    () => multiValues.map(parseIsoDate).filter((date): date is Date => Boolean(date)),
     [multiValues],
   )
   const max = useMemo(() => (maxDate ? parseIsoDate(maxDate) : undefined), [maxDate])
@@ -130,13 +127,9 @@ export function DatePicker(props: DatePickerProps) {
     return nearRange.end
   }, [max, birthDate, nearRange.end])
 
-  const anchorValue = isMultiple
-    ? [...multiValues].sort().at(-1)
-    : singleValue
+  const anchorValue = isMultiple ? [...multiValues].sort().at(-1) : singleValue
 
-  const [month, setMonth] = useState<Date>(() =>
-    monthPageForValue(anchorValue, birthDate),
-  )
+  const [month, setMonth] = useState<Date>(() => monthPageForValue(anchorValue, birthDate))
 
   useEffect(() => {
     if (!anchorValue) return
@@ -175,7 +168,7 @@ export function DatePicker(props: DatePickerProps) {
           variant="outline"
           disabled={disabled}
           className={cn(
-            'h-10 w-full justify-start px-3 text-left font-normal',
+            'h-10 w-full min-w-0 justify-start px-3 text-left font-normal',
             !label && 'text-text-secondary',
             className,
           )}
@@ -185,10 +178,7 @@ export function DatePicker(props: DatePickerProps) {
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        className={cn(
-          'w-auto p-0',
-          birthDate ? 'z-[120] overflow-visible' : 'z-[100]',
-        )}
+        className={cn('w-auto p-0', birthDate ? 'z-[120] overflow-visible' : 'z-[100]')}
         align="start"
         sideOffset={4}
         onOpenAutoFocus={(event) => {
@@ -207,17 +197,13 @@ export function DatePicker(props: DatePickerProps) {
               endMonth={endMonth}
               disabled={disabledDays}
               onSelect={(dates) => {
-                const next = (dates ?? [])
-                  .map(toIsoDate)
-                  .sort((a, b) => a.localeCompare(b))
+                const next = (dates ?? []).map(toIsoDate).sort((a, b) => a.localeCompare(b))
                 props.onValuesChange(next)
               }}
             />
             <div className="flex items-center justify-between gap-2 border-t border-border-soft px-2 pt-2 pb-1">
               <p className="text-xs text-text-secondary">
-                {multiValues.length === 0
-                  ? 'Click dates to select'
-                  : `${multiValues.length} selected`}
+                {multiValues.length === 0 ? 'Click dates to select' : `${multiValues.length} selected`}
               </p>
               <div className="flex gap-2">
                 <Button

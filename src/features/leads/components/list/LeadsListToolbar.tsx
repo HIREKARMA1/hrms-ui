@@ -35,6 +35,8 @@ type LeadsListToolbarProps = {
   createLabel?: string
 }
 
+const filterSelectClass = cn(LEADS_FILTER_SELECT, LEADS_TOOLBAR_CONTROL)
+
 export function LeadsListToolbar({
   search,
   onSearchChange,
@@ -54,21 +56,30 @@ export function LeadsListToolbar({
   onOpenCreate,
   createLabel = 'Create lead',
 }: LeadsListToolbarProps) {
+  const showOwner = Boolean(onOwnerChange && ownerOptions)
+  const showActionRow = Boolean(actions || onOpenCreate)
+
   return (
     <div className={cn(LEADS_FILTER_BAR, 'space-y-3')}>
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[14rem] flex-1 basis-[16rem] sm:max-w-xs">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-hrms-text-muted" />
-          <Input
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={searchPlaceholder}
-            className={cn(LEADS_FILTER_INPUT, LEADS_TOOLBAR_CONTROL)}
-          />
-        </div>
+      <div className="relative w-full min-w-0 sm:max-w-xs">
+        <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-hrms-text-muted" />
+        <Input
+          value={search}
+          onChange={(e) => onSearchChange(e.target.value)}
+          placeholder={searchPlaceholder}
+          className={cn(LEADS_FILTER_INPUT, LEADS_TOOLBAR_CONTROL)}
+        />
+      </div>
 
+      <div
+        className={cn(
+          'grid gap-2',
+          showOwner ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2',
+          'lg:flex lg:flex-wrap lg:items-center',
+        )}
+      >
         <select
-          className={cn(LEADS_FILTER_SELECT, LEADS_TOOLBAR_CONTROL)}
+          className={filterSelectClass}
           value={statusValue}
           onChange={(e) => onStatusChange(e.target.value)}
           aria-label="Filter by status"
@@ -82,7 +93,7 @@ export function LeadsListToolbar({
         </select>
 
         <select
-          className={cn(LEADS_FILTER_SELECT, LEADS_TOOLBAR_CONTROL)}
+          className={filterSelectClass}
           value={priorityValue}
           onChange={(e) => onPriorityChange(e.target.value)}
           aria-label="Filter by priority"
@@ -95,38 +106,48 @@ export function LeadsListToolbar({
           ))}
         </select>
 
-        {onOwnerChange && ownerOptions ? (
+        {showOwner ? (
           <select
-            className={cn(LEADS_FILTER_SELECT, LEADS_TOOLBAR_CONTROL, 'min-w-[12rem]')}
+            className={cn(filterSelectClass, 'sm:min-w-[12rem]')}
             value={ownerValue ?? 'All'}
-            onChange={(e) => onOwnerChange(e.target.value)}
+            onChange={(e) => onOwnerChange!(e.target.value)}
             aria-label="Filter by employee owner"
           >
             <option value="All">{ownerLabel}</option>
-            {ownerOptions.map((item) => (
+            {ownerOptions!.map((item) => (
               <option key={item.value} value={item.value}>
                 {item.label}
               </option>
             ))}
           </select>
         ) : null}
-
-        {actions}
-
-        {onOpenCreate ? (
-          <Button
-            type="button"
-            className={cn(LEADS_TOOLBAR_CONTROL, 'ml-auto gap-2 px-4')}
-            onClick={onOpenCreate}
-          >
-            <Plus className="h-4 w-4" />
-            {createLabel}
-          </Button>
-        ) : null}
       </div>
 
+      {showActionRow ? (
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          {actions ? (
+            <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+              {actions}
+            </div>
+          ) : null}
+          {onOpenCreate ? (
+            <Button
+              type="button"
+              className={cn(
+                LEADS_TOOLBAR_CONTROL,
+                'w-full gap-2 px-4 sm:ml-auto sm:w-auto',
+              )}
+              onClick={onOpenCreate}
+            >
+              <Plus className="h-4 w-4" />
+              {createLabel}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
       {meta ? (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-hrms-border/70 pt-2 text-xs text-hrms-text-muted">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 break-words border-t border-hrms-border/70 pt-2 text-xs text-hrms-text-muted">
           {meta}
         </div>
       ) : null}

@@ -54,11 +54,12 @@ export type CreateUserBody = {
   employeeId?: string
 }
 
-/** PATCH /users/:id — partial email, employee link, and/or password. */
+/** PATCH /users/:id — partial email, employee link, legacy role, and/or password. */
 export type UpdateUserBody = {
   email?: string
   employeeId?: string | null
   password?: string
+  role?: BackendUserRole
 }
 
 export type ListUsersArgs = {

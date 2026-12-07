@@ -31,6 +31,7 @@ import type {
   BackendEncashment,
   BackendEncashmentStatus,
   BackendLeaveBalance,
+  BackendLeaveComposePreview,
   BackendLeaveCalendar,
   BackendLeaveCalendarItem,
   BackendLeaveRequest,
@@ -572,6 +573,40 @@ export type LeaveBalanceRow = {
   used: number
   pending: number
   available: number
+}
+
+export function readLeaveComposePreview(value: unknown): BackendLeaveComposePreview | null {
+  if (!isRecord(value)) return null
+  const from = value.from
+  if (!isRecord(from) || !isNonEmptyString(from.email)) return null
+  const applicant = value.applicant
+  if (
+    !isRecord(applicant) ||
+    !isNonEmptyString(applicant.id) ||
+    !isNonEmptyString(applicant.email)
+  ) {
+    return null
+  }
+  const to = Array.isArray(value.to)
+    ? value.to.filter((item): item is string => isNonEmptyString(item))
+    : []
+  const cc = Array.isArray(value.cc)
+    ? value.cc.filter((item): item is string => isNonEmptyString(item))
+    : []
+  return {
+    from: {
+      name: typeof from.name === 'string' ? from.name : from.email,
+      email: from.email,
+    },
+    to,
+    cc,
+    applicant: {
+      id: applicant.id,
+      name: typeof applicant.name === 'string' ? applicant.name : applicant.email,
+      email: applicant.email,
+      role: typeof applicant.role === 'string' ? applicant.role : '',
+    },
+  }
 }
 
 export function readLeaveBalance(value: unknown): BackendLeaveBalance | null {

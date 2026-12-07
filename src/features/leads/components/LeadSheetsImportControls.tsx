@@ -58,7 +58,7 @@ export function LeadSheetsImportControls({
       <ToastBanner message={message} />
       <span
         className={cn(
-          'flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto',
+          'grid w-full min-w-0 grid-cols-2 gap-2 sm:inline-flex sm:w-auto sm:flex-wrap sm:items-center',
           className,
         )}
       >
@@ -66,7 +66,7 @@ export function LeadSheetsImportControls({
           <>
             <button
               type="button"
-              className={cn(btnClass, 'min-w-0 flex-1 sm:flex-none')}
+              className={cn(btnClass, 'min-w-0')}
               onClick={() => setBulkOpen(true)}
             >
               <Upload className="h-4 w-4 shrink-0" aria-hidden />
@@ -82,7 +82,7 @@ export function LeadSheetsImportControls({
         {canImport ? (
           <button
             type="button"
-            className={cn(btnClass, 'min-w-0 flex-1 sm:flex-none')}
+            className={cn(btnClass, 'min-w-0')}
             disabled={importing}
             onClick={() => {
               void (async () => {

@@ -54,7 +54,7 @@ export function LeadCallStatusAddControls({
   return (
     <>
       <ToastBanner message={message} />
-      <span className={cn(className)}>
+      <span className={cn(variant === 'toolbar' ? 'block w-full sm:inline-block sm:w-auto' : undefined, className)}>
         {variant === 'overview' ? (
           <button type="button" className={OVERVIEW_BTN} onClick={() => setOpen(true)}>
             <Plus className="h-4 w-4" aria-hidden />

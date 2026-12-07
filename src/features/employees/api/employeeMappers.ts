@@ -337,7 +337,7 @@ export const CREATE_UNSUPPORTED_FIELDS: ReadonlySet<FormField> = new Set([
   ...FRONTEND_ONLY_FIELDS,
 ])
 
-/** PATCH /employees/:id has no `designation` or `departmentId`. */
+/** PATCH /employees/:id has no `designation`; department is sent as `departmentId`. */
 export const UPDATE_UNSUPPORTED_FIELDS: ReadonlySet<FormField> = new Set([
   ...FRONTEND_ONLY_FIELDS,
   'department',
@@ -419,16 +419,34 @@ export type UpdatePayloadResult = {
  * Builds a minimal PATCH body: only backend-supported fields the user changed.
  * Changed frontend-only fields are returned in `unsupported`.
  */
+export type BuildUpdatePayloadOptions = {
+  /** Current department id from the profile editor (may differ from original after user change). */
+  departmentId?: string
+}
+
 export function buildUpdatePayload(
   form: EmployeeProfileFormState,
   original: EmployeeRecord,
+  options?: BuildUpdatePayloadOptions,
 ): UpdatePayloadResult {
   const base = toFormState(original.profile)
   const body: UpdateEmployeeBody = {}
   const errors: string[] = []
-  const unsupported = getUnsupportedChanges(form, base, UPDATE_UNSUPPORTED_FIELDS)
+  const unsupported = getUnsupportedChanges(form, base, UPDATE_UNSUPPORTED_FIELDS).filter(
+    (item) => item.field !== 'department',
+  )
   const changed = (field: FormField) => (form[field] ?? '') !== (base[field] ?? '')
   const text = (field: FormField) => String(form[field] ?? '').trim()
+
+  const nextDepartmentId = options?.departmentId ?? original.server.departmentId ?? ''
+  const prevDepartmentId = original.server.departmentId ?? ''
+  if (options?.departmentId !== undefined && nextDepartmentId !== prevDepartmentId) {
+    if (!nextDepartmentId.trim()) {
+      errors.push('Department is required.')
+    } else {
+      body.departmentId = nextDepartmentId.trim()
+    }
+  }
 
   if (changed('employeeCode')) {
     if (!text('employeeCode')) errors.push('Employee Code cannot be empty.')
