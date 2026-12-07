@@ -27,6 +27,10 @@ import {
   LeaveDialogHeader,
   LeaveDialogRoot,
 } from '../shared/LeaveDialog'
+import type { BackendLeaveComposePreview } from '../../api/leaveApi.types'
+import { applyLeaveComposeSubject } from '../../utils/applyLeaveComposeSubject'
+import { LEAVE_TYPE_LABELS } from '../../constants/leaveTypeCodes'
+import { ApplyLeaveComposeHeader } from './ApplyLeaveComposeHeader'
 import { ApplyLeaveFormColumn } from './ApplyLeaveFormColumn'
 import { ApplyLeaveSummaryPanel } from './ApplyLeaveSummaryPanel'
 import { OnBehalfEmployeeSection } from './onBehalf/OnBehalfEmployeeSection'
@@ -45,6 +49,11 @@ type ApplyLeaveDialogProps = {
   serverBalances?: Record<string, number> | null
   balanceTypeOptions?: ApplyLeaveTypeOption[] | null
   balanceTypesLoading?: boolean
+  /** When true, show server To/Cc preview (live API mode). */
+  composePreviewEnabled?: boolean
+  composePreview?: BackendLeaveComposePreview | null
+  composePreviewLoading?: boolean
+  composePreviewError?: string | null
   onSubmit: (input: ApplyLeaveSubmitInput) => ApplyLeaveSubmitOutcome
   hrEmployeePicker?: {
     options: LeaveEmployee[]
@@ -81,6 +90,10 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
     serverBalances,
     balanceTypeOptions,
     balanceTypesLoading,
+    composePreviewEnabled,
+    composePreview,
+    composePreviewLoading,
+    composePreviewError,
   } = props
   const onBehalf = Boolean(hrEmployeePicker)
   const state = useApplyLeaveDialogState(
@@ -175,15 +188,37 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
 
   const subtitleId = onBehalf ? 'apply-on-behalf-subtitle' : 'apply-leave-subtitle'
 
+  const leaveTypeLabel = useMemo(() => {
+    if (!state.leaveTypeCode) return undefined
+    return (
+      LEAVE_TYPE_LABELS[state.leaveTypeCode as keyof typeof LEAVE_TYPE_LABELS] ?? state.leaveTypeCode
+    )
+  }, [state.leaveTypeCode])
+
+  const composeSubject = useMemo(
+    () =>
+      applyLeaveComposeSubject({
+        applicantName: employee.name,
+        leaveTypeLabel,
+        fromDate: state.fromDate,
+        toDate: state.toDate,
+      }),
+    [employee.name, leaveTypeLabel, state.fromDate, state.toDate],
+  )
+
   return (
     <LeaveDialogRoot open={open} onOpenChange={handleOpenChange}>
       <LeaveDialogContent size="xl" describedBy={subtitleId} className="max-h-[min(90vh,calc(100dvh-2rem))]">
         <LeaveDialogHeader
           title={onBehalf ? 'Apply on behalf' : 'Apply for leave'}
           subtitle={
-            onBehalf
-              ? 'Select an employee, then complete leave type, dates, and reason.'
-              : 'Select a leave type, set your dates, then add a short reason.'
+            composePreviewEnabled
+              ? onBehalf
+                ? 'Notifications follow the routing below. Complete the body and send your request.'
+                : 'Notifications are sent as below. Complete the body and send your request.'
+              : onBehalf
+                ? 'Select an employee, then complete leave type, dates, and reason.'
+                : 'Select a leave type, set your dates, then add a short reason.'
           }
           subtitleId={subtitleId}
           icon={onBehalf ? UserRound : CalendarPlus}
@@ -191,6 +226,13 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
         <LeaveDialogBody className="flex min-h-0 flex-1 flex-col overflow-hidden p-0">
           <div className="grid min-h-0 min-h-[22rem] flex-1 grid-cols-1 lg:grid-cols-[1.15fr_1fr]">
             <div className="min-h-0 overflow-y-auto overscroll-contain border-b border-hrms-border bg-white lg:border-b-0 lg:border-r">
+              <ApplyLeaveComposeHeader
+                enabled={composePreviewEnabled}
+                preview={composePreview}
+                subject={composeSubject}
+                loading={composePreviewLoading}
+                errorMessage={composePreviewError}
+              />
               {onBehalf && hrEmployeePicker ? (
                 <OnBehalfEmployeeSection
                   options={hrEmployeePicker.options}
@@ -279,7 +321,7 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
               ) : null}
             </div>
             <LeaveDialogFooterActions
-              primaryLabel={onBehalf ? 'Submit on behalf' : 'Submit request'}
+              primaryLabel={onBehalf ? 'Send on behalf' : 'Send request'}
               loading={saving}
               primaryDisabled={primaryDisabled}
               primaryDisabledTitle={submitDisabledTitle}

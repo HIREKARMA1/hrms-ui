@@ -18,6 +18,7 @@ import type {
   CreateCarryForwardPolicyBody,
   BackendLeaveAdjustment,
   BackendLeaveBalance,
+  BackendLeaveComposePreview,
   BackendLeaveCalendar,
   BackendLeavePolicyDefault,
   ExpireCarryForwardBody,
@@ -44,6 +45,7 @@ import {
   optionalNote,
   readEnvelopeData,
   readLeaveBalance,
+  readLeaveComposePreview,
   readLeaveCalendar,
   readPage,
   type LeaveTypeOption,
@@ -215,6 +217,16 @@ export const leaveApi = baseApi.injectEndpoints({
       queryFn: (params, _api, _extra, baseQuery) =>
         fetchEnvelope(baseQuery, { url: '/leaves/calendar/team', params }, readLeaveCalendar),
       providesTags: [CALENDAR],
+    }),
+
+    /** GET /leaves/compose-preview?employeeId (leaves:create or create_on_behalf). */
+    getLeaveComposePreview: build.query<BackendLeaveComposePreview, { employeeId: string }>({
+      queryFn: ({ employeeId }, _api, _extra, baseQuery) =>
+        fetchEnvelope(
+          baseQuery,
+          { url: '/leaves/compose-preview', params: { employeeId: id(employeeId) } },
+          readLeaveComposePreview,
+        ),
     }),
 
     /** POST /leaves (leaves:create for own employeeId, leaves:create_on_behalf otherwise). */
@@ -566,6 +578,7 @@ export const {
   useGetLeaveBalanceQuery,
   useGetLeaveCalendarQuery,
   useGetTeamLeaveCalendarQuery,
+  useGetLeaveComposePreviewQuery,
   useApplyLeaveMutation,
   useApproveLeaveMutation,
   useRejectLeaveMutation,
