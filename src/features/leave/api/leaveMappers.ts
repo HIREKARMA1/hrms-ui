@@ -26,6 +26,7 @@ import type {
   BackendAccrualRunResult,
   BackendCarryForwardExpiryResult,
   BackendCarryForwardRunResult,
+  BackendYearEndResetResult,
   BackendDayPortion,
   BackendEncashment,
   BackendEncashmentStatus,
@@ -506,10 +507,9 @@ export function mapLeaveType(value: unknown): LeaveTypeOption | null {
 }
 
 /**
- * Apply-time rules for a server leave type. The backend stores no notice,
- * gender, probation, certificate or consecutive-day rules, and counts every
- * calendar day in the range, so those checks are neutral here. It splits
- * days beyond the paid balance into loss of pay itself (`allowLwpConversion`).
+ * Apply-time rules for a server leave type. Notice/gender/probation checks are
+ * neutral here. `maxAllowedDays` caps paid days per continuous request; excess
+ * (and days beyond balance) become loss of pay on the server.
  */
 export function leaveTypeToPolicy(type: LeaveTypeOption): LeaveTypePolicy {
   return {
@@ -525,7 +525,7 @@ export function leaveTypeToPolicy(type: LeaveTypeOption): LeaveTypePolicy {
     qualifyingDays: null,
     dayCounting: 'calendar',
     halfDayAllowed: true,
-    maxConsecutiveDays: null,
+    maxConsecutiveDays: type.maxAllowedDays,
     minNoticeDays: 0,
     backdatingAllowedDays: 0,
     medicalCertificateAfterDays: null,
@@ -726,6 +726,10 @@ export function describeAccrualRun(result: BackendAccrualRunResult): string {
   const skipped = result.skippedManual + result.skippedDuplicate + result.skippedIneligible
   const period = result.periodKey ? ` for ${result.periodKey}` : ''
   return `Accrual run${period}: ${plural(result.accruedCount, 'credit')} posted across ${plural(result.processedEmployees, 'employee')}, ${skipped} skipped.`
+}
+
+export function describeYearEndReset(result: BackendYearEndResetResult): string {
+  return `Year-end reset ${result.fromYear} → ${result.toYear}: ${result.openedZero} balances opened at zero, ${result.skippedExisting} already existed (HR can re-credit).`
 }
 
 export function describeCarryForwardRun(result: BackendCarryForwardRunResult): string {

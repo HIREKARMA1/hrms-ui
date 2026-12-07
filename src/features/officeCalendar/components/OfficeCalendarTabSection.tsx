@@ -6,7 +6,6 @@ import type {
 } from '../context/officeCalendarContext'
 import type { OfficeCalendarPageTabId } from '../hooks/useOfficeCalendarPageTabs'
 import type { OfficeCalendarEvent, OfficeHoliday, OfficeHolidayInput } from '../types/officeCalendar'
-import { OfficeCalendarHolidaysTab } from './OfficeCalendarHolidaysTab'
 import { OfficeCalendarOverviewTab } from './OfficeCalendarOverviewTab'
 import { OfficeCalendarScheduleTab } from './OfficeCalendarScheduleTab'
 
@@ -37,13 +36,10 @@ export function OfficeCalendarTabSection({
   holidays,
   visibleEvents,
   canViewOverview,
-  isReadOnlyHolidays,
   canCreateEvents,
   goToTab,
   onCreateEvent,
   onOpenEvent,
-  onSaveHoliday,
-  onDeleteHoliday,
   eventsSource,
   holidaysSource,
   onVisibleEventYearChange,
@@ -51,8 +47,6 @@ export function OfficeCalendarTabSection({
   onEventSearchQueryChange,
   eventSearchFetching,
 }: OfficeCalendarTabSectionProps) {
-  const holidayTabActive = activeTab === 'Holidays' || activeTab === 'Holiday Management'
-
   return (
     <section aria-label={activeTab} className="min-h-0 w-full rounded-xl bg-transparent">
       {activeTab === 'Overview' && canViewOverview ? (
@@ -80,14 +74,6 @@ export function OfficeCalendarTabSection({
           eventSearchQuery={eventSearchQuery}
           onEventSearchQueryChange={onEventSearchQueryChange}
           eventSearchFetching={eventSearchFetching}
-        />
-      ) : null}
-      {holidayTabActive ? (
-        <OfficeCalendarHolidaysTab
-          holidays={holidays}
-          readOnly={isReadOnlyHolidays}
-          onSave={onSaveHoliday}
-          onDelete={onDeleteHoliday}
         />
       ) : null}
     </section>

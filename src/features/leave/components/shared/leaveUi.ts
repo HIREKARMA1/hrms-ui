@@ -55,6 +55,10 @@ export const LEAVE_DIALOG_TEXTAREA =
 export const LEAVE_DIALOG_INPUT =
   'h-10 w-full rounded-xl border border-hrms-border bg-white px-3 text-sm text-hrms-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hrms-focus'
 
+/** Native `<input type="date">` — keeps the browser picker visible on mobile and laptop. */
+export const LEAVE_DIALOG_DATE_INPUT =
+  'box-border h-11 w-full min-w-0 max-w-full rounded-xl border border-hrms-border bg-white px-3 text-base text-hrms-navy [color-scheme:light] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hrms-focus sm:h-10 sm:text-sm [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-100'
+
 /** Number inputs in Leave Settings: hide spinners so unit suffixes stay readable. */
 export const LEAVE_SETTINGS_NUMBER_INPUT =
   'h-10 w-full rounded-xl border border-hrms-border bg-white px-3 pr-14 text-sm text-hrms-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hrms-focus [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'

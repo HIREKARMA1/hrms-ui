@@ -24,18 +24,6 @@ export function validateLeaveSettings(settings: LeaveSettings): SettingsValidati
   if (settings.teamCoverage.maxSameDepartmentPerDay < 1) {
     issues.push({ section: 'coverage', message: 'Maximum people on leave must be at least 1.' })
   }
-  const dates = new Set<string>()
-  for (const holiday of settings.holidays) {
-    if (!holiday.name.trim()) {
-      issues.push({ section: 'holidays', message: 'Every holiday needs a name.' })
-      break
-    }
-    if (dates.has(holiday.date)) {
-      issues.push({ section: 'holidays', message: 'Duplicate holiday dates are not allowed.' })
-      break
-    }
-    dates.add(holiday.date)
-  }
   for (const policy of settings.leaveTypes) {
     if (!policy.enabled) continue
     if (policy.carryForward === 'capped' && (policy.carryForwardCapDays ?? 0) < 1) {

@@ -14,6 +14,7 @@ import type {
   BackendCarryForwardExpiryResult,
   BackendCarryForwardPolicy,
   BackendCarryForwardRunResult,
+  BackendYearEndResetResult,
   CreateAccrualPolicyBody,
   CreateCarryForwardPolicyBody,
   BackendLeaveAdjustment,
@@ -31,6 +32,7 @@ import type {
   ListLeaveTypesArgs,
   RunAccrualBody,
   RunCarryForwardBody,
+  RunYearEndResetBody,
   UpdateLeavePolicyDefaultBody,
   UpdateLeaveTypeBody,
   UpsertLeavePolicyDefaultBody,
@@ -376,6 +378,23 @@ export const leaveApi = baseApi.injectEndpoints({
       invalidatesTags: [BALANCE],
     }),
 
+    /** POST /leave-policies/year-end/reset (leave_policies:run). */
+    runYearEndReset: build.mutation<BackendYearEndResetResult, RunYearEndResetBody>({
+      queryFn: (body, _api, _extra, baseQuery) =>
+        fetchEnvelope(
+          baseQuery,
+          { url: '/leave-policies/year-end/reset', method: 'POST', body },
+          readCounters<BackendYearEndResetResult>([
+            'processedPairs',
+            'openedZero',
+            'skippedExisting',
+            'fromYear',
+            'toYear',
+          ]),
+        ),
+      invalidatesTags: [BALANCE],
+    }),
+
     /** POST /leave-policies/carry-forward/expire (leave_policies:run). */
     expireCarryForward: build.mutation<BackendCarryForwardExpiryResult, ExpireCarryForwardBody>({
       queryFn: (body, _api, _extra, baseQuery) =>
@@ -580,6 +599,7 @@ export const {
   useCreateCarryForwardPolicyMutation,
   useRunAccrualMutation,
   useRunCarryForwardMutation,
+  useRunYearEndResetMutation,
   useExpireCarryForwardMutation,
   useListEncashmentsQuery,
   useCreateEncashmentMutation,

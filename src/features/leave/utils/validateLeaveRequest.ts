@@ -39,7 +39,7 @@ export type LeaveValidationResult = {
  * Server balance mode. `availableByType` holds the server's available paid
  * days per type code (pending requests already reserved); null means the
  * balance is not known yet, so the balance check is skipped. Days beyond the
- * balance are not an error: the server records them as loss of pay.
+ * paid cap (balance and/or max consecutive paid) are recorded as loss of pay.
  */
 export type ServerBalanceOptions = {
   availableByType: Record<string, number> | null
@@ -47,6 +47,10 @@ export type ServerBalanceOptions = {
 
 function overlaps(existing: LeaveRequest, from: string, to: string): boolean {
   return existing.fromDate <= to && existing.toDate >= from
+}
+
+function roundDays(value: number): number {
+  return Math.round(value * 100) / 100
 }
 
 export function validateLeaveRequest(
@@ -80,9 +84,6 @@ export function validateLeaveRequest(
   if (policy.eligibleGender !== 'All' && policy.eligibleGender !== employee.gender) {
     errors.push('Leave type is not eligible for this employee.')
   }
-  if (policy.maxConsecutiveDays !== null && days > policy.maxConsecutiveDays) {
-    errors.push(`Maximum consecutive days is ${policy.maxConsecutiveDays}.`)
-  }
   const noticeOk = addDays(leaveTodayIso(), policy.minNoticeDays)
   if (input.fromDate < noticeOk) {
     errors.push(`Minimum notice is ${policy.minNoticeDays} day(s).`)
@@ -110,28 +111,53 @@ export function validateLeaveRequest(
   if (active.length > 0) {
     errors.push('Dates overlap another pending or approved request.')
   }
+
   let extraLwp = 0
-  if (serverBalance) {
-    const available = serverBalance.availableByType ? (serverBalance.availableByType[policy.code] ?? 0) : null
-    if (policy.paid && available !== null && days > available) {
-      extraLwp = Math.round((days - Math.max(available, 0)) * 100) / 100
-      warnings.push(`${extraLwp} day(s) exceed the available balance and will be recorded as loss of pay.`)
+  if (policy.paid && policy.code !== 'LWP' && days > 0) {
+    let maxPaid = days
+
+    if (policy.maxConsecutiveDays != null && policy.maxConsecutiveDays > 0) {
+      maxPaid = Math.min(maxPaid, policy.maxConsecutiveDays)
     }
-  } else if (policy.paid && policy.code !== 'LWP') {
-    const balance = ledgerBalanceForType(ledger, input.employeeId, policy.code)
-    const pending = existing
-      .filter((item) => item.employeeId === input.employeeId && item.status === 'Pending')
-      .reduce((sum, item) => sum + (item.leaveTypeCode === policy.code ? item.days : 0), 0)
-    const available = balance - pending
-    if (days > available) {
-      if (policy.allowLwpConversion) {
-        extraLwp = days - available
-        warnings.push(`Convert the extra ${extraLwp} day(s) to Leave Without Pay.`)
-      } else {
-        errors.push('Insufficient leave balance.')
+
+    if (serverBalance) {
+      const available = serverBalance.availableByType
+        ? (serverBalance.availableByType[policy.code] ?? 0)
+        : null
+      if (available !== null) {
+        maxPaid = Math.min(maxPaid, Math.max(available, 0))
+      }
+    } else {
+      const balance = ledgerBalanceForType(ledger, input.employeeId, policy.code)
+      const pending = existing
+        .filter((item) => item.employeeId === input.employeeId && item.status === 'Pending')
+        .reduce((sum, item) => sum + (item.leaveTypeCode === policy.code ? item.days : 0), 0)
+      const available = balance - pending
+      if (days > available) {
+        if (policy.allowLwpConversion) {
+          maxPaid = Math.min(maxPaid, Math.max(available, 0))
+        } else if (!(policy.maxConsecutiveDays != null && days > policy.maxConsecutiveDays)) {
+          errors.push('Insufficient leave balance.')
+        } else {
+          maxPaid = Math.min(maxPaid, Math.max(available, 0))
+        }
       }
     }
+
+    if (days > maxPaid) {
+      extraLwp = roundDays(days - maxPaid)
+      const fromConsecutive =
+        policy.maxConsecutiveDays != null &&
+        policy.maxConsecutiveDays > 0 &&
+        days > policy.maxConsecutiveDays
+      warnings.push(
+        fromConsecutive
+          ? `${extraLwp} day(s) exceed the max paid limit of ${policy.maxConsecutiveDays} and will be recorded as loss of pay.`
+          : `${extraLwp} day(s) exceed the available balance and will be recorded as loss of pay.`,
+      )
+    }
   }
+
   if (input.convertExtraToLwp && extraLwp <= 0) {
     warnings.push('No extra days need LWP conversion.')
   }
@@ -152,6 +178,12 @@ export function validateLeaveRequest(
   } else {
     warnings.push(...coverageWarnings)
   }
-  const lwpDays = serverBalance ? extraLwp : input.convertExtraToLwp ? extraLwp : 0
+  // Always surface computed LOP (balance and/or max paid-days cap). Demo mode
+  // still honors convertExtraToLwp for balance-only overflow without a cap.
+  const fromCap =
+    policy.maxConsecutiveDays != null &&
+    policy.maxConsecutiveDays > 0 &&
+    days > policy.maxConsecutiveDays
+  const lwpDays = serverBalance || fromCap || input.convertExtraToLwp ? extraLwp : 0
   return { errors, warnings, daysCounted: days, extraLwpDays: lwpDays, coverageWarnings }
 }

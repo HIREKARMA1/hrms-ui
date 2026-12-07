@@ -288,6 +288,18 @@ export type BackendCarryForwardRunResult = {
   toYear: number
 }
 
+/** POST /leave-policies/year-end/reset body. */
+export type RunYearEndResetBody = { fromYear: number; toYear?: number; leaveTypeId?: string }
+
+/** leave-policies.mapper.ts `YearEndResetResult`. */
+export type BackendYearEndResetResult = {
+  processedPairs: number
+  openedZero: number
+  skippedExisting: number
+  fromYear: number
+  toYear: number
+}
+
 /** POST /leave-policies/carry-forward/expire body (expireCarryForwardSchema, strict). */
 export type ExpireCarryForwardBody = { year: number; asOfDate?: string; leaveTypeId?: string }
 

@@ -19,7 +19,11 @@ import { showZeroPaidBalanceHint } from '../../utils/applyLeaveZeroBalanceHint'
 import { leaveTodayIso } from '../../utils/leaveToday'
 import { ApplyLeaveBalanceStrip } from './ApplyLeaveBalanceStrip'
 import { LeaveDialogField } from '../shared/LeaveDialogField'
-import { LEAVE_DIALOG_INPUT, LEAVE_DIALOG_SELECT, LEAVE_DIALOG_TEXTAREA } from '../shared/leaveUi'
+import {
+  LEAVE_DIALOG_DATE_INPUT,
+  LEAVE_DIALOG_SELECT,
+  LEAVE_DIALOG_TEXTAREA,
+} from '../shared/leaveUi'
 import { ApplyLeaveSectionTitle } from './ApplyLeaveSectionTitle'
 
 type ApplyLeaveFormColumnProps = {
@@ -127,27 +131,31 @@ export function ApplyLeaveFormColumn(props: ApplyLeaveFormColumnProps) {
 
       <section id={props.datesSectionId} className={SECTION_CLASS}>
         <ApplyLeaveSectionTitle>Dates</ApplyLeaveSectionTitle>
-        <div className="grid gap-3 grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <LeaveDialogField label="From" htmlFor="from-date" required>
-            <input
-              id="from-date"
-              type="date"
-              min={leaveTodayIso()}
-              className={LEAVE_DIALOG_INPUT}
-              value={props.fromDate}
-              onChange={(e) => props.setFromDate(e.target.value)}
-              onBlur={() => props.setTouched((t) => ({ ...t, from: true }))}
-            />
+            <div className="min-w-0">
+              <input
+                id="from-date"
+                type="date"
+                min={leaveTodayIso()}
+                className={LEAVE_DIALOG_DATE_INPUT}
+                value={props.fromDate}
+                onChange={(e) => props.setFromDate(e.target.value)}
+                onBlur={() => props.setTouched((t) => ({ ...t, from: true }))}
+              />
+            </div>
           </LeaveDialogField>
           <LeaveDialogField label="To" htmlFor="to-date" required>
-            <input
-              id="to-date"
-              type="date"
-              min={props.fromDate || leaveTodayIso()}
-              className={LEAVE_DIALOG_INPUT}
-              value={props.toDate}
-              onChange={(e) => props.setToDate(e.target.value)}
-            />
+            <div className="min-w-0">
+              <input
+                id="to-date"
+                type="date"
+                min={props.fromDate || leaveTodayIso()}
+                className={LEAVE_DIALOG_DATE_INPUT}
+                value={props.toDate}
+                onChange={(e) => props.setToDate(e.target.value)}
+              />
+            </div>
           </LeaveDialogField>
         </div>
         {props.halfDayAvailable ? (

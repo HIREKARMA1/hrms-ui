@@ -1,12 +1,9 @@
 import { useMemo } from 'react'
 
 import type { UserRole } from '@/features/leave/constants/userRoles'
-import { AccessDeniedPage } from '@/features/rbac/components/AccessDeniedPage'
-import { useFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess'
 import { useRbacSession } from '@/features/rbac/hooks/useRbacSession'
 
 import { OfficeCalendarEventDialogHost } from '../components/OfficeCalendarEventDialogHost'
-import { OfficeCalendarMobileSectionToggle } from '../components/mobile/OfficeCalendarMobileSectionToggle'
 import { OfficeCalendarPageHeader } from '../components/OfficeCalendarPageHeader'
 import { OfficeCalendarPageSkeleton } from '../components/OfficeCalendarPageSkeleton'
 import { OfficeCalendarTabSection } from '../components/OfficeCalendarTabSection'
@@ -17,9 +14,7 @@ import { useOfficeCalendar } from '../hooks/useOfficeCalendar'
 import { useOfficeCalendarEventDialogs } from '../hooks/useOfficeCalendarEventDialogs'
 import { useOfficeCalendarRoute } from '../hooks/useOfficeCalendarRoute'
 import { useOfficeCalendarScope } from '../hooks/useOfficeCalendarScope'
-import { calendarTabsForRole } from '../hooks/useOfficeCalendarPageTabs'
 import { useCalendarEventPermissions } from '@/features/rbac/hooks/useCalendarEventPermissions'
-import { isOfficeCalendarHolidayTab } from '../utils/officeCalendarTabFeatures'
 import { visibleEventsForRole } from '../utils/visibleCalendarForRole'
 
 function OfficeCalendarPanels() {
@@ -51,13 +46,6 @@ function OfficeCalendarPanels() {
     scope.canManageEvents && (eventsSource === 'demo' || calendarEventPerms.canDelete)
   const visibleEvents = useMemo(() => visibleEventsForRole(events, role), [events, role])
   const dialogs = useOfficeCalendarEventDialogs(visibleEvents)
-  const { canAccess } = useFeatureAccess()
-
-  // Same rule as the sidebar child: Holidays needs `calendar.holidays`.
-  if (isOfficeCalendarHolidayTab(activeTab) && !canAccess('calendar.holidays')) {
-    return <AccessDeniedPage featureLabel="Office Calendar Holidays" />
-  }
-
   if (loading) {
     return <OfficeCalendarPageSkeleton />
   }
@@ -73,31 +61,11 @@ function OfficeCalendarPanels() {
     )
   }
 
-  const holidayTabForRole = calendarTabsForRole(role).find(
-    (tab) => tab === 'Holidays' || tab === 'Holiday Management',
-  )
-
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4">
       <header className="border-b border-hrms-border pb-3 pt-1">
-        <OfficeCalendarPageHeader
-          activeSection={activeTab}
-          companyHolidaysMobile={scope.isReadOnlyHolidays}
-        />
+        <OfficeCalendarPageHeader activeSection={activeTab} companyHolidaysMobile={false} />
       </header>
-
-      {holidayTabForRole ? (
-        <OfficeCalendarMobileSectionToggle
-          activeTab={activeTab}
-          onChange={(section) => {
-            if (section === 'Calendar') {
-              goToTab('Calendar')
-              return
-            }
-            goToTab(holidayTabForRole)
-          }}
-        />
-      ) : null}
 
       <OfficeCalendarTabSection
         activeTab={activeTab}
@@ -105,7 +73,7 @@ function OfficeCalendarPanels() {
         holidays={holidays}
         visibleEvents={visibleEvents}
         canViewOverview={scope.canViewOverview}
-        isReadOnlyHolidays={scope.isReadOnlyHolidays}
+        isReadOnlyHolidays
         canCreateEvents={canCreateEvents}
         goToTab={goToTab}
         onCreateEvent={dialogs.openCreateEvent}
