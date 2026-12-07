@@ -211,10 +211,11 @@ export type CreateLeaveTypeBody = {
 /** PATCH /leave-types/:id body (updateLeaveTypeSchema, strict). */
 export type UpdateLeaveTypeBody = {
   name?: string
-  description?: string
+  description?: string | null
   isPaid?: boolean
   isActive?: boolean
-  maxAllowedDays?: number
+  /** `null` clears the max paid-days cap on the server. */
+  maxAllowedDays?: number | null
 }
 
 // ---------------------------------------------------------------------------
