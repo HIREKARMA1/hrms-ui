@@ -386,8 +386,8 @@ export function mapLeaveRequest(value: unknown): LeaveRequest | null {
     if (multiLevelWorkflow) {
       currentStepLabel = workflowLevel ? `Pending: level ${workflowLevel}` : 'Pending'
     } else {
-      currentLevel = 'HR'
-      currentStepLabel = 'Pending: HR'
+      currentLevel = 'Manager'
+      currentStepLabel = 'Pending: Manager'
     }
   }
 
@@ -711,6 +711,9 @@ export type ApplyLeaveInput = {
   toDate: string
   reason: string
   portion?: HalfDayPortion
+  mailSubject?: string
+  /** When true, mailSubject must be non-empty (email compose apply). */
+  requireMailSubject?: boolean
 }
 
 export type ApplyLeaveBodyResult = { ok: true; body: ApplyLeaveBody } | { ok: false; error: string }
@@ -730,7 +733,14 @@ export function buildApplyLeaveBody(input: ApplyLeaveInput, types: LeaveTypeOpti
     return { ok: false, error: 'Half-day leave must start and end on the same date.' }
   }
   const reason = input.reason.trim()
-  if (reason.length > 1000) return { ok: false, error: 'Reason must be 1000 characters or fewer.' }
+
+  const mailSubject = input.mailSubject?.replace(/[\r\n]+/g, ' ').trim()
+  if (input.requireMailSubject && !mailSubject) {
+    return { ok: false, error: 'Subject is required.' }
+  }
+  if (mailSubject && mailSubject.length > 250) {
+    return { ok: false, error: 'Subject must be 250 characters or fewer.' }
+  }
 
   const body: ApplyLeaveBody = {
     employeeId: input.employeeId,
@@ -740,6 +750,7 @@ export function buildApplyLeaveBody(input: ApplyLeaveInput, types: LeaveTypeOpti
     dayPortion,
   }
   if (reason) body.reason = reason
+  if (mailSubject) body.mailSubject = mailSubject
   return { ok: true, body }
 }
 

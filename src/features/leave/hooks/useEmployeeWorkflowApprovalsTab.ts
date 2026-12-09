@@ -42,7 +42,10 @@ export function useEmployeeWorkflowApprovalsTab(
     if (fromServer) {
       const result = mode === 'approve' ? await server.approve(request, comment) : await server.reject(request, comment)
       showToast(result.ok ? (mode === 'approve' ? 'Request approved.' : 'Request rejected.') : result.message)
-      if (result.ok) await reload()
+      if (result.ok) {
+        await reload()
+        await pendingLeaveApi.refetch?.()
+      }
       return
     }
     showToast('Workflow approvals require a signed-in account with server data.')

@@ -153,7 +153,8 @@ const POLICIES = { type: 'Leave' as const, id: 'POLICIES' }
 const ENCASHMENTS = { type: 'Leave' as const, id: 'ENCASHMENTS' }
 const DEFAULTS = { type: 'Leave' as const, id: 'DEFAULTS' }
 
-const REQUEST_CHANGED = [LIST, CALENDAR, BALANCE]
+const APPROVAL_PENDING = { type: 'Leave' as const, id: 'APPROVAL-PENDING' }
+const REQUEST_CHANGED = [LIST, CALENDAR, BALANCE, APPROVAL_PENDING]
 
 export const leaveApi = baseApi.injectEndpoints({
   endpoints: (build) => ({

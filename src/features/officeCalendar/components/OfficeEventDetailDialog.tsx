@@ -15,6 +15,7 @@ import {
 
 import { getApiErrorMessage } from '@/services/api/errors'
 
+import { isOfficeCalendarEventNotifiable } from '../utils/calendarEventNotifyEligibility'
 import { useOfficeCalendar } from '../hooks/useOfficeCalendar'
 import { useOfficeCalendarConfirm } from '../hooks/useOfficeCalendarConfirm'
 import { useOfficeCalendarToast } from '../hooks/useOfficeCalendarToast'
@@ -28,6 +29,9 @@ type OfficeEventDetailDialogProps = {
   onOpenChange: (open: boolean) => void
   canEdit: boolean
   canDelete: boolean
+  canNotify?: boolean
+  notifyLoading?: boolean
+  onNotify?: () => void
   onEdit: () => void
   onDeleted?: () => void
 }
@@ -38,6 +42,9 @@ export function OfficeEventDetailDialog({
   onOpenChange,
   canEdit,
   canDelete,
+  canNotify = false,
+  notifyLoading = false,
+  onNotify,
   onEdit,
   onDeleted,
 }: OfficeEventDetailDialogProps) {
@@ -96,8 +103,18 @@ export function OfficeEventDetailDialog({
             ) : null}
           </PayrollDialogBody>
           <PayrollDialogFooter className="gap-2">
-            {canEdit || canDelete ? (
+            {canEdit || canDelete || (canNotify && onNotify) ? (
               <>
+                {canNotify && onNotify && isOfficeCalendarEventNotifiable(event) ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={notifyLoading}
+                    onClick={() => void onNotify()}
+                  >
+                    {notifyLoading ? 'Sending…' : 'Notify'}
+                  </Button>
+                ) : null}
                 {canEdit ? (
                   <Button type="button" variant="outline" onClick={onEdit}>
                     Edit

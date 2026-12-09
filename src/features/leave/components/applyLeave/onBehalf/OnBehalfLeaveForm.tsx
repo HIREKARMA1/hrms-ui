@@ -1,4 +1,4 @@
-import { Calendar, ChevronDown, Paperclip } from 'lucide-react'
+import { Calendar } from 'lucide-react'
 import { useMemo } from 'react'
 
 import { cn } from '@/lib/utils'
@@ -12,6 +12,8 @@ import type { LeaveSettings, LeaveTypePolicy } from '../../../types/leaveSetting
 import type { HalfDayPortion } from '../../../types/leaveRequest'
 import type { LeaveValidationResult } from '../../../utils/validateLeaveRequest'
 import { leaveTodayIso } from '../../../utils/leaveToday'
+import { ApplyLeaveDayDurationControl } from '../ApplyLeaveDayDurationControl'
+import { LeaveDialogAttachmentField } from '../../shared/LeaveDialogAttachmentField'
 import { OnBehalfDialogField } from './OnBehalfDialogField'
 import {
   obControlClass,
@@ -34,6 +36,7 @@ type OnBehalfLeaveFormProps = {
   portion: HalfDayPortion
   setPortion: (v: HalfDayPortion) => void
   halfDayAvailable: boolean
+  halfDayAllowedByPolicy: boolean
   reason: string
   setReason: (v: string) => void
   attachmentName: string
@@ -130,25 +133,16 @@ export function OnBehalfLeaveForm(props: OnBehalfLeaveFormProps) {
             </div>
           </OnBehalfDialogField>
         </div>
-        {props.halfDayAvailable ? (
-          <OnBehalfDialogField label="Duration" htmlFor="leave-portion">
-            <div className="relative">
-              <select
-                id="leave-portion"
-                className={obSelectClass}
-                value={props.portion}
-                onChange={(e) => props.setPortion(e.target.value as HalfDayPortion)}
-              >
-                <option value="full">Full day</option>
-                <option value="first_half">First half</option>
-                <option value="second_half">Second half</option>
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#98A2B3]"
-                aria-hidden
-              />
-            </div>
-          </OnBehalfDialogField>
+        {props.fromDate || props.halfDayAllowedByPolicy ? (
+          <ApplyLeaveDayDurationControl
+            portion={props.portion}
+            setPortion={props.setPortion}
+            fromDate={props.fromDate}
+            toDate={props.toDate}
+            setToDate={props.setToDate}
+            halfDayAvailable={props.halfDayAvailable}
+            halfDayAllowedByPolicy={props.halfDayAllowedByPolicy}
+          />
         ) : null}
       </section>
 
@@ -163,37 +157,22 @@ export function OnBehalfLeaveForm(props: OnBehalfLeaveFormProps) {
         >
           <textarea
             id="leave-reason"
-            maxLength={200}
             rows={4}
             className={obTextareaClass}
             value={props.reason}
             onChange={(e) => props.setReason(e.target.value)}
             onBlur={() => props.setTouched((t) => ({ ...t, reason: true }))}
           />
-          <p className="mt-1 text-right text-xs tabular-nums text-[#98A2B3]">{props.reason.length}/200</p>
         </OnBehalfDialogField>
 
         <OnBehalfDialogField label="Attachment" htmlFor="leave-file">
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[10px] border border-[#E2E6EF] bg-white px-4 text-sm font-semibold text-[#17213A] transition-colors hover:bg-[#CCFBF1] focus-within:outline focus-within:outline-2 focus-within:outline-[#8B5CF6]">
-              <Paperclip className="h-4 w-4 text-[#0F766E]" aria-hidden />
-              Choose file
-              <input
-                id="leave-file"
-                type="file"
-                className="sr-only"
-                onChange={(e) => props.setAttachmentName(e.target.files?.[0]?.name ?? '')}
-              />
-            </label>
-            {props.attachmentName ? (
-              <span className="truncate text-sm font-semibold text-[#17213A]">{props.attachmentName}</span>
-            ) : (
-              <span className="text-xs text-[#98A2B3]">Optional</span>
-            )}
-          </div>
-          {needCert ? (
-            <p className="mt-1 text-xs text-[#EF4444]">Medical certificate required</p>
-          ) : null}
+          <LeaveDialogAttachmentField
+            attachmentName={props.attachmentName}
+            onAttachmentNameChange={props.setAttachmentName}
+            compact
+            needCert={needCert}
+            chooseLabel="Choose file"
+          />
         </OnBehalfDialogField>
       </section>
 

@@ -21,6 +21,8 @@ import { LEAVE_SECONDARY_BUTTON } from '../shared/leaveUi'
 import { LeaveSegmentedControl } from '../shared/LeaveSegmentedControl'
 import { ApprovalsCompOffTable } from './ApprovalsCompOffTable'
 import { ApprovalsEncashmentTable } from './ApprovalsEncashmentTable'
+import { ApplyLeaveSectionTitle } from '../applyLeave/ApplyLeaveSectionTitle'
+import { ApprovalsDecidedLeaveTable } from './ApprovalsDecidedLeaveTable'
 import { ApprovalsLeaveTable } from './ApprovalsLeaveTable'
 import { ApprovalsManagerOverview } from './ApprovalsManagerOverview'
 import { canUserActOnLeaveRequest, mergeLeaveRequestForWorkflowAction } from '../../utils/leaveWorkflowApproval'
@@ -107,20 +109,38 @@ export function ApprovalsTab({ viewer }: ApprovalsTabProps) {
         <p className="text-xs text-hrms-text-muted">Loading your approval queue…</p>
       ) : null}
       {segment === 'leave' ? (
-        <ApprovalsLeaveTable
-          rows={queues.pendingLeave}
-          employeeName={nameFor}
-          onView={setDetail}
-          onApprove={(id) => {
-            const row = queues.pendingLeave.find((item) => item.id === id)
-            if (row) setAction({ mode: 'approve', request: workflowRequest(row) })
-          }}
-          onReject={(id) => {
-            const row = queues.pendingLeave.find((item) => item.id === id)
-            if (row) setAction({ mode: 'reject', request: workflowRequest(row) })
-          }}
-          busyId={busyId}
-        />
+        <div className="space-y-8">
+          <div className="space-y-3">
+            <ApplyLeaveSectionTitle>Pending</ApplyLeaveSectionTitle>
+            <ApprovalsLeaveTable
+              rows={queues.pendingLeave}
+              employeeName={nameFor}
+              onView={setDetail}
+              onApprove={(id) => {
+                const row = queues.pendingLeave.find((item) => item.id === id)
+                if (row) setAction({ mode: 'approve', request: workflowRequest(row) })
+              }}
+              onReject={(id) => {
+                const row = queues.pendingLeave.find((item) => item.id === id)
+                if (row) setAction({ mode: 'reject', request: workflowRequest(row) })
+              }}
+              busyId={busyId}
+              actionableIds={actionableLeaveIds}
+            />
+          </div>
+          <div className="space-y-3">
+            <ApplyLeaveSectionTitle>Recent team decisions</ApplyLeaveSectionTitle>
+            <p className="text-xs text-hrms-text-secondary">
+              Approved and rejected leave for your department team (newest first).
+            </p>
+            <ApprovalsDecidedLeaveTable
+              rows={queues.decidedLeave}
+              employeeName={nameFor}
+              loading={queues.decidedLeaveLoading}
+              onView={setDetail}
+            />
+          </div>
+        </div>
       ) : null}
       {segment === 'encashment' && permissions.canViewEncashments ? (
         <ApprovalsEncashmentTable

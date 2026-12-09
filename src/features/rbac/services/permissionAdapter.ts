@@ -112,6 +112,7 @@ export const FEATURE_PERMISSION_MAP: Partial<
   'calendar.update': 'calendar:update',
   // DELETE /calendar/events/:id
   'calendar.delete': 'calendar:delete',
+  'calendar.notify': 'calendar:notify',
   // GET /calendar/weekly-offs, GET …/dates
   'calendar.weeklyOff': 'calendar:read',
   // POST /calendar/weekly-offs

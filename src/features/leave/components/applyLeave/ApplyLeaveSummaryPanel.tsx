@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import type { ResolvedApprovalStep } from '../../utils/getApprovalChain'
 import type { LeaveValidationResult } from '../../utils/validateLeaveRequest'
 import { ApplyLeaveApprovalSteps } from './ApplyLeaveApprovalSteps'
+import { ApplyLeaveEmailPreview, type ApplyLeaveEmailPreviewProps } from './ApplyLeaveEmailPreview'
 import { ApplyLeaveProgressChecklist } from './ApplyLeaveProgressChecklist'
 import { ApplyLeaveSectionTitle } from './ApplyLeaveSectionTitle'
 
@@ -22,6 +23,8 @@ type ApplyLeaveSummaryPanelProps = {
   hasDates: boolean
   hasType: boolean
   hasReason: boolean
+  hasSubject?: boolean
+  showSubjectStep?: boolean
   onBehalf?: boolean
   submitterName?: string
   /** Email-compose summary rail */
@@ -29,7 +32,13 @@ type ApplyLeaveSummaryPanelProps = {
   reasonPreview?: string
   notifyToEmpty?: boolean
   notifyLoadError?: string | null
+  /** Compose To drives approval flow for every applicant role. */
+  notifyWorkflow?: boolean
+  notifyTo?: string[] | null
+  notifyToLoading?: boolean
   layout?: 'classic' | 'rail'
+  /** Mirrors the HTML email approvers receive (compose layout). */
+  emailPreview?: ApplyLeaveEmailPreviewProps | null
 }
 
 export function ApplyLeaveSummaryPanel({
@@ -41,13 +50,18 @@ export function ApplyLeaveSummaryPanel({
   hasDates,
   hasType,
   hasReason,
+  hasSubject = true,
+  showSubjectStep = false,
   onBehalf,
   submitterName,
   composeSubject,
-  reasonPreview,
   notifyToEmpty,
   notifyLoadError,
+  notifyWorkflow,
+  notifyTo,
+  notifyToLoading,
   layout = 'classic',
+  emailPreview,
 }: ApplyLeaveSummaryPanelProps) {
   const ready = hasDates && preview != null
   const known = ready && balanceBefore !== null && balanceAfter !== null
@@ -66,25 +80,23 @@ export function ApplyLeaveSummaryPanel({
         rail ? 'px-1 py-1 sm:px-2' : 'rounded-xl border border-hrms-border/50 bg-hrms-lavender/35 p-4',
       )}
     >
-      {rail && (composeSubject || reasonPreview || notifyToEmpty || notifyLoadError) ? (
-        <div className="mb-4 rounded-lg border border-hrms-border/60 bg-white px-3 py-2.5 shadow-sm">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-hrms-text-muted">
-            Notification
-          </p>
+      {rail && emailPreview ? (
+        <div className="mb-4 space-y-2">
+          <ApplyLeaveEmailPreview {...emailPreview} />
           {notifyLoadError ? (
-            <p className="mt-1.5 text-xs text-hrms-danger">{notifyLoadError}</p>
+            <p className="text-xs text-hrms-danger">{notifyLoadError}</p>
           ) : null}
           {notifyToEmpty ? (
-            <p className="mt-1.5 text-xs leading-snug text-hrms-text-secondary">
+            <p className="text-xs leading-snug text-hrms-text-secondary">
               No direct approver in <span className="font-medium">To</span>; Cc recipients and HRMS still
               receive the request.
             </p>
           ) : null}
           {composeSubject ? (
-            <p className="mt-2 text-xs font-medium leading-snug text-hrms-navy">{composeSubject}</p>
-          ) : null}
-          {reasonPreview ? (
-            <p className="mt-1 line-clamp-3 text-xs leading-snug text-hrms-text-muted">{reasonPreview}</p>
+            <p className="text-[11px] text-hrms-text-muted">
+              <span className="font-semibold text-hrms-text-secondary">Subject:</span>{' '}
+              <span className="text-hrms-navy">{composeSubject}</span>
+            </p>
           ) : null}
         </div>
       ) : null}
@@ -95,7 +107,13 @@ export function ApplyLeaveSummaryPanel({
           ? 'Review days and balance before submitting.'
           : 'Complete the steps below. Days and balance appear once dates are set.'}
       </p>
-      <ApplyLeaveProgressChecklist hasType={hasType} hasDates={hasDates} hasReason={hasReason} />
+      <ApplyLeaveProgressChecklist
+        hasType={hasType}
+        hasDates={hasDates}
+        hasReason={hasReason}
+        hasSubject={hasSubject}
+        showSubjectStep={showSubjectStep}
+      />
 
       <div className="mt-4 grid grid-cols-2 gap-3">
         <StatTile
@@ -166,6 +184,9 @@ export function ApplyLeaveSummaryPanel({
             applicantName={applicantName}
             submitterName={submitterName}
             chain={chain}
+            notifyWorkflow={notifyWorkflow}
+            notifyTo={notifyTo}
+            notifyToLoading={notifyToLoading}
           />
         </div>
       </div>

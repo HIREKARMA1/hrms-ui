@@ -19,6 +19,7 @@ import { useOfficeCalendarRoute } from '../hooks/useOfficeCalendarRoute'
 import { useOfficeCalendarScope } from '../hooks/useOfficeCalendarScope'
 import { calendarTabsForRole } from '../hooks/useOfficeCalendarPageTabs'
 import { useCalendarEventPermissions } from '@/features/rbac/hooks/useCalendarEventPermissions'
+import { useCalendarEventNotifyAction } from '../hooks/useCalendarEventNotifyAction'
 import { isOfficeCalendarHolidayTab } from '../utils/officeCalendarTabFeatures'
 import { visibleEventsForRole } from '../utils/visibleCalendarForRole'
 
@@ -47,6 +48,9 @@ function OfficeCalendarPanels() {
     scope.canManageEvents && (eventsSource === 'demo' || calendarEventPerms.canCreate)
   const canEditEvents =
     scope.canManageEvents && (eventsSource === 'demo' || calendarEventPerms.canUpdate)
+  const eventNotify = useCalendarEventNotifyAction()
+  const canNotifyEvents =
+    eventsSource === 'api' && scope.canManageEvents && eventNotify.canNotify
   const canDeleteEvents =
     scope.canManageEvents && (eventsSource === 'demo' || calendarEventPerms.canDelete)
   const visibleEvents = useMemo(() => visibleEventsForRole(events, role), [events, role])
@@ -130,6 +134,9 @@ function OfficeCalendarPanels() {
         }}
         canEditEvents={canEditEvents}
         canDeleteEvents={canDeleteEvents}
+        canNotifyEvents={canNotifyEvents}
+        onNotifyEvent={(event) => void eventNotify.handleNotify(event)}
+        isEventNotifyLoading={eventNotify.isNotifyLoading}
         onEditDetail={() => {
           if (dialogs.detailEvent) dialogs.openEditEvent(dialogs.detailEvent)
         }}

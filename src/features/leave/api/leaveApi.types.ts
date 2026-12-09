@@ -84,6 +84,7 @@ export type ApplyLeaveBody = {
   endDate: string
   dayPortion: BackendDayPortion
   reason?: string
+  mailSubject?: string
 }
 
 /** POST /leaves/:id/approve|reject body (reviewLeaveSchema, strict). */

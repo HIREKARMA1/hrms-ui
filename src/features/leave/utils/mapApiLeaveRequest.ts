@@ -53,7 +53,7 @@ function workflowStepLabel(status: LeaveRequestStatus, item: ApiLeaveRequestItem
   if (multiLevel) {
     return typeof item.currentLevel === 'number' ? `Pending: level ${item.currentLevel}` : 'Pending'
   }
-  return 'Pending: HR'
+  return 'Pending: Manager'
 }
 
 export function mapApiLeaveRequestItem(item: ApiLeaveRequestItem): LeaveRequest {
@@ -76,7 +76,7 @@ export function mapApiLeaveRequestItem(item: ApiLeaveRequestItem): LeaveRequest 
     reason: item.reason?.trim() ? item.reason : '—',
     appliedOn,
     status,
-    currentLevel: status === 'Pending' && !multiLevelWorkflow ? 'HR' : null,
+    currentLevel: status === 'Pending' && !multiLevelWorkflow ? 'Manager' : null,
     currentStepLabel: workflowStepLabel(status, item),
     escalated: false,
     multiLevelWorkflow: multiLevelWorkflow || undefined,
