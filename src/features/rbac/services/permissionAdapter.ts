@@ -57,6 +57,8 @@ export const FEATURE_PERMISSION_MAP: Partial<
   // DELETE /roles/:id
   'roles.delete': 'roles:delete',
   'module.permissions': 'permissions:read',
+  // PATCH /permissions/:id
+  'permissions.update': 'permissions:update',
   // GET /employees, /employees/:id, /dashboard/*
   'employee.overview': 'employees:read',
   'employee.stats': 'employees:read',

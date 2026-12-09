@@ -1,19 +1,24 @@
 /**
  * RTK Query endpoints for Permission Management catalogue (production
- * `GET /permissions`, `permissions:read`).
+ * `GET /permissions`, `PATCH /permissions/:id`).
  *
- * This catalogue is informational only — it does not grant access. Session
+ * Listing is informational for catalogue browsing. Updates change stored
+ * metadata only; role assignments remain linked by permission id. Session
  * authorization continues to use `/auth/me` (and login) permission codes.
  */
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query'
 
+import { getApiErrorMessage } from '@/services/api/errors'
 import { baseApi } from '@/services/api/baseApi'
+import { unwrapData, type ApiResponse } from '@/services/api/types'
 
 import type {
   BackendPermission,
   ListPermissionsArgs,
+  PermissionRelatedRole,
   PermissionsPage,
   PermissionsPagination,
+  UpdatePermissionBody,
 } from './permissionsApi.types'
 
 export const PERMISSIONS_PAGE_SIZE = 20
@@ -78,8 +83,13 @@ export function normalizePermission(raw: unknown): BackendPermission | null {
       : readString(descriptionRaw)
 
   const countBag = asRecord(row._count)
+  const relatedRoles = normalizeRelatedRoles(row.relatedRoles)
   const roleCount = readCount(
-    row.roleCount !== undefined ? row.roleCount : countBag?.roles,
+    row.roleCount !== undefined
+      ? row.roleCount
+      : countBag?.roles !== undefined
+        ? countBag.roles
+        : relatedRoles.length,
   )
 
   const createdAt = readString(row.createdAt) ?? ''
@@ -93,7 +103,23 @@ export function normalizePermission(raw: unknown): BackendPermission | null {
     createdAt,
     updatedAt,
     roleCount,
+    relatedRoles,
   }
+}
+
+function normalizeRelatedRoles(raw: unknown): PermissionRelatedRole[] {
+  if (!Array.isArray(raw)) return []
+  const roles: PermissionRelatedRole[] = []
+  for (const entry of raw) {
+    const row = asRecord(entry)
+    if (!row) continue
+    const id = readString(row.id)
+    const code = readString(row.code)
+    const name = readString(row.name)
+    if (!id || !code || !name) continue
+    roles.push({ id, code, name })
+  }
+  return roles.sort((a, b) => a.name.localeCompare(b.name) || a.code.localeCompare(b.code))
 }
 
 function normalizePagination(raw: unknown, itemCount: number): PermissionsPagination {
@@ -131,6 +157,10 @@ function pageTags(page: PermissionsPage | undefined) {
     LIST_TAG,
     ...(page?.items ?? []).map((item) => ({ type: 'Permission' as const, id: item.id })),
   ]
+}
+
+export function getPermissionErrorMessage(error: unknown, fallback: string): string {
+  return getApiErrorMessage(error, fallback)
 }
 
 export const permissionsApi = baseApi.injectEndpoints({
@@ -175,8 +205,38 @@ export const permissionsApi = baseApi.injectEndpoints({
       },
       providesTags: [LIST_TAG],
     }),
+
+    /**
+     * PATCH /permissions/:id (permissions:update).
+     * Updates code/module/description; role assignments stay by permission id.
+     */
+    updatePermission: build.mutation<
+      BackendPermission,
+      { id: string; body: UpdatePermissionBody }
+    >({
+      query: ({ id, body }) => ({
+        url: `/permissions/${encodeURIComponent(id)}`,
+        method: 'PATCH',
+        body,
+      }),
+      transformResponse: (response: unknown) => {
+        const data = unwrapData(response as ApiResponse<unknown>)
+        const normalized = normalizePermission(data)
+        if (!normalized) {
+          throw new Error('Invalid permission response')
+        }
+        return normalized
+      },
+      invalidatesTags: (_result, _error, { id }) => [
+        { type: 'Permission', id },
+        LIST_TAG,
+      ],
+    }),
   }),
 })
 
-export const { useListPermissionsQuery, useListPermissionsCatalogQuery } =
-  permissionsApi
+export const {
+  useListPermissionsQuery,
+  useListPermissionsCatalogQuery,
+  useUpdatePermissionMutation,
+} = permissionsApi
