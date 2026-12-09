@@ -7,7 +7,6 @@ import { AttendanceReportsPage } from '@/features/attendance/pages/AttendanceRep
 import { AttendanceSettingsPage } from '@/features/attendance/pages/AttendanceSettingsPage'
 import { CheckInPage } from '@/features/attendance/pages/CheckInPage'
 import { DailyAttendancePage } from '@/features/attendance/pages/DailyAttendancePage'
-import { HolidayPage } from '@/features/attendance/pages/HolidayPage'
 import { MyAttendancePage } from '@/features/attendance/pages/MyAttendancePage'
 import { OvertimePage } from '@/features/attendance/pages/OvertimePage'
 import { RegularizationPage } from '@/features/attendance/pages/RegularizationPage'
@@ -36,6 +35,7 @@ import { createEmployeeLeadsModuleRoutes } from '@/features/rbac/routes/leadsMod
 import { createEmployeeLeavePayrollRoutes } from '@/features/rbac/routes/leavePayrollModuleRoutes'
 import { createEmployeeRecruitmentRoutes } from '@/features/rbac/routes/recruitmentModuleRoutes'
 import { createOrgRoleModuleRoutes } from '@/features/rbac/routes/roleModuleRoutes'
+import { createEmployeeWorksheetRoutes } from '@/features/rbac/routes/worksheetModuleRoutes'
 import { SuperAdminDashboardPage } from '@/features/superadmin/pages/SuperAdminDashboardPage'
 
 /** Redirect legacy workspace prefixes while preserving nested path + query. */
@@ -144,14 +144,6 @@ function App() {
             element={
               <RequireAccess feature="attendance.weeklyOff" featureLabel="Weekly Off Management">
                 <WeeklyOffPage />
-              </RequireAccess>
-            }
-          />
-          <Route
-            path="/attendance/holidays"
-            element={
-              <RequireAccess feature="attendance.holidays" featureLabel="Holiday Management">
-                <HolidayPage />
               </RequireAccess>
             }
           />
@@ -323,17 +315,6 @@ function App() {
             }
           />
           <Route
-            path="/employee/holidays"
-            element={
-              <RequireAccess
-                feature="attendance.holidays"
-                featureLabel="Company Holidays"
-              >
-                <HolidayPage />
-              </RequireAccess>
-            }
-          />
-          <Route
             path="/employee/profile"
             element={
               <RequireAccess
@@ -359,6 +340,7 @@ function App() {
           {createEmployeeLeadsModuleRoutes()}
           {createEmployeeCalendarModuleRoutes()}
           {createEmployeeRecruitmentRoutes()}
+          {createEmployeeWorksheetRoutes()}
           <Route path="/employee/*" element={<RoleModulePage />} />
         </Route>
         </Route>

@@ -1,7 +1,4 @@
-import { Calendar } from 'lucide-react'
 import { useMemo } from 'react'
-
-import { cn } from '@/lib/utils'
 
 import { LEAVE_TYPE_LABELS } from '../../../constants/leaveTypeCodes'
 import type { ApplyLeaveTypeOption } from '../../../utils/applyLeaveTypeOptionsFromBalance'
@@ -100,35 +97,27 @@ export function OnBehalfLeaveForm(props: OnBehalfLeaveFormProps) {
         <h3 className={obSectionTitleClass}>Dates</h3>
         <div className="grid grid-cols-1 gap-3.5 min-[480px]:grid-cols-2">
           <OnBehalfDialogField label="From" htmlFor="from-date" required>
-            <div className="relative">
+            <div className="min-w-0">
               <input
                 id="from-date"
                 type="date"
                 min={leaveTodayIso()}
-                className={cn(obControlClass, 'pr-10')}
+                className={`${obControlClass} box-border min-w-0 max-w-full text-base [color-scheme:light] sm:text-sm [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-100`}
                 value={props.fromDate}
                 onChange={(e) => props.setFromDate(e.target.value)}
                 onBlur={() => props.setTouched((t) => ({ ...t, from: true }))}
               />
-              <Calendar
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#98A2B3]"
-                aria-hidden
-              />
             </div>
           </OnBehalfDialogField>
           <OnBehalfDialogField label="To" htmlFor="to-date" required>
-            <div className="relative">
+            <div className="min-w-0">
               <input
                 id="to-date"
                 type="date"
                 min={props.fromDate || leaveTodayIso()}
-                className={cn(obControlClass, 'pr-10')}
+                className={`${obControlClass} box-border min-w-0 max-w-full text-base [color-scheme:light] sm:text-sm [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-100`}
                 value={props.toDate}
                 onChange={(e) => props.setToDate(e.target.value)}
-              />
-              <Calendar
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#98A2B3]"
-                aria-hidden
               />
             </div>
           </OnBehalfDialogField>

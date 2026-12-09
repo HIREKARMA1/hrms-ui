@@ -4,7 +4,6 @@
 
 import {
   BadgeIndianRupee,
-  CalendarRange,
   ClipboardList,
   GitBranch,
   History,
@@ -17,7 +16,6 @@ export type LeaveSettingsSectionId =
   | 'leave-types'
   | 'general'
   | 'approvals'
-  | 'holidays'
   | 'encashment'
   | 'coverage'
   | 'history'
@@ -48,7 +46,6 @@ export const LEAVE_SETTINGS_SECTIONS: LeaveSettingsSectionMeta[] = [
     description: 'How long approvers have before HR is notified.',
     icon: GitBranch,
   },
-  { id: 'holidays', label: 'Holidays', description: 'Days the office is closed.', icon: CalendarRange },
   {
     id: 'encashment',
     label: 'Encashment',

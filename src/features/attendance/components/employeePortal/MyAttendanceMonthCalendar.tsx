@@ -92,8 +92,17 @@ export function MyAttendanceMonthCalendar({
         className="w-full p-0"
         classNames={{
           months: 'relative flex w-full flex-col',
-          month: 'w-full space-y-3',
-          month_caption: 'relative flex items-center justify-center px-10 pt-1',
+          month: 'relative w-full space-y-3',
+          month_caption: 'relative flex h-8 items-center justify-center px-11',
+          caption_label: 'text-sm font-semibold text-navy',
+          button_previous: cn(
+            'absolute left-0 top-0 z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-border-soft bg-white text-navy shadow-none',
+            'hover:bg-muted-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/40',
+          ),
+          button_next: cn(
+            'absolute right-0 top-0 z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-border-soft bg-white text-navy shadow-none',
+            'hover:bg-muted-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal/40',
+          ),
           weekdays: 'flex w-full',
           weekday: 'w-full text-center text-[11px] font-semibold uppercase tracking-wide text-text-secondary',
           week: 'mt-1 flex w-full',

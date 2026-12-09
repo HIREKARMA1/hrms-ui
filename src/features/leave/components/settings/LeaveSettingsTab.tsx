@@ -2,7 +2,7 @@
  * Two-pane Leave Settings with guided sections, history, and unsaved guard.
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { TooltipProvider } from '@/components/ui/tooltip'
 
@@ -19,7 +19,6 @@ import { SettingsSectionFrame } from './shared/SettingsSectionFrame'
 import { LeaveTypesSettingsSection } from './sections/LeaveTypesSettingsSection'
 import { GeneralSettingsSection } from './sections/GeneralSettingsSection'
 import { ApprovalsSettingsSection } from './sections/ApprovalsSettingsSection'
-import { HolidaysSettingsSection } from './sections/HolidaysSettingsSection'
 import { EncashmentSettingsSection } from './sections/EncashmentSettingsSection'
 import { CoverageSettingsSection } from './sections/CoverageSettingsSection'
 import { HistorySettingsSection } from './sections/HistorySettingsSection'
@@ -37,10 +36,7 @@ function DemoLeaveSettingsTab() {
   const { showToast } = useLeaveToast()
   const { draft, setDraft, saved, dirtyCount, issues, isDirty, handleSave, discard } = useLeaveSettingsForm()
   const [active, setActive] = useState<LeaveSettingsSectionId>('leave-types')
-  const [holidayBanner, setHolidayBanner] = useState(true)
   const [saving, setSaving] = useState(false)
-
-  const showHolidayBanner = useMemo(() => holidayBanner, [holidayBanner])
 
   useEffect(() => {
     registerLeaveSettingsGuard({
@@ -83,16 +79,6 @@ function DemoLeaveSettingsTab() {
               {active === 'general' ? <GeneralSettingsSection draft={draft} onChange={setDraft} /> : null}
               {active === 'approvals' ? (
                 <ApprovalsSettingsSection draft={draft} onChange={setDraft} onApplied={() => showToast('Applied. Click Save settings to keep it.')} />
-              ) : null}
-              {active === 'holidays' ? (
-                <HolidaysSettingsSection
-                  draft={draft}
-                  onChange={(next) => {
-                    setDraft(next)
-                    setHolidayBanner(false)
-                  }}
-                  showSampleBanner={showHolidayBanner}
-                />
               ) : null}
               {active === 'encashment' ? <EncashmentSettingsSection draft={draft} onChange={setDraft} /> : null}
               {active === 'coverage' ? <CoverageSettingsSection draft={draft} onChange={setDraft} /> : null}

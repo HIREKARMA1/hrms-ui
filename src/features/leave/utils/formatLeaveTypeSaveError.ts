@@ -11,7 +11,7 @@ function linesFromMessages(messages: string[]): string[] {
   const blob = messages.join(' ').toLowerCase()
 
   if (blob.includes('maxalloweddays') && blob.includes('int')) {
-    lines.push('Max days per request must be a whole number (for example 1 or 5), or leave the field empty.')
+    lines.push('Max paid days per request must be a number such as 1 or 1.5, or leave the field empty.')
   }
   if (blob.includes('requiresapproval') || blob.includes('unrecognized key')) {
     lines.push('Approval rules are managed by the server and cannot be set from this screen.')

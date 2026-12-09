@@ -130,6 +130,16 @@ export function ApplyLeaveSummaryPanel({
         />
       </div>
 
+      {ready && (preview.extraLwpDays ?? 0) > 0 ? (
+        <p className="mt-2 rounded-lg bg-white/80 px-3 py-2 text-xs tabular-nums text-hrms-navy">
+          <span className="font-semibold">
+            {Math.round((preview.daysCounted - preview.extraLwpDays) * 100) / 100} paid
+          </span>
+          {' · '}
+          <span className="font-semibold">{preview.extraLwpDays} loss of pay</span>
+        </p>
+      ) : null}
+
       {nonDeducting ? (
         <p className="mt-2 text-xs text-hrms-text-secondary">This request does not reduce a paid balance (0 days available).</p>
       ) : known ? (

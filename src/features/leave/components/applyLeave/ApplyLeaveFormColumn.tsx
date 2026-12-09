@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Left column form fields for ApplyLeaveDialog.
  */
 
