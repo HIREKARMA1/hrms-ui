@@ -10,6 +10,7 @@ import {
   useListPermissionsCatalogQuery,
   useListPermissionsQuery,
 } from '../api/permissionsApi'
+import { EditPermissionDialog } from '../components/EditPermissionDialog'
 import { PermissionDetailsDrawer } from '../components/PermissionDetailsDrawer'
 import { PermissionSummaryCards } from '../components/PermissionSummaryCards'
 import { PermissionsFilterBar } from '../components/PermissionsFilterBar'
@@ -32,6 +33,7 @@ export function PermissionManagementPage() {
   const [page, setPage] = useState(1)
   const [selectedPermission, setSelectedPermission] =
     useState<ManagedPermission | null>(null)
+  const [editTarget, setEditTarget] = useState<ManagedPermission | null>(null)
 
   const listArgs = useMemo(
     () => ({
@@ -175,6 +177,7 @@ export function PermissionManagementPage() {
               total={total}
               onPageChange={setPage}
               onView={setSelectedPermission}
+              onEdit={setEditTarget}
             />
             {listQuery.isFetching ? (
               <p className="text-sm text-text-secondary">Updating…</p>
@@ -188,6 +191,28 @@ export function PermissionManagementPage() {
         open={Boolean(selectedPermission)}
         onOpenChange={(open) => {
           if (!open) setSelectedPermission(null)
+        }}
+      />
+
+      <EditPermissionDialog
+        permission={editTarget}
+        onOpenChange={(open) => {
+          if (!open) setEditTarget(null)
+        }}
+        onUpdated={(permission) => {
+          toast(`Updated permission ${permission.code}.`)
+          setEditTarget(null)
+          if (selectedPermission?.id === permission.id) {
+            setSelectedPermission({
+              ...selectedPermission,
+              code: permission.code,
+              module: permission.module,
+              description: permission.description,
+              roleCount: permission.roleCount,
+              relatedRoles: permission.relatedRoles,
+              updatedAt: permission.updatedAt,
+            })
+          }
         }}
       />
     </div>

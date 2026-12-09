@@ -74,6 +74,7 @@ const SEEDED_CODES = new Set([
   'leaves:create_on_behalf',
   'leaves:read',
   'permissions:read',
+  'permissions:update',
   'roles:create',
   'roles:delete',
   'roles:read',
