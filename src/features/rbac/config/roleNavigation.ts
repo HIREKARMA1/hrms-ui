@@ -117,6 +117,11 @@ function attendanceChildren(
       path: `${prefix}/attendance/weekly-off`,
       feature: 'attendance.weeklyOff',
     },
+    {
+      title: 'Work From Home Days',
+      path: `${prefix}/attendance/wfh`,
+      feature: 'attendance.wfh',
+    },
     // {
     //   title: 'Holiday Management',
     //   path: `${prefix}/attendance/holidays`,

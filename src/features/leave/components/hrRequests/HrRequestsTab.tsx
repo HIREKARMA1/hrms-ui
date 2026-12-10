@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { WfhReviewSection } from '@/features/wfh/components/WfhReviewSection'
 
 import { useLeave } from '../../hooks/useLeave'
 import { useLeaveApiActions, type LeaveActionResult } from '../../hooks/useLeaveApiActions'
@@ -44,6 +45,7 @@ import { LEAVE_COMP_OFF_SERVER_API } from '../../constants/leaveServerFeatureFla
 const SEGMENTS = [
   { value: 'action' as const, label: 'Needs my action' },
   { value: 'all' as const, label: 'All requests' },
+  { value: 'wfh' as const, label: 'Work from home' },
   { value: 'encashment' as const, label: 'Encashment' },
   { value: 'compoff' as const, label: 'Comp-off' },
 ]
@@ -194,14 +196,20 @@ export function HrRequestsTab({
 
   return (
     <div className="space-y-6">
-      <LeaveTabHeader title="Requests" subtitle="All leave, encashment and comp-off requests." actions={permissions.canCreateOnBehalf ? <Button type="button" onClick={() => setApplyOpen(true)}>Apply on behalf</Button> : null} />
+      <LeaveTabHeader title="Requests" subtitle="All leave, work from home, encashment and comp-off requests." actions={permissions.canCreateOnBehalf ? <Button type="button" onClick={() => setApplyOpen(true)}>Apply on behalf</Button> : null} />
       <LeaveSegmentedControl
         options={segmentOptions}
         value={segment}
         onChange={setSegment}
         ariaLabel="Request queues"
       />
-      {segment === 'encashment' ? (
+      {segment === 'wfh' ? (
+        api ? (
+          <WfhReviewSection onMessage={showToast} />
+        ) : (
+          <LeaveEmptyState message="Work from home requests are only available from the server." />
+        )
+      ) : segment === 'encashment' ? (
         api?.access.encashments ? (
           <HrEncashmentRequestsLiveSection
             search={encashmentSearch}

@@ -117,5 +117,14 @@ export function mapAttendanceReportDay(raw: unknown): AttendanceDayRecord | null
       .map(mapPunch)
       .filter((item): item is AttendanceReportDayPunch => item !== null),
     source: firstString(o, ['source', 'dataSource']),
+    workMode: o.workMode === 'WFH' ? 'WFH' : 'OFFICE',
+    wfh: mapWfh(o.wfh),
   }
+}
+
+function mapWfh(raw: unknown): AttendanceDayRecord['wfh'] {
+  const o = unwrapRecord(raw)
+  const source = firstString(o, ['source'])
+  if (source !== 'DAY' && source !== 'REQUEST') return null
+  return { source, reason: firstString(o, ['reason']) ?? '' }
 }

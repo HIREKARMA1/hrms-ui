@@ -56,6 +56,7 @@ import { getApiErrorMessage } from '@/services/api/errors'
   TableHeader,
   TableRow} from '@/components/ui/table'
 import { cn } from '@/lib/utils'
+import { WfhPunchCard } from '@/features/wfh/components/WfhPunchCard'
 import { EmployeeMobileHome } from '../components/mobile/EmployeeMobileHome'
 import { useEmployeeDashboardData } from '../hooks/useEmployeeDashboardData'
 
@@ -159,6 +160,11 @@ function EmployeeDashboardPageContent() {
 
   return (
     <>
+      {employeeId ? (
+        <div className="mx-auto mb-4 w-full max-w-[1400px] px-4 lg:px-0">
+          <WfhPunchCard />
+        </div>
+      ) : null}
       <div className="lg:hidden">
         <EmployeeMobileHome
           onApplyLeave={
