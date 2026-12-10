@@ -1,8 +1,8 @@
 /**
- * User Management: list, view, update, deactivate via `/users` APIs.
+ * User Management: list, view, update, deactivate/activate via `/users` APIs.
  * Authenticated only — no mock users are shown.
  */
-import { Eye, Pencil, Search, UserX } from 'lucide-react'
+import { Eye, Pencil, Search, UserCheck, UserX } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -39,6 +39,7 @@ import { getApiErrorMessage } from '@/services/api/errors'
 
 import { USERS_PAGE_SIZE, useListUsersQuery } from '../api/usersApi'
 import type { BackendUser, BackendUserRole } from '../api/usersApi.types'
+import { ActivateUserDialog } from '../components/ActivateUserDialog'
 import { DeactivateUserDialog } from '../components/DeactivateUserDialog'
 import { UpdateUserDialog } from '../components/UpdateUserDialog'
 import { UserDetailDialog } from '../components/UserDetailDialog'
@@ -70,6 +71,7 @@ export function UsersPage() {
   const [updateDialogKey, setUpdateDialogKey] = useState(0)
   const [detailId, setDetailId] = useState<string | null>(null)
   const [deactivateTarget, setDeactivateTarget] = useState<BackendUser | null>(null)
+  const [activateTarget, setActivateTarget] = useState<BackendUser | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
 
   const openUpdateDialog = (userId?: string) => {
@@ -312,17 +314,31 @@ export function UsersPage() {
                           <Pencil className="h-4 w-4" />
                         </Button>
                       </Feature>
-                      <Feature name="users.deactivate">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Deactivate ${row.email}`}
-                          onClick={() => setDeactivateTarget(row)}
-                        >
-                          <UserX className="h-4 w-4" />
-                        </Button>
-                      </Feature>
+                      {row.isActive ? (
+                        <Feature name="users.deactivate">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Deactivate ${row.email}`}
+                            onClick={() => setDeactivateTarget(row)}
+                          >
+                            <UserX className="h-4 w-4" />
+                          </Button>
+                        </Feature>
+                      ) : (
+                        <Feature name="users.activate">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Activate ${row.email}`}
+                            onClick={() => setActivateTarget(row)}
+                          >
+                            <UserCheck className="h-4 w-4" />
+                          </Button>
+                        </Feature>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -364,6 +380,7 @@ export function UsersPage() {
         }}
         onUpdated={(user) => handleUserUpdated(user)}
         onRequestDeactivate={(user) => setDeactivateTarget(user)}
+        onRequestActivate={(user) => setActivateTarget(user)}
       />
 
       <DeactivateUserDialog
@@ -374,6 +391,17 @@ export function UsersPage() {
         onDeactivated={(user, message) => {
           setNotice({ tone: 'success', text: `${message} (${user.email})` })
           setDeactivateTarget(null)
+        }}
+      />
+
+      <ActivateUserDialog
+        user={activateTarget}
+        onOpenChange={(open) => {
+          if (!open) setActivateTarget(null)
+        }}
+        onActivated={(user, message) => {
+          setNotice({ tone: 'success', text: `${message} (${user.email})` })
+          setActivateTarget(null)
         }}
       />
     </div>
