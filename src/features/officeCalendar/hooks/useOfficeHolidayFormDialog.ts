@@ -5,6 +5,10 @@ import { getApiErrorMessage } from '@/services/api/errors'
 
 import type { OfficeHoliday, OfficeHolidayInput } from '../types/officeCalendar'
 import {
+  enumerateInclusiveDateRange,
+  officeHolidayEndDate,
+} from '../utils/holidayDateRange'
+import {
   emptyOfficeHolidayInput,
   officeHolidayInputFromHoliday,
 } from '../utils/officeHolidayForm'
@@ -72,15 +76,33 @@ export function useOfficeHolidayFormDialog({
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (!draft.name.trim() || !draft.date) {
-      setError('Name and date are required.')
+    const start = draft.date.slice(0, 10)
+    const end = officeHolidayEndDate(draft)
+    if (!draft.name.trim() || !start || !end) {
+      setError('Name, start date, and end date are required.')
+      return
+    }
+    if (end < start) {
+      setError('End date must be on or after the start date.')
+      return
+    }
+    if (mode === 'edit' && end !== start) {
+      setError('Editing applies to a single day. Set start and end to the same date.')
       return
     }
     setSaving(true)
     setError(null)
     try {
-      await onSave(draft, mode === 'edit' ? initial?.id : undefined)
-      showToast(mode === 'edit' ? 'Holiday updated.' : 'Holiday added.')
+      const payload: OfficeHolidayInput = { ...draft, date: start, endDate: end }
+      await onSave(payload, mode === 'edit' ? initial?.id : undefined)
+      const dayCount = enumerateInclusiveDateRange(start, end).length
+      showToast(
+        mode === 'edit'
+          ? 'Holiday updated.'
+          : dayCount > 1
+            ? `${dayCount} holidays added.`
+            : 'Holiday added.',
+      )
       onOpenChange(false)
     } catch (cause) {
       setError(getApiErrorMessage(cause, 'Could not save holiday.'))

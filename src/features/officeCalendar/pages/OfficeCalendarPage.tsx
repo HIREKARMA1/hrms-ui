@@ -77,7 +77,7 @@ function OfficeCalendarPanels() {
         holidays={holidays}
         visibleEvents={visibleEvents}
         canViewOverview={scope.canViewOverview}
-        isReadOnlyHolidays
+        isReadOnlyHolidays={scope.isReadOnlyHolidays}
         canCreateEvents={canCreateEvents}
         goToTab={goToTab}
         onCreateEvent={dialogs.openCreateEvent}
