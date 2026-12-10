@@ -7,6 +7,8 @@ export type EmployeeLeavePolicyListQuery = {
   year?: number
 }
 
+import type { BackendGrantMode } from '../../api/leaveApi.types'
+
 /** Row from list / assign API (read-only display). */
 export type ApiEmployeeLeavePolicyItem = {
   id?: string
@@ -40,9 +42,16 @@ export type EmployeeLeavePolicyListData = {
 
 export type AssignedLeavePolicyTableRow = {
   id: string
+  leaveTypeId?: string
+  year?: number
   leaveTypeCode: string
   leaveTypeName: string
   grantMode: string
+  grantModeRaw?: BackendGrantMode
+  annualEntitlement?: number
+  monthlyAccrualAmount?: number
+  effectiveFrom?: string
+  effectiveTo?: string | null
   entitlementDetail: string
   effectiveRange: string
   useCompanyDefaults: boolean

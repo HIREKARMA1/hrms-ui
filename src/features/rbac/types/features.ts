@@ -70,6 +70,7 @@ export type FeatureAccessKey =
   | 'users.create'
   | 'users.update'
   | 'users.deactivate'
+  | 'users.activate'
   | 'users.assignRoles'
   | 'module.roles'
   | 'roles.create'
