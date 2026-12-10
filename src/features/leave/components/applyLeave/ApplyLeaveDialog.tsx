@@ -28,7 +28,10 @@ import {
   LeaveDialogRoot,
 } from '../shared/LeaveDialog'
 import type { BackendLeaveComposePreview } from '../../api/leaveApi.types'
-import { applyLeaveComposeSubject } from '../../utils/applyLeaveComposeSubject'
+import {
+  LEAVE_APPLY_MAIL_SUBJECT_MAX_LENGTH,
+  normalizeLeaveMailSubject,
+} from '../../utils/leaveApplyMailSubject'
 import { LEAVE_TYPE_LABELS } from '../../constants/leaveTypeCodes'
 import { ApplyLeaveComposeCard } from './ApplyLeaveComposeCard'
 import {
@@ -74,6 +77,9 @@ export type ApplyLeaveSubmitInput = {
   attachmentName?: string
   convertExtraToLwp?: boolean
   portion?: HalfDayPortion
+  /** Email subject (required in compose layout). */
+  mailSubject?: string
+  requireMailSubject?: boolean
 }
 
 export type ApplyLeaveSubmitOutcome = void | boolean | Promise<void | boolean>
@@ -112,26 +118,55 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
   const { reset: resetForm } = state
 
   const [validationAttempted, setValidationAttempted] = useState(false)
+  const [mailSubject, setMailSubject] = useState('')
 
   useEffect(() => {
-    if (!open) setValidationAttempted(false)
+    if (!open) {
+      setValidationAttempted(false)
+      setMailSubject('')
+    }
   }, [open])
 
   useEffect(() => {
     resetForm()
     setValidationAttempted(false)
+    setMailSubject('')
   }, [employee.id, resetForm])
 
   const handleOpenChange = (next: boolean) => {
     if (!next) {
       setValidationAttempted(false)
+      setMailSubject('')
       resetForm()
     }
     onOpenChange(next)
   }
 
+  const emailLayout = Boolean(composePreviewEnabled)
+
+  const leaveTypeLabel = useMemo(() => {
+    if (!state.leaveTypeCode) return undefined
+    return (
+      LEAVE_TYPE_LABELS[state.leaveTypeCode as keyof typeof LEAVE_TYPE_LABELS] ?? state.leaveTypeCode
+    )
+  }, [state.leaveTypeCode])
+
+  const handleSubjectChange = useCallback((value: string) => {
+    setMailSubject(value.slice(0, LEAVE_APPLY_MAIL_SUBJECT_MAX_LENGTH))
+  }, [])
+
+  const hasSubject = Boolean(mailSubject.trim())
+  const subjectError =
+    emailLayout && validationAttempted && !hasSubject ? 'Subject is required.' : null
+
   const handlePrimary = async () => {
-    const outcome = await onSubmit(state.submitPayload)
+    const normalizedSubject = emailLayout ? normalizeLeaveMailSubject(mailSubject) : ''
+    const outcome = await onSubmit({
+      ...state.submitPayload,
+      ...(emailLayout
+        ? { mailSubject: normalizedSubject, requireMailSubject: true as const }
+        : {}),
+    })
     if (outcome === false) return
     resetForm()
     onOpenChange(false)
@@ -142,8 +177,12 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
     [state.preview, validationAttempted],
   )
   const displayErrorCount = displayPreview?.errors.length ?? 0
-  const primaryDisabled = !state.preview || displayErrorCount > 0 || !state.reason.trim()
   const hasReason = Boolean(state.reason.trim())
+  const primaryDisabled =
+    !state.preview ||
+    displayErrorCount > 0 ||
+    !hasReason ||
+    (emailLayout && !hasSubject)
 
   const markValidationAttempted = useCallback(() => setValidationAttempted(true), [])
 
@@ -157,15 +196,22 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
     requestAnimationFrame(() => document.getElementById('leave-reason')?.focus())
   }, [])
 
+  const focusSubjectField = useCallback(() => {
+    document.getElementById('leave-mail-subject')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    requestAnimationFrame(() => document.getElementById('leave-mail-subject')?.focus())
+  }, [])
+
   const footerStatus = useMemo(
     () =>
       applyLeaveDialogFooterStatus({
         hasDates: state.hasDates,
         hasReason,
+        hasSubject,
+        requireSubject: emailLayout,
         preview: state.preview,
         validationAttempted,
       }),
-    [hasReason, state.hasDates, state.preview, validationAttempted],
+    [emailLayout, hasReason, hasSubject, state.hasDates, state.preview, validationAttempted],
   )
 
   const submitDisabledTitle = useMemo(
@@ -174,11 +220,21 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
         ? applyLeaveSubmitDisabledTitle({
             hasDates: state.hasDates,
             hasReason,
+            hasSubject,
+            requireSubject: emailLayout,
             preview: state.preview,
             validationAttempted,
           })
         : undefined,
-    [hasReason, primaryDisabled, state.hasDates, state.preview, validationAttempted],
+    [
+      emailLayout,
+      hasReason,
+      hasSubject,
+      primaryDisabled,
+      state.hasDates,
+      state.preview,
+      validationAttempted,
+    ],
   )
 
   const handleDisabledSubmit = useCallback(() => {
@@ -187,30 +243,24 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
       focusDatesSection()
       return
     }
+    if (emailLayout && !hasSubject) {
+      focusSubjectField()
+      return
+    }
     if (!hasReason) focusReasonSection()
-  }, [focusDatesSection, focusReasonSection, hasReason, markValidationAttempted, state.hasDates])
+  }, [
+    emailLayout,
+    focusDatesSection,
+    focusReasonSection,
+    focusSubjectField,
+    hasReason,
+    hasSubject,
+    markValidationAttempted,
+    state.hasDates,
+  ])
 
   const subtitleId = onBehalf ? 'apply-on-behalf-subtitle' : 'apply-leave-subtitle'
 
-  const leaveTypeLabel = useMemo(() => {
-    if (!state.leaveTypeCode) return undefined
-    return (
-      LEAVE_TYPE_LABELS[state.leaveTypeCode as keyof typeof LEAVE_TYPE_LABELS] ?? state.leaveTypeCode
-    )
-  }, [state.leaveTypeCode])
-
-  const composeSubject = useMemo(
-    () =>
-      applyLeaveComposeSubject({
-        applicantName: employee.name,
-        leaveTypeLabel,
-        fromDate: state.fromDate,
-        toDate: state.toDate,
-      }),
-    [employee.name, leaveTypeLabel, state.fromDate, state.toDate],
-  )
-
-  const emailLayout = Boolean(composePreviewEnabled)
   const formColumnProps = {
     settings,
     balanceFor: state.balanceFor,
@@ -225,6 +275,7 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
     portion: state.portion,
     setPortion: state.setPortion,
     halfDayAvailable: state.halfDayAvailable,
+    halfDayAllowedByPolicy: state.halfDayAllowedByPolicy,
     reason: state.reason,
     setReason: state.setReason,
     attachmentName: state.attachmentName,
@@ -252,23 +303,49 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
       hasDates={state.hasDates}
       hasType={Boolean(state.leaveTypeCode)}
       hasReason={hasReason}
+      hasSubject={hasSubject}
+      showSubjectStep={emailLayout}
       onBehalf={onBehalf}
       submitterName={submitterName}
       layout={emailLayout ? 'rail' : 'classic'}
-      composeSubject={emailLayout ? composeSubject : undefined}
-      reasonPreview={emailLayout && state.reason.trim() ? state.reason.trim() : undefined}
+      composeSubject={emailLayout && hasSubject ? mailSubject.trim() : undefined}
       notifyToEmpty={
         emailLayout
           ? leaveComposeNotifyToEmpty(composePreview, composePreviewLoading)
           : false
       }
       notifyLoadError={emailLayout ? composePreviewError : null}
+      notifyWorkflow={emailLayout}
+      notifyTo={emailLayout ? (composePreview?.to ?? null) : undefined}
+      notifyToLoading={emailLayout ? Boolean(composePreviewLoading) : undefined}
+      emailPreview={
+        emailLayout
+          ? {
+              applicantName: employee.name,
+              reason: state.reason,
+              leaveTypeName: leaveTypeLabel ?? 'Leave',
+              leaveTypeCode: state.leaveTypeCode || '—',
+              fromDate: state.fromDate,
+              toDate: state.toDate,
+              portion: state.portion,
+              totalDays: displayPreview?.daysCounted ?? null,
+            }
+          : null
+      }
     />
   )
 
   return (
     <LeaveDialogRoot open={open} onOpenChange={handleOpenChange}>
-      <LeaveDialogContent size="xl" describedBy={subtitleId} className="max-h-[min(90vh,calc(100dvh-2rem))]">
+      <LeaveDialogContent
+        size="xl"
+        describedBy={subtitleId}
+        className={cn(
+          'max-h-[min(90vh,calc(100dvh-2rem))]',
+          emailLayout &&
+            'max-lg:top-auto max-lg:right-0 max-lg:bottom-0 max-lg:left-0 max-lg:max-h-[min(94dvh,calc(100dvh-3.25rem))] max-lg:w-full max-lg:max-w-none max-lg:translate-x-0 max-lg:translate-y-0 max-lg:rounded-b-none max-lg:rounded-t-2xl',
+        )}
+      >
         <LeaveDialogHeader
           title={
             emailLayout
@@ -281,7 +358,7 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
           }
           subtitle={
             emailLayout
-              ? 'Approvers receive an email when you send. Complete the message and check the summary.'
+              ? 'Write your message, confirm leave details, and check the email preview before sending.'
               : onBehalf
                 ? 'Select an employee, then complete leave type, dates, and reason.'
                 : 'Select a leave type, set your dates, then add a short reason.'
@@ -289,11 +366,18 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
           subtitleId={subtitleId}
           icon={onBehalf ? UserRound : CalendarPlus}
         />
-        <LeaveDialogBody className="flex min-h-0 flex-1 flex-col overflow-hidden bg-hrms-muted-bg/25 p-0">
+        <LeaveDialogBody
+          className={cn(
+            'flex min-h-0 flex-1 flex-col bg-hrms-muted-bg/25 p-0',
+            emailLayout ? 'max-lg:overflow-y-auto lg:overflow-hidden' : 'overflow-hidden',
+          )}
+        >
           <div
             className={cn(
-              'grid min-h-0 min-h-[22rem] flex-1 grid-cols-1',
-              emailLayout ? 'lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.9fr)]' : 'lg:grid-cols-[1.15fr_1fr]',
+              'grid min-w-0 grid-cols-1',
+              emailLayout
+                ? 'max-lg:auto-rows-auto lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.9fr)] lg:items-stretch'
+                : 'min-h-0 flex-1 items-stretch lg:grid-cols-[1.15fr_1fr]',
             )}
           >
             {emailLayout ? (
@@ -303,7 +387,10 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
                     <ApplyLeaveComposeHeader
                       enabled
                       preview={composePreview}
-                      subject={composeSubject}
+                      subject={mailSubject}
+                      onSubjectChange={handleSubjectChange}
+                      subjectRequired
+                      subjectError={subjectError}
                       loading={composePreviewLoading}
                       errorMessage={composePreviewError}
                     />
@@ -338,8 +425,8 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
             )}
             <div
               className={cn(
-                'min-h-0 overflow-y-auto overscroll-contain border-t border-hrms-border/70 bg-hrms-muted-bg/20 lg:border-t-0 lg:border-l',
-                emailLayout ? 'p-4 sm:p-5' : 'bg-hrms-muted-bg/30 p-5',
+                'min-w-0 border-t border-hrms-border/70 bg-hrms-muted-bg/20 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:border-t-0 lg:border-l',
+                emailLayout ? 'p-3 sm:p-5' : 'min-h-0 overflow-y-auto overscroll-contain bg-hrms-muted-bg/30 p-5',
               )}
             >
               {summaryPanel}
@@ -368,6 +455,15 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
                   Go to dates
                 </button>
               ) : null}
+              {footerStatus.jumpTo === 'subject' ? (
+                <button
+                  type="button"
+                  className="font-semibold text-hrms-primary underline-offset-2 hover:underline"
+                  onClick={focusSubjectField}
+                >
+                  Go to subject
+                </button>
+              ) : null}
               {footerStatus.jumpTo === 'reason' ? (
                 <button
                   type="button"
@@ -379,7 +475,15 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
               ) : null}
             </div>
             <LeaveDialogFooterActions
-              primaryLabel={onBehalf ? 'Send on behalf' : 'Send request'}
+              primaryLabel={
+                emailLayout
+                  ? onBehalf
+                    ? 'Send on behalf'
+                    : 'Send email'
+                  : onBehalf
+                    ? 'Send on behalf'
+                    : 'Send request'
+              }
               loading={saving}
               primaryDisabled={primaryDisabled}
               primaryDisabledTitle={submitDisabledTitle}

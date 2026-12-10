@@ -43,6 +43,8 @@ export function useMyLeaveActions(
           toDate: input.toDate,
           reason: input.reason,
           portion: input.portion,
+          mailSubject: input.mailSubject,
+          requireMailSubject: input.requireMailSubject,
         },
         snapshot.api.leaveTypes,
       )

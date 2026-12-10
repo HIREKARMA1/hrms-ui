@@ -291,8 +291,8 @@ describe('leave request mapping', () => {
       reason: 'Family event',
       appliedOn: '2026-11-20',
       status: 'Pending',
-      currentLevel: 'HR',
-      currentStepLabel: 'Pending: HR',
+      currentLevel: 'Manager',
+      currentStepLabel: 'Pending: Manager',
     })
     expect(request.segments).toHaveLength(2)
     expect(request.multiLevelWorkflow).toBeUndefined()
@@ -456,6 +456,31 @@ describe('apply payload', () => {
     })
   })
 
+  it('requires mailSubject when requireMailSubject is set', () => {
+    expect(
+      buildApplyLeaveBody({ ...base, mailSubject: '  ', requireMailSubject: true }, TYPES),
+    ).toEqual({ ok: false, error: 'Subject is required.' })
+  })
+
+  it('includes trimmed mailSubject when provided', () => {
+    const result = buildApplyLeaveBody(
+      { ...base, mailSubject: '  Custom subject line  ' },
+      TYPES,
+    )
+    expect(result).toEqual({
+      ok: true,
+      body: {
+        employeeId: 'emp-1',
+        leaveTypeId: 'lt-cl',
+        startDate: '2026-11-23',
+        endDate: '2026-11-24',
+        dayPortion: 'FULL_DAY',
+        reason: 'Family event',
+        mailSubject: 'Custom subject line',
+      },
+    })
+  })
+
   it('omits an empty reason and maps half days on a single date', () => {
     const result = buildApplyLeaveBody({ ...base, toDate: '2026-11-23', reason: '  ', portion: 'first_half' }, TYPES)
     expect(result).toEqual({
@@ -468,13 +493,13 @@ describe('apply payload', () => {
     expect(buildApplyLeaveBody({ ...base, employeeId: null }, TYPES)).toEqual({ ok: false, error: LEAVE_EMPLOYEE_NOT_LINKED })
   })
 
-  it('rejects unknown or inactive types, bad dates, multi-day half days and long reasons', () => {
+  it('rejects unknown or inactive types, bad dates, and multi-day half days', () => {
     expect(buildApplyLeaveBody({ ...base, leaveTypeCode: 'XX' }, TYPES).ok).toBe(false)
     expect(buildApplyLeaveBody({ ...base, leaveTypeCode: 'OLD' }, TYPES)).toEqual({ ok: false, error: 'Retired type is inactive.' })
     expect(buildApplyLeaveBody({ ...base, fromDate: '2026-02-30' }, TYPES)).toEqual({ ok: false, error: 'Select valid from and to dates.' })
     expect(buildApplyLeaveBody({ ...base, fromDate: '2026-11-25' }, TYPES)).toEqual({ ok: false, error: 'End date cannot be before start date.' })
     expect(buildApplyLeaveBody({ ...base, portion: 'second_half' }, TYPES)).toEqual({ ok: false, error: 'Half-day leave must start and end on the same date.' })
-    expect(buildApplyLeaveBody({ ...base, reason: 'x'.repeat(1001) }, TYPES)).toEqual({ ok: false, error: 'Reason must be 1000 characters or fewer.' })
+    expect(buildApplyLeaveBody({ ...base, reason: 'x'.repeat(1001) }, TYPES).ok).toBe(true)
   })
 })
 

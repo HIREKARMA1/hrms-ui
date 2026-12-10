@@ -24,6 +24,20 @@ export function employeeManagedBy(snapshot: LeaveSnapshot, employeeId: string, m
   return employee?.managerId === managerId
 }
 
+/** Direct report or same department (matches server team leave list for managers). */
+export function employeeInManagerApprovalTeam(
+  snapshot: LeaveSnapshot,
+  employeeId: string,
+  managerId: string,
+): boolean {
+  if (employeeId === managerId) return false
+  if (employeeManagedBy(snapshot, employeeId, managerId)) return true
+  const manager = snapshot.employees.find((item) => item.id === managerId)
+  const employee = snapshot.employees.find((item) => item.id === employeeId)
+  if (!manager?.department || !employee?.department) return false
+  return manager.department === employee.department
+}
+
 export function managerDepartmentLabel(snapshot: LeaveSnapshot, managerId: string): string | null {
   return snapshot.employees.find((item) => item.id === managerId)?.department ?? null
 }

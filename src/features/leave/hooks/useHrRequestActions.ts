@@ -31,6 +31,8 @@ export function useHrRequestActions(snapshot: LeaveSnapshot | null, viewer: Leav
           toDate: input.toDate,
           reason: input.reason,
           portion: input.portion,
+          mailSubject: input.mailSubject,
+          requireMailSubject: input.requireMailSubject,
         },
         snapshot.api.leaveTypes,
       )

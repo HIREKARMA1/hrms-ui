@@ -25,6 +25,18 @@ describe('applyLeaveDialogFooterStatus', () => {
     expect(status.jumpTo).toBe('reason')
   })
 
+  it('prompts for subject in email compose mode', () => {
+    const status = applyLeaveDialogFooterStatus({
+      hasDates: true,
+      hasReason: true,
+      hasSubject: false,
+      requireSubject: true,
+      preview: { errors: [], warnings: [], daysCounted: 1, extraLwpDays: 0, coverageWarnings: [] },
+    })
+    expect(status.jumpTo).toBe('subject')
+    expect(status.message).toContain('subject')
+  })
+
   it('shows warning tone when only warnings remain', () => {
     const status = applyLeaveDialogFooterStatus({
       hasDates: true,

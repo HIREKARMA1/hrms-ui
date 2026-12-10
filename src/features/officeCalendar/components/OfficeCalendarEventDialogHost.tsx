@@ -11,6 +11,9 @@ type OfficeCalendarEventDialogHostProps = {
   onDetailOpenChange: (open: boolean) => void
   canEditEvents: boolean
   canDeleteEvents: boolean
+  canNotifyEvents?: boolean
+  onNotifyEvent?: (event: OfficeCalendarEvent) => void
+  isEventNotifyLoading?: (id: string) => boolean
   onEditDetail: () => void
   onDetailDeleted: () => void
 }
@@ -23,6 +26,9 @@ export function OfficeCalendarEventDialogHost({
   onDetailOpenChange,
   canEditEvents,
   canDeleteEvents,
+  canNotifyEvents = false,
+  onNotifyEvent,
+  isEventNotifyLoading,
   onEditDetail,
   onDetailDeleted,
 }: OfficeCalendarEventDialogHostProps) {
@@ -41,6 +47,13 @@ export function OfficeCalendarEventDialogHost({
         onOpenChange={onDetailOpenChange}
         canEdit={canEditEvents}
         canDelete={canDeleteEvents}
+        canNotify={canNotifyEvents}
+        notifyLoading={
+          detailEvent && isEventNotifyLoading ? isEventNotifyLoading(detailEvent.id) : false
+        }
+        onNotify={
+          detailEvent && onNotifyEvent ? () => onNotifyEvent(detailEvent) : undefined
+        }
         onEdit={onEditDetail}
         onDeleted={onDetailDeleted}
       />
