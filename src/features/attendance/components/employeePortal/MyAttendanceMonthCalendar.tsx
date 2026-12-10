@@ -77,7 +77,15 @@ export function MyAttendanceMonthCalendar({
 
   return (
     <section className="flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border-soft bg-white p-3 shadow-[0_1px_2px_rgba(23,33,58,0.04)] lg:h-[460px] sm:p-4">
-      <h3 className="mb-2 shrink-0 px-1 text-base font-semibold text-navy">Attendance Calendar</h3>
+      <div className="mb-2 flex shrink-0 items-center justify-between gap-2 px-1">
+        <h3 className="text-base font-semibold text-navy">Attendance Calendar</h3>
+        {days.some((day) => day.workMode === 'WFH') ? (
+          <span className="flex items-center gap-1.5 text-[11px] text-text-secondary">
+            <span className="h-3 w-3 rounded-full bg-[#F5F3FF] ring-1 ring-[#C4B5FD]" aria-hidden />
+            Work from home
+          </span>
+        ) : null}
+      </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
       <Calendar
         mode="single"
@@ -119,8 +127,17 @@ export function MyAttendanceMonthCalendar({
           DayButton: ({ day, modifiers, ...buttonProps }) => {
             const iso = toIsoLocal(day.date)
             const record = byDate.get(iso)
+            const wfh = record?.workMode === 'WFH'
             return (
-              <button {...buttonProps} type="button">
+              <button
+                {...buttonProps}
+                type="button"
+                title={wfh ? `Work from home${record?.wfh?.reason ? ` — ${record.wfh.reason}` : ''}` : undefined}
+                className={cn(
+                  buttonProps.className,
+                  wfh && !modifiers.selected && 'bg-[#F5F3FF] ring-1 ring-[#C4B5FD]',
+                )}
+              >
                 <span>{day.date.getDate()}</span>
                 {record?.status ? (
                   <span

@@ -31,6 +31,7 @@ export function mapAttendanceReportSummary(raw: unknown): AttendanceReportSummar
     leaveDays: read('leaveDays'),
     holidayDays: read('holidayDays'),
     weeklyOffDays: read('weeklyOffDays'),
+    wfhDays: read('wfhDays'),
     totalWorkedMinutes: read('totalWorkedMinutes'),
     totalOvertimeMinutes: read('totalOvertimeMinutes'),
     totalLateMinutes: read('totalLateMinutes'),

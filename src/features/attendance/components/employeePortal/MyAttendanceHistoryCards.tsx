@@ -1,5 +1,6 @@
 import { Eye, UserRound } from 'lucide-react'
 
+import { WfhDayChip } from '@/features/wfh/components/WfhDayChip'
 import { cn } from '@/lib/utils'
 
 import type { AttendanceDayRecord } from '../../types/api/attendanceReport.types'
@@ -62,6 +63,9 @@ export function MyAttendanceHistoryCards({
                   {day.weekday ? (
                     <p className="mt-0.5 text-[12px] text-[#667085]">{day.weekday}</p>
                   ) : null}
+                  {day.workMode === 'WFH' ? (
+                    <WfhDayChip className="mt-1" title={day.wfh?.reason} />
+                  ) : null}
                 </div>
                 <AttendancePolicyReportStatusBadge status={status} />
                 <button
@@ -90,7 +94,13 @@ export function MyAttendanceHistoryCards({
                         'text-[11px] font-semibold text-[#0F766E]',
                       )}
                     >
-                      <span className="text-[10px] font-bold tracking-wide">PUNCH</span>
+                      <span className="text-[10px] font-bold tracking-wide">
+                        {day.workMode === 'WFH'
+                          ? punch.punchType === 'OUT'
+                            ? 'WEB OUT'
+                            : 'WEB IN'
+                          : 'PUNCH'}
+                      </span>
                       {formatAttendanceTime(punch.punchTime)}
                     </span>
                   ))}

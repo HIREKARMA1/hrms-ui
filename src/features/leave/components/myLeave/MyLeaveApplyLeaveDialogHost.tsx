@@ -113,6 +113,7 @@ function MyLeaveApplyLeaveDialogHostInner({
       composePreviewLoading={composePreview.composePreviewLoading}
       composePreviewError={composePreview.composePreviewError}
       onSubmit={submitApply}
+      onWfhSubmitted={() => showToast('WFH request submitted for approval.')}
     />
   )
 }

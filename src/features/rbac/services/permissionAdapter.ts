@@ -187,6 +187,8 @@ export const FEATURE_PERMISSION_MAP: Partial<
   'attendance.reports': 'biometric:read_attendance',
   // POST/GET/DELETE /attendance/.../regularizations
   'attendance.regularization': 'attendance:regularize',
+  // GET/POST/PATCH/DELETE /wfh/days
+  'attendance.wfh': 'attendance:regularize',
 }
 
 /**

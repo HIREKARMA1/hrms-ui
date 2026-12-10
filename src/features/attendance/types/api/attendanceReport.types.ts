@@ -73,6 +73,9 @@ export type AttendanceDayRecord = {
   otherBreakMinutes?: number
   punches?: AttendanceReportDayPunch[]
   source?: string
+  /** WFH: punches are the HRMS web check-in / check-out (biometric ignored). */
+  workMode?: 'OFFICE' | 'WFH'
+  wfh?: { source: 'DAY' | 'REQUEST'; reason: string } | null
 }
 
 export type AttendanceReportSummary = {
@@ -85,6 +88,7 @@ export type AttendanceReportSummary = {
   leaveDays?: number
   holidayDays?: number
   weeklyOffDays?: number
+  wfhDays?: number
   totalWorkedMinutes?: number
   totalOvertimeMinutes?: number
   totalLateMinutes?: number

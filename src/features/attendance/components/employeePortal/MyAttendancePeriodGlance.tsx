@@ -4,6 +4,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock,
+  House,
   Timer,
   TrendingUp,
   XCircle,
@@ -64,6 +65,13 @@ const METRICS: Metric[] = [
     icon: CalendarDays,
     tileClass: 'bg-[#CCFBF1]',
     iconClass: 'text-[#0F766E]',
+  },
+  {
+    key: 'wfhDays',
+    label: 'Work from home',
+    icon: House,
+    tileClass: 'bg-[#EDE9FE]',
+    iconClass: 'text-[#7C3AED]',
   },
   {
     key: 'totalWorkedMinutes',
