@@ -10,13 +10,6 @@ import {
   Users,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import {
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-} from 'recharts'
 
 import { Button } from '@/components/ui/button'
 import { AdminMobileHome } from '@/features/admin/components/mobile/AdminMobileHome'
@@ -30,8 +23,6 @@ import {
   DashboardEmptyState,
   DashboardStatCard,
   DashboardStatSkeletonGrid,
-  DASH_CHART_COLORS,
-  DASH_CHART_TOOLTIP,
   DASH_SHELL,
   OverviewMetricTile,
   QuickActionCard,
@@ -46,6 +37,7 @@ import { Can } from '@/features/rbac/components/Can'
 import { useListRolesQuery } from '@/features/roles/api/rolesApi'
 import { useListUsersQuery } from '@/features/users/api/usersApi'
 import { getApiErrorMessage } from '@/services/api/errors'
+import { SuperAdminDashboardDonutCharts } from '../components/SuperAdminDashboardDonutCharts'
 
 export function SuperAdminDashboardPage() {
   const { user } = useAuthenticatedUser()
@@ -97,6 +89,17 @@ export function SuperAdminDashboardPage() {
     <>
       <div className="lg:hidden">
         <AdminMobileHome prefix="/superadmin" variant="superadmin" />
+        <div className="space-y-4 px-4 pb-6">
+          <SuperAdminDashboardDonutCharts
+            roleChart={roleChart}
+            rolesError={roles.isError}
+            rolesErrorMessage={getApiErrorMessage(roles.error, 'API error')}
+            deptChart={deptChart}
+            byDeptError={byDept.isError}
+            byDeptErrorMessage={getApiErrorMessage(byDept.error, 'API error')}
+            chartHeightClass="h-64"
+          />
+        </div>
       </div>
 
       <div className={cn(DASH_SHELL, 'hidden lg:block')}>
@@ -192,67 +195,14 @@ export function SuperAdminDashboardPage() {
         </div>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <DashboardChartCard
-          title="User Distribution by Role"
-          description="Users per role."
-        >
-          {roles.isError ? (
-            <DashboardEmptyState
-              title="Roles unavailable"
-              description={getApiErrorMessage(roles.error, 'API error')}
-            />
-          ) : roleChart.length === 0 ? (
-            <DashboardEmptyState
-              title="No role user counts yet"
-              description="Assign roles to users to see distribution here."
-            />
-          ) : (
-            <div className="h-72 w-full min-w-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={roleChart} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90}>
-                    {roleChart.map((_, index) => (
-                      <Cell key={index} fill={DASH_CHART_COLORS[index % DASH_CHART_COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip contentStyle={DASH_CHART_TOOLTIP} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </DashboardChartCard>
-
-        <DashboardChartCard
-          title="Organization Overview"
-          description="Employees by department."
-        >
-          {byDept.isError ? (
-            <DashboardEmptyState
-              title="Department distribution unavailable"
-              description={getApiErrorMessage(byDept.error, 'API error')}
-            />
-          ) : deptChart.length === 0 ? (
-            <DashboardEmptyState
-              title="No department distribution yet"
-              description="Add employees to departments to populate this chart."
-            />
-          ) : (
-            <div className="h-72 w-full min-w-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={deptChart} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90}>
-                    {deptChart.map((_, index) => (
-                      <Cell key={index} fill={DASH_CHART_COLORS[index % DASH_CHART_COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip contentStyle={DASH_CHART_TOOLTIP} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </DashboardChartCard>
-      </div>
+      <SuperAdminDashboardDonutCharts
+        roleChart={roleChart}
+        rolesError={roles.isError}
+        rolesErrorMessage={getApiErrorMessage(roles.error, 'API error')}
+        deptChart={deptChart}
+        byDeptError={byDept.isError}
+        byDeptErrorMessage={getApiErrorMessage(byDept.error, 'API error')}
+      />
 
       <DashboardChartCard
         title="Recruitment Overview"
