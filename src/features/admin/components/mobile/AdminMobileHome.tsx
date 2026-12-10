@@ -109,7 +109,7 @@ export function AdminMobileHome({
             label="Active employees"
             value={s?.activeEmployees ?? '—'}
             hint="currently active"
-            to={employeeOverviewStatPath(prefix, 'activeInactive')}
+            to={employeeOverviewStatPath(prefix, 'active')}
           />
           <StatCard
             label="Late arrivals"
