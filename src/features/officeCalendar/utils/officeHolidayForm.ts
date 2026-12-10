@@ -13,6 +13,7 @@ export function emptyOfficeHolidayInput(): OfficeHolidayInput {
   return {
     name: '',
     date: '',
+    endDate: '',
     type: 'Company',
     departmentId: null,
     branchId: null,
@@ -25,6 +26,7 @@ export function officeHolidayInputFromHoliday(item: OfficeHoliday): OfficeHolida
   return {
     name: item.name,
     date: item.date,
+    endDate: item.date,
     type: item.type,
     state: item.state,
     departmentId: item.departmentId,

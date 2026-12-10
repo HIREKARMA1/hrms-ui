@@ -24,6 +24,11 @@ export async function fetchOfficeHolidays(): Promise<OfficeHoliday[]> {
   return structuredClone(officeHolidaysStore)
 }
 
+function officeHolidayFromInput(input: OfficeHolidayInput, id: string): OfficeHoliday {
+  const { endDate: _endDate, ...fields } = input
+  return { ...fields, id }
+}
+
 export async function upsertOfficeHoliday(
   input: OfficeHolidayInput,
   id?: string,
@@ -32,14 +37,11 @@ export async function upsertOfficeHoliday(
   if (id) {
     const index = officeHolidaysStore.findIndex((item) => item.id === id)
     if (index < 0) throw new Error('Holiday not found')
-    const next = { ...input, id }
+    const next = officeHolidayFromInput(input, id)
     officeHolidaysStore[index] = structuredClone(next)
     return structuredClone(next)
   }
-  const created: OfficeHoliday = {
-    ...input,
-    id: `OH-${Date.now()}`,
-  }
+  const created = officeHolidayFromInput(input, `OH-${Date.now()}`)
   officeHolidaysStore.push(structuredClone(created))
   return structuredClone(created)
 }

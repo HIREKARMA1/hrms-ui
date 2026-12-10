@@ -2,7 +2,7 @@ import { CALENDAR_ACTIVE_SECTION_PILL } from './shared/officeCalendarUi'
 
 type OfficeCalendarPageHeaderProps = {
   activeSection?: string
-  /** @deprecated Holidays UI removed; kept for call-site compatibility. */
+  /** @deprecated Use activeSection; kept for call-site compatibility. */
   companyHolidaysMobile?: boolean
 }
 
