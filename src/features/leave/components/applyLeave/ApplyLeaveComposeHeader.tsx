@@ -131,7 +131,7 @@ export function ApplyLeaveComposeHeader({
       : '—'
 
   return (
-    <div className="border-b border-hrms-border/70 px-5 pb-1 pt-4">
+    <div className="border-b border-hrms-border/70 px-3 pb-1 pt-3 sm:px-5 sm:pt-4">
       <ComposeRow label="From" align="start">
         <span className="break-words leading-snug pt-0.5">{fromDisplay}</span>
       </ComposeRow>

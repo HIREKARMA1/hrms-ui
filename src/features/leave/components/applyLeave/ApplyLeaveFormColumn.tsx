@@ -227,12 +227,12 @@ export function ApplyLeaveFormColumn(props: ApplyLeaveFormColumnProps) {
       <div className="flex flex-col pb-5">
         <section
           id={props.notesSectionId}
-          className="border-b border-hrms-border/50 px-5 py-4"
+          className="border-b border-hrms-border/50 px-3 py-3 sm:px-5 sm:py-4"
         >
           {reasonField}
         </section>
 
-        <section id={props.datesSectionId} className="space-y-3 px-5 py-4">
+        <section id={props.datesSectionId} className="space-y-3 px-3 py-3 sm:px-5 sm:py-4">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wide text-hrms-text-muted">
               Leave details
@@ -299,7 +299,7 @@ export function ApplyLeaveFormColumn(props: ApplyLeaveFormColumnProps) {
           )}
         </section>
 
-        <section className="space-y-3 border-t border-hrms-border/50 px-5 py-3">
+        <section className="space-y-3 border-t border-hrms-border/50 px-3 py-3 sm:px-5">
           {attachmentField}
           {props.preview?.warnings.some((item) => item.includes('Convert the extra')) ? (
             <label className="flex items-center gap-2 text-sm">

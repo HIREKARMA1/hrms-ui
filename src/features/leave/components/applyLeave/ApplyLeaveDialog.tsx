@@ -337,7 +337,15 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
 
   return (
     <LeaveDialogRoot open={open} onOpenChange={handleOpenChange}>
-      <LeaveDialogContent size="xl" describedBy={subtitleId} className="max-h-[min(90vh,calc(100dvh-2rem))]">
+      <LeaveDialogContent
+        size="xl"
+        describedBy={subtitleId}
+        className={cn(
+          'max-h-[min(90vh,calc(100dvh-2rem))]',
+          emailLayout &&
+            'max-lg:top-auto max-lg:right-0 max-lg:bottom-0 max-lg:left-0 max-lg:max-h-[min(94dvh,calc(100dvh-3.25rem))] max-lg:w-full max-lg:max-w-none max-lg:translate-x-0 max-lg:translate-y-0 max-lg:rounded-b-none max-lg:rounded-t-2xl',
+        )}
+      >
         <LeaveDialogHeader
           title={
             emailLayout
@@ -358,11 +366,18 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
           subtitleId={subtitleId}
           icon={onBehalf ? UserRound : CalendarPlus}
         />
-        <LeaveDialogBody className="flex min-h-0 flex-1 flex-col overflow-hidden bg-hrms-muted-bg/25 p-0">
+        <LeaveDialogBody
+          className={cn(
+            'flex min-h-0 flex-1 flex-col bg-hrms-muted-bg/25 p-0',
+            emailLayout ? 'max-lg:overflow-y-auto lg:overflow-hidden' : 'overflow-hidden',
+          )}
+        >
           <div
             className={cn(
-              'grid min-h-0 flex-1 grid-cols-1 items-stretch',
-              emailLayout ? 'lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.9fr)]' : 'lg:grid-cols-[1.15fr_1fr]',
+              'grid min-w-0 grid-cols-1',
+              emailLayout
+                ? 'max-lg:auto-rows-auto lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.9fr)] lg:items-stretch'
+                : 'min-h-0 flex-1 items-stretch lg:grid-cols-[1.15fr_1fr]',
             )}
           >
             {emailLayout ? (
@@ -410,8 +425,8 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
             )}
             <div
               className={cn(
-                'min-h-0 overflow-y-auto overscroll-contain border-t border-hrms-border/70 bg-hrms-muted-bg/20 lg:border-t-0 lg:border-l',
-                emailLayout ? 'p-4 sm:p-5' : 'bg-hrms-muted-bg/30 p-5',
+                'min-w-0 border-t border-hrms-border/70 bg-hrms-muted-bg/20 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:border-t-0 lg:border-l',
+                emailLayout ? 'p-3 sm:p-5' : 'min-h-0 overflow-y-auto overscroll-contain bg-hrms-muted-bg/30 p-5',
               )}
             >
               {summaryPanel}
@@ -463,7 +478,7 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
               primaryLabel={
                 emailLayout
                   ? onBehalf
-                    ? 'Send email on behalf'
+                    ? 'Send on behalf'
                     : 'Send email'
                   : onBehalf
                     ? 'Send on behalf'

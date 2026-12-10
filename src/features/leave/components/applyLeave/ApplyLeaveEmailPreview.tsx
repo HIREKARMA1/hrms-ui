@@ -70,7 +70,8 @@ export function ApplyLeaveEmailPreview({
       <div className="px-3 py-3 font-sans text-[13px] leading-relaxed text-gray-800">
         <p className="mb-3">Dear Team,</p>
         <p className="mb-3 whitespace-pre-wrap break-words">{body}</p>
-        <table className="mb-4 w-full border-collapse border border-gray-200 text-left">
+        <div className="-mx-1 mb-4 overflow-x-auto px-1">
+        <table className="w-full min-w-[14rem] border-collapse border border-gray-200 text-left">
           <tbody>
             <PreviewTableRow label="Leave type" value={typeCell} />
             <PreviewTableRow label="Dates" value={dateRange} />
@@ -78,6 +79,7 @@ export function ApplyLeaveEmailPreview({
             <PreviewTableRow label="Days" value={days} />
           </tbody>
         </table>
+        </div>
         <p>
           Regards,
           <br />
