@@ -1,11 +1,14 @@
 import type { Dispatch, SetStateAction } from 'react'
 
-import type { OfficeHolidayInput, OfficeHolidayType } from '../../types/officeCalendar'
+import { DatePicker } from '@/components/ui/date-picker'
 import { OFFICE_HOLIDAY_NOTIFY_INELIGIBLE_HINT } from '@/features/leave/utils/holidayNotifyEligibility'
 
+import type { OfficeHolidayInput, OfficeHolidayType } from '../../types/officeCalendar'
 import { OFFICE_HOLIDAY_TYPES } from '../../utils/officeHolidayForm'
 
 const fieldClass = 'mt-1 h-10 w-full rounded-xl border border-hrms-border px-3 text-hrms-navy'
+const datePickerClass =
+  'mt-1 rounded-xl border-hrms-border text-hrms-navy font-normal shadow-none hover:bg-white'
 
 type OfficeHolidayFormFieldsProps = {
   draft: OfficeHolidayInput
@@ -25,13 +28,32 @@ export function OfficeHolidayFormFields({ draft, setDraft }: OfficeHolidayFormFi
         />
       </label>
       <label className="text-sm text-hrms-text-secondary">
-        Date
-        <input
-          type="date"
-          className={fieldClass}
+        Start date
+        <DatePicker
+          id="office-holiday-start-date"
           value={draft.date}
-          onChange={(event) => setDraft((state) => ({ ...state, date: event.target.value }))}
-          required
+          placeholder="Pick start date"
+          popoverModal
+          className={datePickerClass}
+          onChange={(date) => {
+            setDraft((state) => {
+              const end = (state.endDate ?? '').slice(0, 10)
+              const nextEnd = !end || end < date ? date : state.endDate
+              return { ...state, date, endDate: nextEnd }
+            })
+          }}
+        />
+      </label>
+      <label className="text-sm text-hrms-text-secondary">
+        End date
+        <DatePicker
+          id="office-holiday-end-date"
+          value={draft.endDate ?? draft.date}
+          minDate={draft.date || undefined}
+          placeholder="Pick end date"
+          popoverModal
+          className={datePickerClass}
+          onChange={(endDate) => setDraft((state) => ({ ...state, endDate }))}
         />
       </label>
       <label className="text-sm text-hrms-text-secondary">

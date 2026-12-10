@@ -6,6 +6,9 @@ import type {
 } from '../context/officeCalendarContext'
 import type { OfficeCalendarPageTabId } from '../hooks/useOfficeCalendarPageTabs'
 import type { OfficeCalendarEvent, OfficeHoliday, OfficeHolidayInput } from '../types/officeCalendar'
+import { useOptionalFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess'
+
+import { OfficeCalendarHolidaysTab } from './OfficeCalendarHolidaysTab'
 import { OfficeCalendarOverviewTab } from './OfficeCalendarOverviewTab'
 import { OfficeCalendarScheduleTab } from './OfficeCalendarScheduleTab'
 
@@ -36,10 +39,13 @@ export function OfficeCalendarTabSection({
   holidays,
   visibleEvents,
   canViewOverview,
+  isReadOnlyHolidays,
   canCreateEvents,
   goToTab,
   onCreateEvent,
   onOpenEvent,
+  onSaveHoliday,
+  onDeleteHoliday,
   eventsSource,
   holidaysSource,
   onVisibleEventYearChange,
@@ -47,6 +53,9 @@ export function OfficeCalendarTabSection({
   onEventSearchQueryChange,
   eventSearchFetching,
 }: OfficeCalendarTabSectionProps) {
+  const { canAccess } = useOptionalFeatureAccess()
+  const canViewHolidays = canAccess('calendar.holidays')
+
   return (
     <section aria-label={activeTab} className="min-h-0 w-full rounded-xl bg-transparent">
       {activeTab === 'Overview' && canViewOverview ? (
@@ -75,6 +84,19 @@ export function OfficeCalendarTabSection({
           onEventSearchQueryChange={onEventSearchQueryChange}
           eventSearchFetching={eventSearchFetching}
         />
+      ) : null}
+      {activeTab === 'Holidays' && canViewHolidays ? (
+        <OfficeCalendarHolidaysTab
+          holidays={holidays}
+          readOnly={isReadOnlyHolidays}
+          onSave={onSaveHoliday}
+          onDelete={onDeleteHoliday}
+        />
+      ) : null}
+      {activeTab === 'Holidays' && !canViewHolidays ? (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          You do not have permission to view company holidays.
+        </p>
       ) : null}
     </section>
   )
