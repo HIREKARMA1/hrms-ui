@@ -7,10 +7,14 @@ import { useState } from 'react'
 import { cn } from '@/lib/utils'
 
 import type { BackendLeaveComposePreview } from '../../api/leaveApi.types'
+import { LEAVE_APPLY_MAIL_SUBJECT_MAX_LENGTH } from '../../utils/leaveApplyMailSubject'
 
 type ApplyLeaveComposeHeaderProps = {
   preview: BackendLeaveComposePreview | null | undefined
   subject: string
+  onSubjectChange: (value: string) => void
+  subjectRequired?: boolean
+  subjectError?: string | null
   loading?: boolean
   enabled?: boolean
   errorMessage?: string | null
@@ -28,14 +32,21 @@ function ComposeRow({
   label,
   children,
   valueClassName,
+  align = 'center',
 }: {
   label: string
   children: React.ReactNode
   valueClassName?: string
+  align?: 'center' | 'start'
 }) {
   return (
-    <div className="grid grid-cols-[3.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 border-b border-hrms-border/40 py-2.5 last:border-b-0">
-      <span className="pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-hrms-text-muted">
+    <div
+      className={cn(
+        'grid grid-cols-[4.25rem_minmax(0,1fr)] gap-x-4 border-b border-hrms-border/45 py-2.5 last:border-b-0 sm:grid-cols-[5rem_minmax(0,1fr)]',
+        align === 'start' ? 'items-start' : 'items-center',
+      )}
+    >
+      <span className="text-[11px] font-semibold uppercase tracking-wide text-hrms-text-muted">
         {label}
       </span>
       <div className={cn('min-w-0 text-sm text-hrms-text', valueClassName)}>{children}</div>
@@ -101,6 +112,9 @@ function RecipientChips({
 export function ApplyLeaveComposeHeader({
   preview,
   subject,
+  onSubjectChange,
+  subjectRequired = false,
+  subjectError,
   loading,
   enabled = true,
   errorMessage,
@@ -117,9 +131,9 @@ export function ApplyLeaveComposeHeader({
       : '—'
 
   return (
-    <div className="border-b border-hrms-border/70 px-4 pb-1 pt-3 sm:px-5 sm:pt-4">
-      <ComposeRow label="From">
-        <span className="break-words">{fromDisplay}</span>
+    <div className="border-b border-hrms-border/70 px-3 pb-1 pt-3 sm:px-5 sm:pt-4">
+      <ComposeRow label="From" align="start">
+        <span className="break-words leading-snug pt-0.5">{fromDisplay}</span>
       </ComposeRow>
       <ComposeRow label="To">
         <RecipientChips emails={preview?.to ?? []} loading={loading} />
@@ -128,7 +142,43 @@ export function ApplyLeaveComposeHeader({
         <RecipientChips emails={preview?.cc ?? []} loading={loading} maxCollapsed={2} />
       </ComposeRow>
       <ComposeRow label="Subject" valueClassName="font-medium text-hrms-navy">
-        {subject || 'Leave request'}
+        <div className="space-y-1">
+          <span className="sr-only">
+            Subject{subjectRequired ? ' (required)' : ''}
+          </span>
+          <input
+            id="leave-mail-subject"
+            type="text"
+            readOnly={false}
+            required={subjectRequired}
+            aria-required={subjectRequired}
+            aria-invalid={subjectError ? true : undefined}
+            aria-describedby={subjectError ? 'leave-mail-subject-error' : undefined}
+            autoComplete="off"
+            spellCheck={false}
+            className={cn(
+              'relative z-10 h-9 w-full cursor-text rounded-lg border bg-white px-3 text-sm font-medium text-hrms-navy shadow-sm outline-none transition placeholder:text-hrms-text-muted focus:ring-2 focus:ring-hrms-primary/20',
+              subjectError
+                ? 'border-hrms-danger focus:border-hrms-danger'
+                : 'border-hrms-border/70 focus:border-hrms-primary/50',
+            )}
+            value={subject}
+            maxLength={LEAVE_APPLY_MAIL_SUBJECT_MAX_LENGTH}
+            onChange={(event) => onSubjectChange(event.target.value)}
+            aria-label="Email subject"
+            placeholder="Enter email subject"
+          />
+          {subjectRequired ? (
+            <span className="text-[11px] text-hrms-text-muted">
+              Required <span className="text-hrms-danger">*</span>
+            </span>
+          ) : null}
+          {subjectError ? (
+            <p id="leave-mail-subject-error" className="text-xs text-hrms-danger" role="alert">
+              {subjectError}
+            </p>
+          ) : null}
+        </div>
       </ComposeRow>
       {errorMessage ? (
         <p className="pb-2 text-xs text-hrms-danger">{errorMessage}</p>

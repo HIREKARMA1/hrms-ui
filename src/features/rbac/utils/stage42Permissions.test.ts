@@ -49,6 +49,7 @@ const SEEDED_CODES = new Set([
   'calendar:create',
   'calendar:update',
   'calendar:delete',
+  'calendar:notify',
   'calendar:configure',
   'leads:analytics',
   'leads:assign',
@@ -143,6 +144,7 @@ describe('FEATURE_PERMISSION_MAP', () => {
     expect(FEATURE_PERMISSION_MAP['calendar.create']).toBe('calendar:create')
     expect(FEATURE_PERMISSION_MAP['calendar.update']).toBe('calendar:update')
     expect(FEATURE_PERMISSION_MAP['calendar.delete']).toBe('calendar:delete')
+    expect(FEATURE_PERMISSION_MAP['calendar.notify']).toBe('calendar:notify')
     expect(FEATURE_PERMISSION_MAP['calendar.weeklyOff']).toBe('calendar:read')
     expect(FEATURE_PERMISSION_MAP['calendar.weeklyOff.configure']).toBe('calendar:configure')
     expect(FEATURE_PERMISSION_MAP['attendance.biometric.devices']).toBe('biometric:manage_devices')

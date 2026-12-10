@@ -22,6 +22,8 @@ type ApprovalsLeaveTableProps = {
   onApprove: (id: string) => void
   onReject: (id: string) => void
   busyId: string | null
+  /** When set, Approve/Reject only show for ids in this set (server queue). */
+  actionableIds?: ReadonlySet<string>
 }
 
 export function ApprovalsLeaveTable({
@@ -31,6 +33,7 @@ export function ApprovalsLeaveTable({
   onApprove,
   onReject,
   busyId,
+  actionableIds,
 }: ApprovalsLeaveTableProps) {
   const permissions = useLeavePermissions()
   if (rows.length === 0) {
@@ -91,7 +94,8 @@ export function ApprovalsLeaveTable({
                 <td className="px-4 py-3 text-right" onClick={(event) => event.stopPropagation()}>
                   <div className="flex flex-wrap items-center justify-end gap-2">
                     <RowLinkButton onClick={() => onView(row)}>View</RowLinkButton>
-                    {permissions.canApprove ? (
+                    {permissions.canApprove &&
+                    (actionableIds ? actionableIds.has(row.id) : row.status === 'Pending') ? (
                       <>
                         <ApproveRowButton disabled={busyId === row.id} onClick={() => onApprove(row.id)} />
                         <RejectRowButton disabled={busyId === row.id} onClick={() => onReject(row.id)} />

@@ -110,6 +110,7 @@ export type FeatureAccessKey =
   | 'calendar.create'
   | 'calendar.update'
   | 'calendar.delete'
+  | 'calendar.notify'
   | 'calendar.weeklyOff'
   | 'calendar.weeklyOff.configure'
   | 'calendar.manage'

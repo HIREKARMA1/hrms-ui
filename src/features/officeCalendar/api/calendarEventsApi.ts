@@ -8,7 +8,12 @@ import type {
   CreateCalendarEventRequest,
   UpdateCalendarEventRequest,
 } from '../types/api/calendarEventCreate.types'
+import type {
+  CalendarEventNotifyRequest,
+  CalendarEventNotifyResult,
+} from '../types/api/calendarEventNotify.types'
 import type { CalendarEventsListData } from '../types/api/calendarEventsList.types'
+import { normalizeCalendarEventNotifyResult } from '../utils/normalizeCalendarEventNotifyResult'
 import type { OfficeCalendarEvent } from '../types/officeCalendar'
 import { calendarEventsListQuery } from '../utils/calendarEventYearBounds'
 import { mapApiCalendarEventToOfficeEvent } from '../utils/mapApiCalendarEventToOfficeEvent'
@@ -78,6 +83,15 @@ export const calendarEventsApi = baseApi.injectEndpoints({
         { type: 'CalendarEvent', id: `LIST-${listYearFromIso(arg.body.startAt)}` },
       ],
     }),
+    notifyCalendarEvent: build.mutation<CalendarEventNotifyResult, CalendarEventNotifyRequest>({
+      query: ({ id, resend }) => ({
+        url: `/calendar/events/${encodeURIComponent(id)}/notify`,
+        method: 'POST',
+        body: resend ? { resend: true } : {},
+      }),
+      transformResponse: (response: ApiResponse<unknown>) =>
+        normalizeCalendarEventNotifyResult(unwrapData(response)),
+    }),
     deleteCalendarEvent: build.mutation<null, { id: string; listYear: number }>({
       query: ({ id }) => ({
         url: `/calendar/events/${encodeURIComponent(id)}`,
@@ -103,4 +117,5 @@ export const {
   useCreateCalendarEventMutation,
   useUpdateCalendarEventMutation,
   useDeleteCalendarEventMutation,
+  useNotifyCalendarEventMutation,
 } = calendarEventsApi

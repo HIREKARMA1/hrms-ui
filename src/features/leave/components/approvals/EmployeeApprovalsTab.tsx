@@ -81,6 +81,7 @@ export function EmployeeApprovalsTab({ viewer }: EmployeeApprovalsTabProps) {
           if (row) setAction({ mode: 'reject', request: workflowRequest(row) })
         }}
         busyId={busyId}
+        actionableIds={actionableLeaveIds}
       />
       <ApproveRejectDialog
         open={Boolean(action)}

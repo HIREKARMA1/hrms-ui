@@ -48,6 +48,6 @@ export function useApprovalsPendingLeave(mockRows: LeaveRequest[]) {
     employeeLinkRequired,
     skippedNoEmployeeLink,
     workflowQueueInfoMessage: skippedNoEmployeeLink ? WORKFLOW_QUEUE_NO_EMPLOYEE_LINK_MESSAGE : null,
-    refetch: canFetch ? () => void refetch() : undefined,
+    refetch: canFetch ? () => refetch() : undefined,
   }
 }
