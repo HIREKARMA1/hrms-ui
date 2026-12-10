@@ -8,7 +8,10 @@ import { configureStore } from '@reduxjs/toolkit'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { authReducer } from '@/features/auth/store/authSlice'
-import { FEATURE_PERMISSION_MAP } from '@/features/rbac/services/permissionAdapter'
+import {
+  canAccessFeature,
+  FEATURE_PERMISSION_MAP,
+} from '@/features/rbac/services/permissionAdapter'
 import { baseApi, setSessionEnding } from '@/services/api/baseApi'
 
 import {
@@ -119,7 +122,14 @@ describe('permission mapping', () => {
     expect(FEATURE_PERMISSION_MAP['users.create']).toBe('users:create')
     expect(FEATURE_PERMISSION_MAP['users.update']).toBe('users:update')
     expect(FEATURE_PERMISSION_MAP['users.deactivate']).toBe('users:deactivate')
+    expect(FEATURE_PERMISSION_MAP['users.activate']).toBe('users:activate')
     expect(FEATURE_PERMISSION_MAP['users.assignRoles']).toBe('users:assign_roles')
+  })
+
+  it('users.activate is allowed with users:deactivate (reactivate lifecycle)', () => {
+    expect(canAccessFeature('users.activate', 'HR_ADMIN', ['users:deactivate'])).toBe(true)
+    expect(canAccessFeature('users.activate', 'HR_ADMIN', ['users:activate'])).toBe(true)
+    expect(canAccessFeature('users.activate', 'HR_ADMIN', ['users:update'])).toBe(false)
   })
 })
 
@@ -636,6 +646,26 @@ describe('deactivate user', () => {
     release(jsonResponse(200, envelope({ ...USER, isActive: false }, 'User deactivated')))
     expect(await first).toBe('ok')
     expect(calls).toHaveLength(1)
+  })
+})
+
+describe('activate user', () => {
+  it('reactivates and updates caches', async () => {
+    const active = { ...USER, isActive: true }
+    const calls = stubFetch(() => jsonResponse(200, envelope(active, 'User activated')))
+    const store = makeStore()
+    const result = await store.dispatch(usersApi.endpoints.activateUser.initiate('user-1')).unwrap()
+    expect(result.isActive).toBe(true)
+    expect(calls[0].method).toBe('PATCH')
+    expect(pathOf(calls[0])).toBe('/users/user-1/activate')
+  })
+
+  it('treats already-active as success (idempotent message from server)', async () => {
+    stubFetch(() => jsonResponse(200, envelope(USER, 'User already active')))
+    const result = await makeStore()
+      .dispatch(usersApi.endpoints.activateUser.initiate('user-1'))
+      .unwrap()
+    expect(result.isActive).toBe(true)
   })
 })
 

@@ -132,6 +132,18 @@ export const usersApi = baseApi.injectEndpoints({
       ],
     }),
 
+    activateUser: build.mutation<BackendUser, string>({
+      query: (id) => ({
+        url: `/users/${encodeURIComponent(id)}/activate`,
+        method: 'PATCH',
+      }),
+      transformResponse: (response: ApiResponse<BackendUser>) => unwrapData(response),
+      invalidatesTags: (_result, _error, id) => [
+        { type: 'User', id },
+        { type: 'User', id: 'LIST' },
+      ],
+    }),
+
     assignUserRoles: build.mutation<
       BackendUser,
       { id: string; body: AssignUserRolesBody }
@@ -168,6 +180,7 @@ export const {
   useCreateUserMutation,
   useUpdateUserMutation,
   useDeactivateUserMutation,
+  useActivateUserMutation,
   useAssignUserRolesMutation,
   useRemoveUserRoleMutation,
 } = usersApi

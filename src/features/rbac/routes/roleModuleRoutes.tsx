@@ -10,6 +10,7 @@ import { DailyAttendancePage } from '@/features/attendance/pages/DailyAttendance
 import { OvertimePage } from '@/features/attendance/pages/OvertimePage'
 import { RegularizationPage } from '@/features/attendance/pages/RegularizationPage'
 import { WeeklyOffPage } from '@/features/attendance/pages/WeeklyOffPage'
+import { WfhDaysPage } from '@/features/wfh/pages/WfhDaysPage'
 import { EmployeeDirectoryPage } from '@/features/employees/pages/EmployeeDirectoryPage'
 import { EmployeeDocumentsPage } from '@/features/employees/pages/EmployeeDocumentsPage'
 import { EmployeeOverviewPage } from '@/features/employees/pages/EmployeeOverviewPage'
@@ -257,6 +258,15 @@ export function createOrgRoleModuleRoutes(prefix: RolePrefix): ReactElement[] {
       element={
         <RequireAccess feature="attendance.weeklyOff" featureLabel="Weekly Off Management">
           <WeeklyOffPage />
+        </RequireAccess>
+      }
+    />,
+    <Route
+      key={`${prefix}-attendance-wfh`}
+      path={`/${prefix}/attendance/wfh`}
+      element={
+        <RequireAccess feature="attendance.wfh" featureLabel="Work From Home Days">
+          <WfhDaysPage />
         </RequireAccess>
       }
     />,

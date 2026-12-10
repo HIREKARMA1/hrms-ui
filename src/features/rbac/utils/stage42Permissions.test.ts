@@ -82,6 +82,7 @@ const SEEDED_CODES = new Set([
   'users:assign_roles',
   'users:create',
   'users:deactivate',
+  'users:activate',
   'users:read',
   'users:update',
   'users:create',

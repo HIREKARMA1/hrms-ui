@@ -4,7 +4,7 @@
 
 import type { LeavePageTabId } from '../hooks/useLeavePageTabs'
 
-export type HrRequestsSegment = 'action' | 'all' | 'encashment' | 'compoff'
+export type HrRequestsSegment = 'action' | 'all' | 'wfh' | 'encashment' | 'compoff'
 
 export type LeavePageNavIntent = {
   tab: LeavePageTabId

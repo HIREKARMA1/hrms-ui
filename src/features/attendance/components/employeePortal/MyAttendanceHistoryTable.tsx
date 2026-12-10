@@ -1,5 +1,6 @@
 import { Eye } from 'lucide-react'
 
+import { WfhDayChip } from '@/features/wfh/components/WfhDayChip'
 import { cn } from '@/lib/utils'
 
 import type { AttendanceDayRecord } from '../../types/api/attendanceReport.types'
@@ -32,7 +33,9 @@ function PunchChips({ day }: { day: AttendanceDayRecord }) {
           key={`${p.punchTime}-${i}`}
           className="rounded-lg bg-[#F0FDFA] px-2 py-1 text-xs font-semibold text-[#0F766E]"
         >
-          <span className="text-[11px] font-bold">PUNCH</span>{' '}
+          <span className="text-[11px] font-bold">
+            {day.workMode === 'WFH' ? (p.punchType === 'OUT' ? 'WEB OUT' : 'WEB IN') : 'PUNCH'}
+          </span>{' '}
           {formatAttendanceTime(p.punchTime)}
         </span>
       ))}
@@ -81,6 +84,9 @@ export function MyAttendanceHistoryTable({ days, onDaySelect }: MyAttendanceHist
                     <div className="font-semibold text-navy">{formatAttendanceDate(day.date)}</div>
                     {day.weekday ? (
                       <div className="text-[12px] text-text-secondary">{day.weekday}</div>
+                    ) : null}
+                    {day.workMode === 'WFH' ? (
+                      <WfhDayChip className="mt-1" title={day.wfh?.reason} />
                     ) : null}
                   </td>
                   <td className={tdClass}>

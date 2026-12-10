@@ -56,6 +56,8 @@ export type FeatureAccessKey =
   | 'attendance.regularization.my'
   | 'attendance.overtime'
   | 'attendance.weeklyOff'
+  /** HR / super admin: mark company work-from-home days. */
+  | 'attendance.wfh'
   | 'attendance.holidays'
   | 'attendance.reports'
   /** Self-service GET /attendance/me (employee workspace; no HR report permission). */
@@ -70,6 +72,7 @@ export type FeatureAccessKey =
   | 'users.create'
   | 'users.update'
   | 'users.deactivate'
+  | 'users.activate'
   | 'users.assignRoles'
   | 'module.roles'
   | 'roles.create'

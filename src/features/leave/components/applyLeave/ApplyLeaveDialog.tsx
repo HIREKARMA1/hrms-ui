@@ -3,9 +3,10 @@
  * HR “apply on behalf” reuses the same form, preview, and footer patterns.
  */
 
-import { CalendarPlus, UserRound } from 'lucide-react'
+import { CalendarPlus, House, UserRound } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import { ApplyWfhPanel } from '@/features/wfh/components/ApplyWfhPanel'
 import { cn } from '@/lib/utils'
 
 import type { LeaveEmployee } from '../../types/employee'
@@ -34,10 +35,7 @@ import {
 } from '../../utils/leaveApplyMailSubject'
 import { LEAVE_TYPE_LABELS } from '../../constants/leaveTypeCodes'
 import { ApplyLeaveComposeCard } from './ApplyLeaveComposeCard'
-import {
-  ApplyLeaveComposeHeader,
-  leaveComposeNotifyToEmpty,
-} from './ApplyLeaveComposeHeader'
+import { ApplyLeaveComposeHeader, leaveComposeNotifyToEmpty } from './ApplyLeaveComposeHeader'
 import { ApplyLeaveFormColumn } from './ApplyLeaveFormColumn'
 import { ApplyLeaveSummaryPanel } from './ApplyLeaveSummaryPanel'
 import { OnBehalfEmployeeSection } from './onBehalf/OnBehalfEmployeeSection'
@@ -67,6 +65,8 @@ type ApplyLeaveDialogProps = {
     value: string
     onChange: (employeeId: string) => void
   }
+  /** Called after a work-from-home request was sent (the dialog closes itself). */
+  onWfhSubmitted?: () => void
 }
 
 export type ApplyLeaveSubmitInput = {
@@ -104,6 +104,7 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
     composePreview,
     composePreviewLoading,
     composePreviewError,
+    onWfhSubmitted,
   } = props
   const onBehalf = Boolean(hrEmployeePicker)
   const state = useApplyLeaveDialogState(
@@ -119,11 +120,14 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
 
   const [validationAttempted, setValidationAttempted] = useState(false)
   const [mailSubject, setMailSubject] = useState('')
+  const [requestKind, setRequestKind] = useState<'leave' | 'wfh'>('leave')
+  const wfhAvailable = !onBehalf
 
   useEffect(() => {
     if (!open) {
       setValidationAttempted(false)
       setMailSubject('')
+      setRequestKind('leave')
     }
   }, [open])
 
@@ -147,7 +151,8 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
   const leaveTypeLabel = useMemo(() => {
     if (!state.leaveTypeCode) return undefined
     return (
-      LEAVE_TYPE_LABELS[state.leaveTypeCode as keyof typeof LEAVE_TYPE_LABELS] ?? state.leaveTypeCode
+      LEAVE_TYPE_LABELS[state.leaveTypeCode as keyof typeof LEAVE_TYPE_LABELS] ??
+      state.leaveTypeCode
     )
   }, [state.leaveTypeCode])
 
@@ -163,9 +168,7 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
     const normalizedSubject = emailLayout ? normalizeLeaveMailSubject(mailSubject) : ''
     const outcome = await onSubmit({
       ...state.submitPayload,
-      ...(emailLayout
-        ? { mailSubject: normalizedSubject, requireMailSubject: true as const }
-        : {}),
+      ...(emailLayout ? { mailSubject: normalizedSubject, requireMailSubject: true as const } : {}),
     })
     if (outcome === false) return
     resetForm()
@@ -179,25 +182,28 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
   const displayErrorCount = displayPreview?.errors.length ?? 0
   const hasReason = Boolean(state.reason.trim())
   const primaryDisabled =
-    !state.preview ||
-    displayErrorCount > 0 ||
-    !hasReason ||
-    (emailLayout && !hasSubject)
+    !state.preview || displayErrorCount > 0 || !hasReason || (emailLayout && !hasSubject)
 
   const markValidationAttempted = useCallback(() => setValidationAttempted(true), [])
 
   const focusDatesSection = useCallback(() => {
-    document.getElementById('apply-leave-dates-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    document
+      .getElementById('apply-leave-dates-section')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     requestAnimationFrame(() => document.getElementById('from-date')?.focus())
   }, [])
 
   const focusReasonSection = useCallback(() => {
-    document.getElementById('apply-leave-notes-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    document
+      .getElementById('apply-leave-notes-section')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     requestAnimationFrame(() => document.getElementById('leave-reason')?.focus())
   }, [])
 
   const focusSubjectField = useCallback(() => {
-    document.getElementById('leave-mail-subject')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    document
+      .getElementById('leave-mail-subject')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     requestAnimationFrame(() => document.getElementById('leave-mail-subject')?.focus())
   }, [])
 
@@ -310,9 +316,7 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
       layout={emailLayout ? 'rail' : 'classic'}
       composeSubject={emailLayout && hasSubject ? mailSubject.trim() : undefined}
       notifyToEmpty={
-        emailLayout
-          ? leaveComposeNotifyToEmpty(composePreview, composePreviewLoading)
-          : false
+        emailLayout ? leaveComposeNotifyToEmpty(composePreview, composePreviewLoading) : false
       }
       notifyLoadError={emailLayout ? composePreviewError : null}
       notifyWorkflow={emailLayout}
@@ -366,37 +370,95 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
           subtitleId={subtitleId}
           icon={onBehalf ? UserRound : CalendarPlus}
         />
-        <LeaveDialogBody
-          className={cn(
-            'flex min-h-0 flex-1 flex-col bg-hrms-muted-bg/25 p-0',
-            emailLayout ? 'max-lg:overflow-y-auto lg:overflow-hidden' : 'overflow-hidden',
-          )}
-        >
-          <div
-            className={cn(
-              'grid min-w-0 grid-cols-1',
-              emailLayout
-                ? 'max-lg:auto-rows-auto lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.9fr)] lg:items-stretch'
-                : 'min-h-0 flex-1 items-stretch lg:grid-cols-[1.15fr_1fr]',
-            )}
-          >
-            {emailLayout ? (
-              <ApplyLeaveComposeCard
-                chrome={
-                  <>
-                    <ApplyLeaveComposeHeader
-                      enabled
-                      preview={composePreview}
-                      subject={mailSubject}
-                      onSubjectChange={handleSubjectChange}
-                      subjectRequired
-                      subjectError={subjectError}
-                      loading={composePreviewLoading}
-                      errorMessage={composePreviewError}
-                    />
+        {wfhAvailable ? (
+          <div className="flex shrink-0 border-b border-hrms-border bg-white px-4 py-2 sm:px-6">
+            <div
+              role="tablist"
+              aria-label="Request type"
+              className="inline-flex rounded-xl bg-hrms-muted-bg p-1"
+            >
+              {(
+                [
+                  { value: 'leave', label: 'Leave', icon: CalendarPlus },
+                  { value: 'wfh', label: 'Work from home', icon: House },
+                ] as const
+              ).map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={requestKind === option.value}
+                  onClick={() => setRequestKind(option.value)}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
+                    requestKind === option.value
+                      ? 'bg-white text-hrms-navy shadow-sm'
+                      : 'text-hrms-text-muted hover:text-hrms-navy',
+                  )}
+                >
+                  <option.icon className="h-4 w-4" aria-hidden />
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        {wfhAvailable && requestKind === 'wfh' ? (
+          <ApplyWfhPanel
+            onSubmitted={() => {
+              onWfhSubmitted?.()
+              handleOpenChange(false)
+            }}
+          />
+        ) : (
+          <>
+            <LeaveDialogBody
+              className={cn(
+                'flex min-h-0 flex-1 flex-col bg-hrms-muted-bg/25 p-0',
+                emailLayout ? 'max-lg:overflow-y-auto lg:overflow-hidden' : 'overflow-hidden',
+              )}
+            >
+              <div
+                className={cn(
+                  'grid min-w-0 grid-cols-1',
+                  emailLayout
+                    ? 'max-lg:auto-rows-auto lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.9fr)] lg:items-stretch'
+                    : 'min-h-0 flex-1 items-stretch lg:grid-cols-[1.15fr_1fr]',
+                )}
+              >
+                {emailLayout ? (
+                  <ApplyLeaveComposeCard
+                    chrome={
+                      <>
+                        <ApplyLeaveComposeHeader
+                          enabled
+                          preview={composePreview}
+                          subject={mailSubject}
+                          onSubjectChange={handleSubjectChange}
+                          subjectRequired
+                          subjectError={subjectError}
+                          loading={composePreviewLoading}
+                          errorMessage={composePreviewError}
+                        />
+                        {onBehalf && hrEmployeePicker ? (
+                          <OnBehalfEmployeeSection
+                            variant="inline"
+                            options={hrEmployeePicker.options}
+                            value={hrEmployeePicker.value}
+                            onChange={hrEmployeePicker.onChange}
+                            employee={employee}
+                            submitterName={submitterName}
+                          />
+                        ) : null}
+                      </>
+                    }
+                  >
+                    <ApplyLeaveFormColumn {...formColumnProps} />
+                  </ApplyLeaveComposeCard>
+                ) : (
+                  <div className="min-h-0 overflow-y-auto overscroll-contain border-b border-hrms-border bg-white lg:border-b-0 lg:border-r">
                     {onBehalf && hrEmployeePicker ? (
                       <OnBehalfEmployeeSection
-                        variant="inline"
                         options={hrEmployeePicker.options}
                         value={hrEmployeePicker.value}
                         onChange={hrEmployeePicker.onChange}
@@ -404,94 +466,82 @@ export function ApplyLeaveDialog(props: ApplyLeaveDialogProps) {
                         submitterName={submitterName}
                       />
                     ) : null}
-                  </>
-                }
-              >
-                <ApplyLeaveFormColumn {...formColumnProps} />
-              </ApplyLeaveComposeCard>
-            ) : (
-              <div className="min-h-0 overflow-y-auto overscroll-contain border-b border-hrms-border bg-white lg:border-b-0 lg:border-r">
-                {onBehalf && hrEmployeePicker ? (
-                  <OnBehalfEmployeeSection
-                    options={hrEmployeePicker.options}
-                    value={hrEmployeePicker.value}
-                    onChange={hrEmployeePicker.onChange}
-                    employee={employee}
-                    submitterName={submitterName}
-                  />
-                ) : null}
-                <ApplyLeaveFormColumn {...formColumnProps} layout="classic" />
-              </div>
-            )}
-            <div
-              className={cn(
-                'min-w-0 border-t border-hrms-border/70 bg-hrms-muted-bg/20 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:border-t-0 lg:border-l',
-                emailLayout ? 'p-3 sm:p-5' : 'min-h-0 overflow-y-auto overscroll-contain bg-hrms-muted-bg/30 p-5',
-              )}
-            >
-              {summaryPanel}
-            </div>
-          </div>
-        </LeaveDialogBody>
-        <LeaveDialogFooter className="bg-white">
-          <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-              <p
-                className={cn(
-                  footerStatus.tone === 'error' && 'text-hrms-danger',
-                  footerStatus.tone === 'warning' && 'text-amber-900',
-                  footerStatus.tone === 'success' && 'text-hrms-success',
-                  footerStatus.tone === 'muted' && 'text-hrms-text-muted',
+                    <ApplyLeaveFormColumn {...formColumnProps} layout="classic" />
+                  </div>
                 )}
-              >
-                {footerStatus.message}
-              </p>
-              {footerStatus.jumpTo === 'dates' ? (
-                <button
-                  type="button"
-                  className="font-semibold text-hrms-primary underline-offset-2 hover:underline"
-                  onClick={focusDatesSection}
+                <div
+                  className={cn(
+                    'min-w-0 border-t border-hrms-border/70 bg-hrms-muted-bg/20 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:border-t-0 lg:border-l',
+                    emailLayout
+                      ? 'p-3 sm:p-5'
+                      : 'min-h-0 overflow-y-auto overscroll-contain bg-hrms-muted-bg/30 p-5',
+                  )}
                 >
-                  Go to dates
-                </button>
-              ) : null}
-              {footerStatus.jumpTo === 'subject' ? (
-                <button
-                  type="button"
-                  className="font-semibold text-hrms-primary underline-offset-2 hover:underline"
-                  onClick={focusSubjectField}
-                >
-                  Go to subject
-                </button>
-              ) : null}
-              {footerStatus.jumpTo === 'reason' ? (
-                <button
-                  type="button"
-                  className="font-semibold text-hrms-primary underline-offset-2 hover:underline"
-                  onClick={focusReasonSection}
-                >
-                  Go to reason
-                </button>
-              ) : null}
-            </div>
-            <LeaveDialogFooterActions
-              primaryLabel={
-                emailLayout
-                  ? onBehalf
-                    ? 'Send on behalf'
-                    : 'Send email'
-                  : onBehalf
-                    ? 'Send on behalf'
-                    : 'Send request'
-              }
-              loading={saving}
-              primaryDisabled={primaryDisabled}
-              primaryDisabledTitle={submitDisabledTitle}
-              onDisabledPrimaryPress={handleDisabledSubmit}
-              onPrimary={() => void handlePrimary()}
-            />
-          </div>
-        </LeaveDialogFooter>
+                  {summaryPanel}
+                </div>
+              </div>
+            </LeaveDialogBody>
+            <LeaveDialogFooter className="bg-white">
+              <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                  <p
+                    className={cn(
+                      footerStatus.tone === 'error' && 'text-hrms-danger',
+                      footerStatus.tone === 'warning' && 'text-amber-900',
+                      footerStatus.tone === 'success' && 'text-hrms-success',
+                      footerStatus.tone === 'muted' && 'text-hrms-text-muted',
+                    )}
+                  >
+                    {footerStatus.message}
+                  </p>
+                  {footerStatus.jumpTo === 'dates' ? (
+                    <button
+                      type="button"
+                      className="font-semibold text-hrms-primary underline-offset-2 hover:underline"
+                      onClick={focusDatesSection}
+                    >
+                      Go to dates
+                    </button>
+                  ) : null}
+                  {footerStatus.jumpTo === 'subject' ? (
+                    <button
+                      type="button"
+                      className="font-semibold text-hrms-primary underline-offset-2 hover:underline"
+                      onClick={focusSubjectField}
+                    >
+                      Go to subject
+                    </button>
+                  ) : null}
+                  {footerStatus.jumpTo === 'reason' ? (
+                    <button
+                      type="button"
+                      className="font-semibold text-hrms-primary underline-offset-2 hover:underline"
+                      onClick={focusReasonSection}
+                    >
+                      Go to reason
+                    </button>
+                  ) : null}
+                </div>
+                <LeaveDialogFooterActions
+                  primaryLabel={
+                    emailLayout
+                      ? onBehalf
+                        ? 'Send on behalf'
+                        : 'Send email'
+                      : onBehalf
+                        ? 'Send on behalf'
+                        : 'Send request'
+                  }
+                  loading={saving}
+                  primaryDisabled={primaryDisabled}
+                  primaryDisabledTitle={submitDisabledTitle}
+                  onDisabledPrimaryPress={handleDisabledSubmit}
+                  onPrimary={() => void handlePrimary()}
+                />
+              </div>
+            </LeaveDialogFooter>
+          </>
+        )}
         <LeaveDialogCloseButton />
       </LeaveDialogContent>
     </LeaveDialogRoot>

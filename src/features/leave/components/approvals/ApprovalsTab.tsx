@@ -5,6 +5,7 @@
 import { useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { WfhReviewSection } from '@/features/wfh/components/WfhReviewSection'
 import { cn } from '@/lib/utils'
 
 import { useLeave } from '../../hooks/useLeave'
@@ -29,10 +30,11 @@ import { canUserActOnLeaveRequest, mergeLeaveRequestForWorkflowAction } from '..
 import { ApprovalsTabDialogs } from './ApprovalsTabDialogs'
 
 type ApprovalsTabProps = { viewer: LeaveViewer }
-type Segment = 'leave' | 'encashment' | 'comp-off'
+type Segment = 'leave' | 'wfh' | 'encashment' | 'comp-off'
 
 const SEGMENTS = [
   { value: 'leave' as const, label: 'Leave requests' },
+  { value: 'wfh' as const, label: 'Work from home' },
   { value: 'encashment' as const, label: 'Encashment' },
   { value: 'comp-off' as const, label: 'Comp-off earn' },
 ]
@@ -87,7 +89,7 @@ export function ApprovalsTab({ viewer }: ApprovalsTabProps) {
     <div className="space-y-6">
       <LeaveTabHeader
         title="Approvals"
-        subtitle="Review leave, encashment, and comp-off requests from your department team."
+        subtitle="Review leave, work from home, encashment, and comp-off requests from your department team."
         actions={
           <Button type="button" variant="outline" className={cn(LEAVE_SECONDARY_BUTTON)} onClick={() => setDelegateOpen(true)}>
             Set delegate
@@ -142,6 +144,7 @@ export function ApprovalsTab({ viewer }: ApprovalsTabProps) {
           </div>
         </div>
       ) : null}
+      {segment === 'wfh' ? <WfhReviewSection onMessage={showToast} /> : null}
       {segment === 'encashment' && permissions.canViewEncashments ? (
         <ApprovalsEncashmentTable
           rows={queues.pendingEncashment}

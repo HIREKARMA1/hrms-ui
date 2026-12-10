@@ -1,8 +1,17 @@
+import type { BackendGrantMode } from '../api/leaveApi.types'
 import type {
   ApiEmployeeLeavePolicyItem,
   AssignedLeavePolicyTableRow,
   EmployeeLeavePolicyListData,
 } from '../types/api/employeeLeavePolicyList.types'
+
+function resolveGrantModeRaw(item: ApiEmployeeLeavePolicyItem): BackendGrantMode | undefined {
+  const raw = (item.grantMode ?? '').trim().toUpperCase()
+  if (raw === 'MONTHLY_ACCRUAL' || raw === 'ANNUAL_GRANT') return raw
+  if (raw.includes('MONTHLY')) return 'MONTHLY_ACCRUAL'
+  if (raw.includes('ANNUAL')) return 'ANNUAL_GRANT'
+  return undefined
+}
 
 function resolveCode(item: ApiEmployeeLeavePolicyItem): string {
   return (item.leaveType?.code ?? item.leaveTypeCode ?? '—').trim().toUpperCase()
@@ -52,11 +61,19 @@ export function mapApiEmployeeLeavePolicyItemToRow(
   index: number,
 ): AssignedLeavePolicyTableRow {
   const leaveTypeCode = resolveCode(item)
+  const grantModeRaw = resolveGrantModeRaw(item)
   return {
     id: resolveRowId(item, index),
+    leaveTypeId: item.leaveTypeId ?? item.leaveType?.id,
+    year: item.year,
     leaveTypeCode,
     leaveTypeName: resolveName(item, leaveTypeCode),
     grantMode: resolveGrantMode(item),
+    grantModeRaw,
+    annualEntitlement: item.annualEntitlement,
+    monthlyAccrualAmount: item.monthlyAccrualAmount,
+    effectiveFrom: item.effectiveFrom,
+    effectiveTo: item.effectiveTo ?? null,
     entitlementDetail: resolveEntitlementDetail(item),
     effectiveRange: resolveEffectiveRange(item),
     useCompanyDefaults: item.useCompanyDefaults === true,

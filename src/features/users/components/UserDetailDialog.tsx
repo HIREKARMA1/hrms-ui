@@ -54,6 +54,7 @@ type UserDetailDialogProps = {
   onOpenChange: (open: boolean) => void
   onUpdated: (user: BackendUser) => void
   onRequestDeactivate: (user: BackendUser) => void
+  onRequestActivate: (user: BackendUser) => void
 }
 
 function formatDate(value: string | null) {
@@ -66,11 +67,13 @@ function UserEditForm({
   user,
   onUpdated,
   onRequestDeactivate,
+  onRequestActivate,
   onClose,
 }: {
   user: BackendUser
   onUpdated: (user: BackendUser) => void
   onRequestDeactivate: (user: BackendUser) => void
+  onRequestActivate: (user: BackendUser) => void
   onClose: () => void
 }) {
   const { canAccess } = useOptionalFeatureAccess()
@@ -483,16 +486,29 @@ function UserEditForm({
         </div>
       </Feature>
 
-      <Feature name="users.deactivate">
-        <Button
-          type="button"
-          variant="outline"
-          className="border-red-200 text-red-600 hover:bg-red-50"
-          onClick={() => onRequestDeactivate(user)}
-        >
-          Deactivate user
-        </Button>
-      </Feature>
+      {user.isActive ? (
+        <Feature name="users.deactivate">
+          <Button
+            type="button"
+            variant="outline"
+            className="border-red-200 text-red-600 hover:bg-red-50"
+            onClick={() => onRequestDeactivate(user)}
+          >
+            Deactivate user
+          </Button>
+        </Feature>
+      ) : (
+        <Feature name="users.activate">
+          <Button
+            type="button"
+            variant="outline"
+            className="border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+            onClick={() => onRequestActivate(user)}
+          >
+            Activate user
+          </Button>
+        </Feature>
+      )}
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
@@ -508,6 +524,7 @@ export function UserDetailDialog({
   onOpenChange,
   onUpdated,
   onRequestDeactivate,
+  onRequestActivate,
 }: UserDetailDialogProps) {
   const open = Boolean(userId)
   const detail = useGetUserQuery(userId ?? '', {
@@ -526,7 +543,7 @@ export function UserDetailDialog({
           <DialogTitle>User details</DialogTitle>
           <DialogDescription>
             Loaded from the server for this user id. Legacy role, dynamic role assignment,
-            email, and employee link update here; active status uses deactivate.
+            email, and employee link update here; active status uses deactivate or activate.
           </DialogDescription>
         </DialogHeader>
 
@@ -555,6 +572,7 @@ export function UserDetailDialog({
             user={user}
             onUpdated={onUpdated}
             onRequestDeactivate={onRequestDeactivate}
+            onRequestActivate={onRequestActivate}
             onClose={() => onOpenChange(false)}
           />
         ) : null}
