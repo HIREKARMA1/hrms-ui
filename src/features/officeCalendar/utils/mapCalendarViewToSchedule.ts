@@ -59,6 +59,7 @@ export function monthlyViewToScheduleItems(
       const event = mapApiCalendarEventToOfficeEvent(raw)
       rows.push({
         id: `${event.id}-${day.date}`,
+        eventId: event.id,
         dateKey: day.date,
         category: eventTypeToScheduleCategory(event.type),
         title: event.title,
@@ -86,6 +87,7 @@ export function dailyViewToAgendaItems(
     if (!visible(category)) continue
     rows.push({
       id: event.id,
+      eventId: event.id,
       dateKey,
       category,
       title: event.title,

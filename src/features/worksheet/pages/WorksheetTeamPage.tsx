@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ChevronDown, Loader2, Search } from 'lucide-react'
+import { Loader2, Search } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -10,7 +10,8 @@ import {
   useListEmployeeWorksheetDaysQuery,
   useListWorksheetEmployeesQuery,
 } from '../api/worksheetsApi'
-import type { WorksheetDay } from '../api/worksheetsApi.types'
+import type { WorksheetDay, WorksheetEmployeeBrief } from '../api/worksheetsApi.types'
+import { WorksheetTeamEmployeePicker } from '../components/WorksheetTeamEmployeePicker'
 import { WorksheetTeamEodPanel } from '../components/WorksheetTeamEodPanel'
 import { toDateInputValue } from '../utils/worksheetTime'
 
@@ -20,13 +21,18 @@ function worksheetBasePath(pathname: string) {
   return '/manager/worksheet'
 }
 
+type WorksheetTeamLocationState = {
+  worksheetEmployee?: WorksheetEmployeeBrief
+}
+
 type DateMode = 'single' | 'multiple'
 
 export function WorksheetTeamPage() {
-  const { pathname } = useLocation()
+  const { pathname, state: locationState } = useLocation()
   const navigate = useNavigate()
   const { employeeId } = useParams()
   const basePath = worksheetBasePath(pathname)
+  const navEmployee = (locationState as WorksheetTeamLocationState | null)?.worksheetEmployee
   const { canAccess } = useOptionalFeatureAccess()
   const isOrg = canAccess('worksheet.readAll')
   const today = toDateInputValue(new Date())
@@ -70,10 +76,13 @@ export function WorksheetTeamPage() {
     { skip: !employeeId || activeDates.length === 0 },
   )
 
-  const selectedEmployee = useMemo(
-    () => employeesData?.items.find((row) => row.id === employeeId),
-    [employeesData?.items, employeeId],
-  )
+  const selectedEmployee = useMemo(() => {
+    if (!employeeId) return undefined
+    const fromList = employeesData?.items.find((row) => row.id === employeeId)
+    if (fromList) return fromList
+    if (navEmployee?.id === employeeId) return navEmployee
+    return undefined
+  }, [employeeId, employeesData?.items, navEmployee])
 
   const dayByDate = useMemo(() => {
     const map = new Map<string, WorksheetDay>()
@@ -139,12 +148,8 @@ export function WorksheetTeamPage() {
     onRetryDays: () => void refetchDays(),
   }
 
-  const toggleMobileEmployee = (id: string) => {
-    if (employeeId === id) {
-      navigate(`${basePath}/team`)
-      return
-    }
-    navigate(`${basePath}/team/${id}`)
+  const pickEmployee = (employee: WorksheetEmployeeBrief) => {
+    navigate(`${basePath}/team/${employee.id}`, { state: { worksheetEmployee: employee } })
   }
 
   return (
@@ -159,90 +164,55 @@ export function WorksheetTeamPage() {
       </header>
 
       <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
-        <aside className="rounded-2xl border border-[#E2E6EF] bg-white p-3 shadow-sm">
-          <div className="relative mb-3">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#98A2B3]" />
-            <input
-              className="w-full rounded-xl border border-[#E2E6EF] py-2 pr-3 pl-9 text-sm"
-              placeholder="Search employees"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
-          {employeesLoading ? (
-            <div className="flex items-center gap-2 p-2 text-sm text-[#667085]">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+        <aside className="rounded-2xl border border-[#E2E6EF] bg-white p-4 shadow-sm lg:p-3">
+          <WorksheetTeamEmployeePicker
+            selectedEmployee={selectedEmployee}
+            onSelect={pickEmployee}
+          />
+
+          <div className="hidden lg:contents">
+            <div className="relative mb-3">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#98A2B3]" />
+              <input
+                className="w-full rounded-xl border border-[#E2E6EF] py-2 pr-3 pl-9 text-sm"
+                placeholder="Search employees"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
             </div>
-          ) : (
-            <ul className="space-y-1 lg:max-h-[70vh] lg:overflow-y-auto">
-              {(employeesData?.items ?? []).map((employee) => {
-                const active = employee.id === employeeId
-                const expanded = active
-                return (
-                  <li
-                    key={employee.id}
-                    className={cn(
-                      'overflow-hidden rounded-xl border border-transparent',
-                      expanded && 'border-[#99F6E4] bg-[#F0FDFA]/40 lg:border-transparent lg:bg-transparent',
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => toggleMobileEmployee(employee.id)}
-                      className={cn(
-                        'flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm lg:hidden',
-                        active
-                          ? 'bg-[#F0FDFA] font-semibold text-[#0F766E]'
-                          : 'text-[#344054] hover:bg-[#F8FAFC]',
-                      )}
-                      aria-expanded={expanded}
-                    >
-                      <span className="min-w-0 flex-1">
+            {employeesLoading ? (
+              <div className="flex items-center gap-2 p-2 text-sm text-[#667085]">
+                <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+              </div>
+            ) : (
+              <ul className="max-h-[70vh] space-y-1 overflow-y-auto">
+                {(employeesData?.items ?? []).map((employee) => {
+                  const active = employee.id === employeeId
+                  return (
+                    <li key={employee.id}>
+                      <Link
+                        to={`${basePath}/team/${employee.id}`}
+                        className={cn(
+                          'block rounded-xl px-3 py-2 text-sm',
+                          active
+                            ? 'bg-[#F0FDFA] font-semibold text-[#0F766E]'
+                            : 'text-[#344054] hover:bg-[#F8FAFC]',
+                        )}
+                      >
                         <p>
                           {employee.firstName} {employee.lastName}
                         </p>
-                        <p className="text-xs font-normal text-[#98A2B3]">
+                        <p className="text-xs text-[#98A2B3]">
                           {employee.employeeCode}
                           {employee.departmentName ? ` · ${employee.departmentName}` : ''}
                         </p>
-                      </span>
-                      <ChevronDown
-                        className={cn(
-                          'h-4 w-4 shrink-0 text-[#0F766E] transition-transform',
-                          expanded && 'rotate-180',
-                        )}
-                        aria-hidden
-                      />
-                    </button>
-
-                    <Link
-                      to={`${basePath}/team/${employee.id}`}
-                      className={cn(
-                        'hidden rounded-xl px-3 py-2 text-sm lg:block',
-                        active
-                          ? 'bg-[#F0FDFA] font-semibold text-[#0F766E]'
-                          : 'text-[#344054] hover:bg-[#F8FAFC]',
-                      )}
-                    >
-                      <p>
-                        {employee.firstName} {employee.lastName}
-                      </p>
-                      <p className="text-xs text-[#98A2B3]">
-                        {employee.employeeCode}
-                        {employee.departmentName ? ` · ${employee.departmentName}` : ''}
-                      </p>
-                    </Link>
-
-                    {expanded ? (
-                      <div className="border-t border-[#CCFBF1] px-2 pb-3 lg:hidden">
-                        <WorksheetTeamEodPanel {...eodPanelProps} compact />
-                      </div>
-                    ) : null}
-                  </li>
-                )
-              })}
-            </ul>
-          )}
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
         </aside>
 
         <section className="hidden space-y-4 lg:block">
@@ -254,6 +224,16 @@ export function WorksheetTeamPage() {
             <WorksheetTeamEodPanel {...eodPanelProps} />
           )}
         </section>
+      </div>
+
+      <div className="lg:hidden">
+        {!employeeId ? (
+          <div className="rounded-2xl border border-dashed border-[#E2E6EF] bg-white p-6 text-center text-sm text-[#667085]">
+            Select an employee to view their EOD worksheet.
+          </div>
+        ) : (
+          <WorksheetTeamEodPanel {...eodPanelProps} compact />
+        )}
       </div>
 
       <div className="lg:hidden">
