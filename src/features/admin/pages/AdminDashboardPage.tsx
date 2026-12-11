@@ -143,13 +143,13 @@ export function AdminDashboardPage() {
             label="Active Employees"
             value={s?.activeEmployees ?? '—'}
             icon={Users}
-            to={employeeOverviewStatPath(HR_ADMIN_BASE, 'activeInactive')}
+            to={employeeOverviewStatPath(HR_ADMIN_BASE, 'active')}
           />
           <DashboardStatCard
             label="Inactive Employees"
             value={s?.inactiveEmployees ?? '—'}
             icon={Users}
-            to={employeeOverviewStatPath(HR_ADMIN_BASE, 'activeInactive')}
+            to={employeeOverviewStatPath(HR_ADMIN_BASE, 'inactive')}
           />
           <DashboardStatCard
             label="Present Today"
