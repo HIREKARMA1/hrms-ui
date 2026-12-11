@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import type { OfficeCalendarEventInput } from '../types/officeCalendar'
-import { mapOfficeEventInputToCreateRequest } from './mapOfficeEventInputToCreateRequest'
+import {
+  mapOfficeEventInputToCreateRequest,
+  mapOfficeEventInputToUpdateRequest,
+} from './mapOfficeEventInputToCreateRequest'
 
 const base: OfficeCalendarEventInput = {
   title: 'Town hall',
@@ -31,5 +34,13 @@ describe('mapOfficeEventInputToCreateRequest', () => {
     })
     expect(body.startAt).toContain('2026-04-15T10:00:00')
     expect(body.endAt).toContain('2026-04-15T11:00:00')
+  })
+})
+
+describe('mapOfficeEventInputToUpdateRequest', () => {
+  it('omits organizerEmployeeId on PATCH', () => {
+    const body = mapOfficeEventInputToUpdateRequest(base)
+    expect(body).not.toHaveProperty('organizerEmployeeId')
+    expect(body.title).toBe('Town hall')
   })
 })
