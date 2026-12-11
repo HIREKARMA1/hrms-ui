@@ -1,4 +1,4 @@
-import type { LucideIcon, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import {
   ArrowRight,
   Bell,
@@ -10,6 +10,7 @@ import {
   StickyNote,
   Trash2,
   User,
+  type LucideIcon,
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -227,11 +228,7 @@ function OfficeEventDetailLoadingShell({
     <PayrollDialogRoot open={open} onOpenChange={onOpenChange}>
       <PayrollDialogPortal>
         <PayrollDialogOverlay />
-        <PayrollDialogContent
-          size="md"
-          className={cn('flex flex-col p-0', CALENDAR_DIALOG_SHELL)}
-          onPointerDownOutside={(e) => e.preventDefault()}
-        >
+        <PayrollDialogContent size="md" className={cn('flex flex-col p-0', CALENDAR_DIALOG_SHELL)}>
           <div className="border-b border-hrms-border bg-hrms-muted-bg/50 px-5 py-4">
             <div className="h-4 w-24 animate-pulse rounded bg-hrms-border/80" />
             <div className="mt-2 h-7 w-48 animate-pulse rounded bg-hrms-border/80" />
