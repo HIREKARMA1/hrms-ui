@@ -2,6 +2,10 @@ import type { OfficeCalendarEvent } from '../types/officeCalendar'
 import type { ApiCalendarEventItem } from '../types/api/calendarEventsList.types'
 
 import {
+  isoToCalendarDateKey,
+  isoToCalendarTimeHm,
+} from './calendarEventLocalDateTime'
+import {
   mapApiCalendarEventTypeToOffice,
   mapApiCalendarVisibilityToOffice,
 } from './calendarEventTypeApiMap'
@@ -11,25 +15,17 @@ import {
   resolveCalendarEventOrganizerName,
 } from './calendarEventApiText'
 
-function sliceDate(value: unknown): string {
-  const text = coerceOptionalApiString(value)
-  return text ? text.slice(0, 10) : ''
-}
-
-function sliceTime(value: unknown): string | undefined {
-  const text = coerceOptionalApiString(value)
-  if (!text || !text.includes('T')) return undefined
-  const part = text.slice(11, 16)
-  return /^\d{2}:\d{2}$/.test(part) ? part : undefined
-}
-
 function resolveDateField(item: ApiCalendarEventItem, kind: 'start' | 'end'): string {
   if (kind === 'start') {
-    return sliceDate(
-      item.startDate ?? item.startAt ?? item.startsAt ?? item.startTime,
-    )
+    const raw = item.startDate ?? item.startAt ?? item.startsAt ?? item.startTime
+    const plain = coerceOptionalApiString(raw)
+    if (plain && /^\d{4}-\d{2}-\d{2}$/.test(plain)) return plain
+    return isoToCalendarDateKey(raw)
   }
-  return sliceDate(item.endDate ?? item.endAt ?? item.endsAt ?? item.endTime)
+  const raw = item.endDate ?? item.endAt ?? item.endsAt ?? item.endTime
+  const plain = coerceOptionalApiString(raw)
+  if (plain && /^\d{4}-\d{2}-\d{2}$/.test(plain)) return plain
+  return isoToCalendarDateKey(raw)
 }
 
 function resolveTimeField(item: ApiCalendarEventItem, kind: 'start' | 'end'): string | undefined {
@@ -39,7 +35,7 @@ function resolveTimeField(item: ApiCalendarEventItem, kind: 'start' | 'end'): st
     return inlineText.slice(0, 5)
   }
   const iso = kind === 'start' ? item.startAt ?? item.startsAt : item.endAt ?? item.endsAt
-  return sliceTime(iso)
+  return isoToCalendarTimeHm(iso)
 }
 
 /** Maps GET /calendar/events list item → office calendar event. */

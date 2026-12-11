@@ -13,7 +13,7 @@ export function scheduleItemsFromOfficeEvents(events: OfficeCalendarEvent[]): Of
   return events.map((event) => ({
 
     id: event.id,
-
+    eventId: event.id,
     dateKey: event.startDate,
 
     category: eventTypeToScheduleCategory(event.type),
