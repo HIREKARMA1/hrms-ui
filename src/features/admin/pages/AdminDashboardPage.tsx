@@ -185,6 +185,22 @@ export function AdminDashboardPage() {
         </div>
       )}
 
+      <div>
+        <h2 className="mb-3 text-base font-semibold text-[#17213A]">Quick actions</h2>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <QuickActionCard title="Add Employee" icon={UserPlus} to="/hradmin/employees/add" description="Registration" />
+          <QuickActionCard title="Create Job" icon={Briefcase} to="/hradmin/recruitment/jobs" description="Job postings" />
+          <QuickActionCard title="Manage Departments" icon={Building2} to="/hradmin/departments" description="Organization" />
+          <QuickActionCard title="Review Leave" icon={CalendarDays} to="/hradmin/leave" description="Leave management" />
+          <QuickActionCard title="View Attendance" icon={ClipboardList} to="/hradmin/attendance" description="Attendance module" />
+          <QuickActionCard title="Recruitment" icon={Briefcase} to="/hradmin/recruitment" description="ATS overview" />
+          <QuickActionCard title="Employees" icon={Users} to="/hradmin/employees" description="Workforce" />
+          <Button asChild variant="outline" className="h-auto justify-start rounded-2xl border-[#E2E6EF] p-4">
+            <Link to="/hradmin/employees">Employee directory</Link>
+          </Button>
+        </div>
+      </div>
+
       <div className="grid gap-4 xl:grid-cols-2">
         <DashboardChartCard
           title="Attendance Analytics"
@@ -350,22 +366,6 @@ export function AdminDashboardPage() {
       </div>
 
       <PayrollDashboardCard />
-
-      <div>
-        <h2 className="mb-3 text-base font-semibold text-[#17213A]">Quick actions</h2>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <QuickActionCard title="Add Employee" icon={UserPlus} to="/hradmin/employees/add" description="Registration" />
-          <QuickActionCard title="Create Job" icon={Briefcase} to="/hradmin/recruitment/jobs" description="Job postings" />
-          <QuickActionCard title="Manage Departments" icon={Building2} to="/hradmin/departments" description="Organization" />
-          <QuickActionCard title="Review Leave" icon={CalendarDays} to="/hradmin/leave" description="Leave management" />
-          <QuickActionCard title="View Attendance" icon={ClipboardList} to="/hradmin/attendance" description="Attendance module" />
-          <QuickActionCard title="Recruitment" icon={Briefcase} to="/hradmin/recruitment" description="ATS overview" />
-          <QuickActionCard title="Employees" icon={Users} to="/hradmin/employees" description="Workforce" />
-          <Button asChild variant="outline" className="h-auto justify-start rounded-2xl border-[#E2E6EF] p-4">
-            <Link to="/hradmin/employees">Employee directory</Link>
-          </Button>
-        </div>
-      </div>
     </div>
     </>
   )
