@@ -10,21 +10,37 @@ type Props = {
   hasType: boolean
   hasDates: boolean
   hasReason: boolean
+  hasSubject?: boolean
+  showSubjectStep?: boolean
 }
 
-const STEPS = [
+const BASE_STEPS = [
   { key: 'type' as const, label: 'Leave type' },
   { key: 'dates' as const, label: 'Dates' },
   { key: 'reason' as const, label: 'Reason' },
-]
+] as const
 
-export function ApplyLeaveProgressChecklist({ hasType, hasDates, hasReason }: Props) {
-  const done = { type: hasType, dates: hasDates, reason: hasReason }
+export function ApplyLeaveProgressChecklist({
+  hasType,
+  hasDates,
+  hasReason,
+  hasSubject = true,
+  showSubjectStep = false,
+}: Props) {
+  const steps = showSubjectStep
+    ? ([{ key: 'subject' as const, label: 'Subject' }, ...BASE_STEPS] as const)
+    : BASE_STEPS
+  const done = {
+    ...(showSubjectStep ? { subject: hasSubject } : {}),
+    type: hasType,
+    dates: hasDates,
+    reason: hasReason,
+  }
 
   return (
     <ul className="mt-3 space-y-1.5" aria-label="Request progress">
-      {STEPS.map((step) => {
-        const complete = done[step.key]
+      {steps.map((step) => {
+        const complete = done[step.key as keyof typeof done]
         return (
           <li key={step.key} className="flex items-center gap-2 text-xs">
             <span

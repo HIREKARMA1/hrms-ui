@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/select'
 import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
 import { isoDateLocal } from '@/features/biometric/utils/biometricAttendanceDates'
+import { WfhPunchCard } from '@/features/wfh/components/WfhPunchCard'
 import { RefreshCw } from 'lucide-react'
 
 import { ATTENDANCE_REPORT_SOURCE_OPTIONS } from '../../constants/attendanceReportSourceOptions'
@@ -94,6 +95,7 @@ export function MyAttendancePortal() {
         <MyAttendanceGreetingBanner displayName={displayName} />
       </div>
       <MyAttendanceTabs value={tab} onChange={setTab} />
+      <WfhPunchCard />
       <MyAttendanceEmployeeStrip data={active.data} fallbackName={displayName} />
 
       {tab !== 'regularization' ? (

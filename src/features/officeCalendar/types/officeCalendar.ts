@@ -38,7 +38,10 @@ export type OfficeHoliday = {
   description: string
 }
 
-export type OfficeHolidayInput = Omit<OfficeHoliday, 'id'>
+export type OfficeHolidayInput = Omit<OfficeHoliday, 'id'> & {
+  /** Inclusive end date (YYYY-MM-DD). Defaults to `date` when empty. */
+  endDate?: string
+}
 
 export type OfficeCalendarEventInput = Omit<OfficeCalendarEvent, 'id'>
 

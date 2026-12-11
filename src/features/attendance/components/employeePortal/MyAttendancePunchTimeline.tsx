@@ -1,5 +1,7 @@
 import { CalendarDays } from 'lucide-react'
 
+import { WfhDayChip } from '@/features/wfh/components/WfhDayChip'
+
 import type { AttendanceDayRecord } from '../../types/api/attendanceReport.types'
 import {
   formatAttendanceDate,
@@ -12,6 +14,7 @@ type MyAttendancePunchTimelineProps = {
 
 export function MyAttendancePunchTimeline({ day }: MyAttendancePunchTimelineProps) {
   const punches = day?.punches ?? []
+  const wfh = day?.workMode === 'WFH'
   const titleDate = day?.date
     ? `${formatAttendanceDate(day.date)}${day.weekday ? `, ${day.weekday}` : ''}`
     : 'Selected day'
@@ -22,6 +25,14 @@ export function MyAttendancePunchTimeline({ day }: MyAttendancePunchTimelineProp
         <div>
           <h3 className="text-base font-semibold text-navy">Daily attendance</h3>
           <p className="mt-0.5 text-xs text-text-secondary sm:text-sm">{titleDate}</p>
+          {wfh ? (
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <WfhDayChip />
+              <span className="text-[11px] text-text-secondary">
+                Web check-in / check-out (biometric ignored)
+              </span>
+            </div>
+          ) : null}
         </div>
         <div className="hidden h-14 w-14 items-center justify-center rounded-xl bg-[#F0FDFA] text-teal sm:flex">
           <CalendarDays className="h-7 w-7" aria-hidden />
@@ -30,14 +41,22 @@ export function MyAttendancePunchTimeline({ day }: MyAttendancePunchTimelineProp
 
       {punches.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border-soft bg-[#FAFBFD] px-4 py-8 text-center text-sm text-text-secondary">
-          No punches recorded for this day.
+          {wfh ? 'No web check-in recorded for this WFH day.' : 'No punches recorded for this day.'}
         </p>
       ) : (
         <ol className="relative min-h-0 flex-1 space-y-0 overflow-y-auto pl-1 pr-1">
           {punches.map((punch, index) => {
             const isFirst = index === 0
             const isLast = index === punches.length - 1 && punches.length > 1
-            const label = isFirst ? 'First In' : isLast ? 'Last punch' : 'Punch In'
+            const label = wfh
+              ? punch.punchType === 'OUT'
+                ? 'Web check-out'
+                : 'Web check-in'
+              : isFirst
+                ? 'First In'
+                : isLast
+                  ? 'Last punch'
+                  : 'Punch In'
             return (
               <li key={`${punch.punchTime}-${index}`} className="relative flex gap-3 pb-5 last:pb-0">
                 {index < punches.length - 1 ? (

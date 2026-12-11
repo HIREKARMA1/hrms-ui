@@ -6,6 +6,7 @@
 import { useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { MyWfhRequestsSection } from '@/features/wfh/components/MyWfhRequestsSection'
 import { cn } from '@/lib/utils'
 
 import {
@@ -327,6 +328,7 @@ function MyLeaveTabContent({ viewer }: { viewer: LinkedLeaveViewer }) {
         />
       )}
       </div>
+      {api ? <MyWfhRequestsSection onMessage={showToast} /> : null}
       {showMyEncashmentList ? (
         <div className="space-y-3">
           <h2 className="text-[16px] font-bold text-[#17213A]">My encashment requests</h2>
@@ -382,6 +384,7 @@ function MyLeaveTabContent({ viewer }: { viewer: LinkedLeaveViewer }) {
         composePreviewLoading={composePreview.composePreviewLoading}
         composePreviewError={composePreview.composePreviewError}
         onSubmit={submitApply}
+        onWfhSubmitted={() => showToast('WFH request submitted for approval.')}
       />
       <EarnCompOffDialog open={compOpen} onOpenChange={setCompOpen} onSubmit={() => showToast('Comp-off credit submitted.')} />
       {api ? (

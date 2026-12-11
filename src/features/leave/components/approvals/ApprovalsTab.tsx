@@ -5,6 +5,7 @@
 import { useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { WfhReviewSection } from '@/features/wfh/components/WfhReviewSection'
 import { cn } from '@/lib/utils'
 
 import { useLeave } from '../../hooks/useLeave'
@@ -21,16 +22,19 @@ import { LEAVE_SECONDARY_BUTTON } from '../shared/leaveUi'
 import { LeaveSegmentedControl } from '../shared/LeaveSegmentedControl'
 import { ApprovalsCompOffTable } from './ApprovalsCompOffTable'
 import { ApprovalsEncashmentTable } from './ApprovalsEncashmentTable'
+import { ApplyLeaveSectionTitle } from '../applyLeave/ApplyLeaveSectionTitle'
+import { ApprovalsDecidedLeaveTable } from './ApprovalsDecidedLeaveTable'
 import { ApprovalsLeaveTable } from './ApprovalsLeaveTable'
 import { ApprovalsManagerOverview } from './ApprovalsManagerOverview'
 import { canUserActOnLeaveRequest, mergeLeaveRequestForWorkflowAction } from '../../utils/leaveWorkflowApproval'
 import { ApprovalsTabDialogs } from './ApprovalsTabDialogs'
 
 type ApprovalsTabProps = { viewer: LeaveViewer }
-type Segment = 'leave' | 'encashment' | 'comp-off'
+type Segment = 'leave' | 'wfh' | 'encashment' | 'comp-off'
 
 const SEGMENTS = [
   { value: 'leave' as const, label: 'Leave requests' },
+  { value: 'wfh' as const, label: 'Work from home' },
   { value: 'encashment' as const, label: 'Encashment' },
   { value: 'comp-off' as const, label: 'Comp-off earn' },
 ]
@@ -85,7 +89,7 @@ export function ApprovalsTab({ viewer }: ApprovalsTabProps) {
     <div className="space-y-6">
       <LeaveTabHeader
         title="Approvals"
-        subtitle="Review leave, encashment, and comp-off requests from your department team."
+        subtitle="Review leave, work from home, encashment, and comp-off requests from your department team."
         actions={
           <Button type="button" variant="outline" className={cn(LEAVE_SECONDARY_BUTTON)} onClick={() => setDelegateOpen(true)}>
             Set delegate
@@ -107,21 +111,40 @@ export function ApprovalsTab({ viewer }: ApprovalsTabProps) {
         <p className="text-xs text-hrms-text-muted">Loading your approval queue…</p>
       ) : null}
       {segment === 'leave' ? (
-        <ApprovalsLeaveTable
-          rows={queues.pendingLeave}
-          employeeName={nameFor}
-          onView={setDetail}
-          onApprove={(id) => {
-            const row = queues.pendingLeave.find((item) => item.id === id)
-            if (row) setAction({ mode: 'approve', request: workflowRequest(row) })
-          }}
-          onReject={(id) => {
-            const row = queues.pendingLeave.find((item) => item.id === id)
-            if (row) setAction({ mode: 'reject', request: workflowRequest(row) })
-          }}
-          busyId={busyId}
-        />
+        <div className="space-y-8">
+          <div className="space-y-3">
+            <ApplyLeaveSectionTitle>Pending</ApplyLeaveSectionTitle>
+            <ApprovalsLeaveTable
+              rows={queues.pendingLeave}
+              employeeName={nameFor}
+              onView={setDetail}
+              onApprove={(id) => {
+                const row = queues.pendingLeave.find((item) => item.id === id)
+                if (row) setAction({ mode: 'approve', request: workflowRequest(row) })
+              }}
+              onReject={(id) => {
+                const row = queues.pendingLeave.find((item) => item.id === id)
+                if (row) setAction({ mode: 'reject', request: workflowRequest(row) })
+              }}
+              busyId={busyId}
+              actionableIds={actionableLeaveIds}
+            />
+          </div>
+          <div className="space-y-3">
+            <ApplyLeaveSectionTitle>Recent team decisions</ApplyLeaveSectionTitle>
+            <p className="text-xs text-hrms-text-secondary">
+              Approved and rejected leave for your department team (newest first).
+            </p>
+            <ApprovalsDecidedLeaveTable
+              rows={queues.decidedLeave}
+              employeeName={nameFor}
+              loading={queues.decidedLeaveLoading}
+              onView={setDetail}
+            />
+          </div>
+        </div>
       ) : null}
+      {segment === 'wfh' ? <WfhReviewSection onMessage={showToast} /> : null}
       {segment === 'encashment' && permissions.canViewEncashments ? (
         <ApprovalsEncashmentTable
           rows={queues.pendingEncashment}

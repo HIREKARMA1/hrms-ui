@@ -17,6 +17,10 @@ import {
   deleteOfficeHoliday,
   upsertOfficeHoliday,
 } from '../services/officeCalendarService'
+import {
+  enumerateInclusiveDateRange,
+  officeHolidayEndDate,
+} from '../utils/holidayDateRange'
 import type { OfficeHoliday, OfficeHolidayInput } from '../types/officeCalendar'
 
 type DemoHolidaySlice = {
@@ -53,19 +57,46 @@ export function useOfficeCalendarHolidayBranch(
 
   const saveHoliday = useCallback(
     async (input: OfficeHolidayInput, id?: string) => {
+      const start = input.date.slice(0, 10)
+      const end = officeHolidayEndDate(input)
+
       if (shouldFetchHolidays) {
-        const body = mapOfficeHolidayInputToCreateRequest(input)
-        const saved = id ? await updateHoliday({ id, body }).unwrap() : await createHoliday(body).unwrap()
-        const savedYear = Number(saved.date.slice(0, 4))
+        if (id) {
+          const body = mapOfficeHolidayInputToCreateRequest({ ...input, date: start, endDate: start })
+          const saved = await updateHoliday({ id, body }).unwrap()
+          const savedYear = Number(saved.date.slice(0, 4))
+          if (savedYear && savedYear !== holidayYear) setHolidayYear(savedYear)
+          return saved
+        }
+
+        const days = enumerateInclusiveDateRange(start, end)
+        let last = await createHoliday(
+          mapOfficeHolidayInputToCreateRequest({ ...input, date: days[0], endDate: days[0] }),
+        ).unwrap()
+        for (let index = 1; index < days.length; index += 1) {
+          last = await createHoliday(
+            mapOfficeHolidayInputToCreateRequest({ ...input, date: days[index], endDate: days[index] }),
+          ).unwrap()
+        }
+        const savedYear = Number(last.date.slice(0, 4))
         if (savedYear && savedYear !== holidayYear) setHolidayYear(savedYear)
+        return last
+      }
+
+      if (id) {
+        const saved = await upsertOfficeHoliday({ ...input, date: start, endDate: start }, id)
+        demo.setDemoHolidays((current) => current.map((item) => (item.id === id ? saved : item)))
         return saved
       }
-      const saved = await upsertOfficeHoliday(input, id)
-      demo.setDemoHolidays((current) => {
-        if (id) return current.map((item) => (item.id === id ? saved : item))
-        return [...current, saved]
-      })
-      return saved
+
+      const days = enumerateInclusiveDateRange(start, end)
+      const created: OfficeHoliday[] = []
+      for (const day of days) {
+        created.push(await upsertOfficeHoliday({ ...input, date: day, endDate: day }))
+      }
+      if (created.length === 0) throw new Error('No holiday dates to save.')
+      demo.setDemoHolidays((current) => [...current, ...created])
+      return created[created.length - 1]
     },
     [createHoliday, demo, holidayYear, shouldFetchHolidays, updateHoliday],
   )

@@ -27,9 +27,10 @@ describe('mapPendingApprovalItem', () => {
     expect(row.appliedOn).toBe('2026-11-25')
   })
 
-  it('falls back without workflowId to single-level HR pending label', () => {
+  it('falls back without workflowId to single-level manager pending label', () => {
     const row = mapApiLeaveRequestItem({ ...basePending, workflowId: null, currentLevel: null })
     expect(row.multiLevelWorkflow).toBeUndefined()
-    expect(row.currentStepLabel).toBe('Pending: HR')
+    expect(row.currentStepLabel).toBe('Pending: Manager')
+    expect(row.currentLevel).toBe('Manager')
   })
 })

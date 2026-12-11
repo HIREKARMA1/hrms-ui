@@ -47,6 +47,8 @@ export const FEATURE_PERMISSION_MAP: Partial<
   'users.update': 'users:update',
   // PATCH /users/:id/deactivate
   'users.deactivate': 'users:deactivate',
+  // activate: dedicated permission or same lifecycle access as deactivate
+  'users.activate': 'users:activate',
   // POST /users/:id/roles, DELETE /users/:id/roles/:roleId
   'users.assignRoles': 'users:assign_roles',
   'module.roles': 'roles:read',
@@ -112,6 +114,7 @@ export const FEATURE_PERMISSION_MAP: Partial<
   'calendar.update': 'calendar:update',
   // DELETE /calendar/events/:id
   'calendar.delete': 'calendar:delete',
+  'calendar.notify': 'calendar:notify',
   // GET /calendar/weekly-offs, GET …/dates
   'calendar.weeklyOff': 'calendar:read',
   // POST /calendar/weekly-offs
@@ -186,6 +189,15 @@ export const FEATURE_PERMISSION_MAP: Partial<
   'attendance.reports': 'biometric:read_attendance',
   // POST/GET/DELETE /attendance/.../regularizations
   'attendance.regularization': 'attendance:regularize',
+  // GET/POST/PATCH/DELETE /wfh/days
+  'attendance.wfh': 'attendance:regularize',
+}
+
+/** Feature allowed when the user holds any listed backend permission (OR). */
+export const FEATURE_PERMISSION_ANY_OF: Partial<
+  Record<FeatureAccessKey, readonly PermissionCode[]>
+> = {
+  'users.activate': ['users:activate', 'users:deactivate'],
 }
 
 /**
@@ -468,6 +480,10 @@ export function canAccessFeature(
   roleCode: BackendRoleCode,
   permissions: PermissionCode[] | null | undefined = activeAdapter.getPermissions(),
 ): boolean {
+  const anyOf = FEATURE_PERMISSION_ANY_OF[feature]
+  if (anyOf) {
+    return anyOf.some((code) => permissions?.includes(code)) ?? false
+  }
   const mapped = activeAdapter.getBackendPermissionForFeature(feature)
   if (mapped) {
     return permissions?.includes(mapped) ?? false

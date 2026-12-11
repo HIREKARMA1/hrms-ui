@@ -79,8 +79,23 @@ export function useApplyLeaveDialogState(
   const leaveTypeCode = resolveLeaveTypeCode(selectedCode, settings, balanceTypeOptions)
   const byId = useMemo(() => Object.fromEntries(employees.map((item) => [item.id, item])), [employees])
   const policy = settings.leaveTypes.find((item) => item.code === leaveTypeCode)
-  const halfDayAvailable = Boolean(fromDate && fromDate === toDate && policy?.halfDayAllowed)
+  const halfDayAllowedByPolicy = Boolean(policy?.halfDayAllowed)
+  const halfDayAvailable = Boolean(
+    fromDate && fromDate === toDate && halfDayAllowedByPolicy,
+  )
   const effectivePortion: HalfDayPortion = halfDayAvailable ? portion : 'full'
+
+  useEffect(() => {
+    if (!halfDayAvailable && portion !== 'full') {
+      setPortion('full')
+    }
+  }, [halfDayAvailable, portion])
+
+  useEffect(() => {
+    if (portion !== 'full' && fromDate && toDate !== fromDate) {
+      setToDate(fromDate)
+    }
+  }, [fromDate, portion, toDate])
   const serverBalance = useMemo(
     () => (serverMode ? { availableByType: serverBalances ?? null } : undefined),
     [serverBalances, serverMode],
@@ -140,6 +155,7 @@ export function useApplyLeaveDialogState(
     portion: effectivePortion,
     setPortion,
     halfDayAvailable,
+    halfDayAllowedByPolicy,
     reason,
     setReason,
     attachmentName,
