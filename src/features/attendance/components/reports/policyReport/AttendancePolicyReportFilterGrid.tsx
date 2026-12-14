@@ -1,10 +1,11 @@
 /**
  * Filter grid for Attendance Reports (policy) — presentational layout only.
  */
-import { Calendar, ChevronDown, Loader2, RefreshCw, Search } from 'lucide-react'
+import { ChevronDown, Loader2, RefreshCw, Search } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { DatePicker } from '@/components/ui/date-picker'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -58,25 +59,31 @@ function DateField({
   id,
   value,
   onChange,
+  minDate,
+  maxDate,
+  placeholder,
 }: {
   id: string
   value: string
   onChange: (value: string) => void
+  minDate?: string
+  maxDate?: string
+  placeholder?: string
 }) {
   return (
-    <div className="relative">
-      <Input
-        id={id}
-        type="date"
-        value={value}
-        className={cn(policyControlClass, 'pr-10')}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      <Calendar
-        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#98A2B3]"
-        aria-hidden
-      />
-    </div>
+    <DatePicker
+      id={id}
+      value={value}
+      onChange={onChange}
+      minDate={minDate}
+      maxDate={maxDate}
+      placeholder={placeholder ?? 'Pick a date'}
+      popoverModal
+      className={cn(
+        policyControlClass,
+        'justify-start px-3 text-left font-normal shadow-none hover:bg-white',
+      )}
+    />
   )
 }
 
@@ -169,6 +176,8 @@ export function AttendancePolicyReportFilterGrid({
         <DateField
           id={`${idPrefix}-from`}
           value={range.fromDate}
+          placeholder="From date"
+          maxDate={range.toDate || undefined}
           onChange={(fromDate) => onRangeChange({ ...range, fromDate })}
         />
       </div>
@@ -177,6 +186,8 @@ export function AttendancePolicyReportFilterGrid({
         <DateField
           id={`${idPrefix}-to`}
           value={range.toDate}
+          placeholder="To date"
+          minDate={range.fromDate || undefined}
           onChange={(toDate) => onRangeChange({ ...range, toDate })}
         />
       </div>
