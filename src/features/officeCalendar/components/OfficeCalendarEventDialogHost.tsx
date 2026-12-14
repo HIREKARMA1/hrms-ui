@@ -8,6 +8,7 @@ type OfficeCalendarEventDialogHostProps = {
   setEventFormOpen: (open: boolean) => void
   detailEvent: OfficeCalendarEvent | null
   detailOpen: boolean
+  detailLoading?: boolean
   onDetailOpenChange: (open: boolean) => void
   canEditEvents: boolean
   canDeleteEvents: boolean
@@ -23,6 +24,7 @@ export function OfficeCalendarEventDialogHost({
   setEventFormOpen,
   detailEvent,
   detailOpen,
+  detailLoading = false,
   onDetailOpenChange,
   canEditEvents,
   canDeleteEvents,
@@ -43,6 +45,7 @@ export function OfficeCalendarEventDialogHost({
       />
       <OfficeEventDetailDialog
         event={detailEvent}
+        loading={detailLoading}
         open={detailOpen}
         onOpenChange={onDetailOpenChange}
         canEdit={canEditEvents}

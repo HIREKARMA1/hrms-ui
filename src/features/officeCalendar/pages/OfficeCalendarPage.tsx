@@ -49,7 +49,9 @@ function OfficeCalendarPanels() {
   const canDeleteEvents =
     scope.canManageEvents && (eventsSource === 'demo' || calendarEventPerms.canDelete)
   const visibleEvents = useMemo(() => visibleEventsForRole(events, role), [events, role])
-  const dialogs = useOfficeCalendarEventDialogs(visibleEvents)
+  const dialogs = useOfficeCalendarEventDialogs(visibleEvents, {
+    resolveDetailFromApi: eventsSource === 'api',
+  })
   if (loading) {
     return <OfficeCalendarPageSkeleton />
   }
@@ -96,7 +98,8 @@ function OfficeCalendarPanels() {
         eventForm={dialogs.eventForm}
         setEventFormOpen={(open) => dialogs.setEventForm((state) => ({ ...state, open }))}
         detailEvent={dialogs.detailEvent}
-        detailOpen={Boolean(dialogs.detailEvent)}
+        detailOpen={Boolean(dialogs.detailEventId)}
+        detailLoading={dialogs.detailFetching && !dialogs.detailEvent}
         onDetailOpenChange={(open) => {
           if (!open) dialogs.setDetailEventId(null)
         }}

@@ -15,7 +15,11 @@ import { deleteOfficeEvent, upsertOfficeEvent } from '../services/officeCalendar
 import type { OfficeCalendarEvent, OfficeCalendarEventInput } from '../types/officeCalendar'
 import { calendarEventYearBounds } from '../utils/calendarEventYearBounds'
 import { mapApiCalendarEventsListToOfficeEvents } from '../utils/mapApiCalendarEventToOfficeEvent'
-import { mapOfficeEventInputToCreateRequest } from '../utils/mapOfficeEventInputToCreateRequest'
+import {
+  mapOfficeEventInputToCreateRequest,
+  mapOfficeEventInputToUpdateRequest,
+} from '../utils/mapOfficeEventInputToCreateRequest'
+import { isoToCalendarDateKey } from '../utils/calendarEventLocalDateTime'
 
 type DemoEventSlice = {
   demoEvents: OfficeCalendarEvent[]
@@ -70,11 +74,15 @@ export function useOfficeCalendarEventBranch(
   const saveEvent = useCallback(
     async (input: OfficeCalendarEventInput, id?: string) => {
       if (shouldFetchCalendarEvents) {
-        const body = mapOfficeEventInputToCreateRequest(input, { organizerEmployeeId })
         const saved = id
-          ? await updateCalendarEvent({ id, body }).unwrap()
-          : await createCalendarEvent(body).unwrap()
-        const savedYear = Number(saved.startDate.slice(0, 4))
+          ? await updateCalendarEvent({
+              id,
+              body: mapOfficeEventInputToUpdateRequest(input),
+            }).unwrap()
+          : await createCalendarEvent(
+              mapOfficeEventInputToCreateRequest(input, { organizerEmployeeId }),
+            ).unwrap()
+        const savedYear = Number(isoToCalendarDateKey(saved.startDate).slice(0, 4))
         if (savedYear && savedYear !== eventYear) setEventYear(savedYear)
         return saved
       }

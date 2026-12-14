@@ -5,9 +5,12 @@
 import type { OfficeCalendarScheduleCategory } from '../constants/officeCalendarScheduleCategoryColors'
 import { eventTypeToScheduleCategory } from '../constants/officeCalendarScheduleCategoryColors'
 import type { OfficeCalendarEvent, OfficeHoliday } from '../types/officeCalendar'
+import { toDateKey } from './formatOfficeCalendarDate'
 
 export type OfficeCalendarScheduleItem = {
   id: string
+  /** Full calendar event id for agenda/detail navigation (when row is an event). */
+  eventId?: string
   dateKey: string
   category: OfficeCalendarScheduleCategory
   title: string
@@ -16,6 +19,11 @@ export type OfficeCalendarScheduleItem = {
   allDay: boolean
   organizerName: string
   isCompanyHoliday: boolean
+}
+
+export function scheduleItemOpenEventId(item: OfficeCalendarScheduleItem): string | null {
+  if (item.isCompanyHoliday || item.category === 'weeklyOff') return null
+  return item.eventId ?? item.id
 }
 
 function eventOnDate(event: OfficeCalendarEvent, dateKey: string): boolean {
@@ -39,9 +47,10 @@ export function buildScheduleItems(
     const start = new Date(`${event.startDate}T12:00:00`)
     const end = new Date(`${event.endDate}T12:00:00`)
     for (let cursor = new Date(start); cursor <= end; cursor.setDate(cursor.getDate() + 1)) {
-      const key = cursor.toISOString().slice(0, 10)
+      const key = toDateKey(cursor)
       rows.push({
         id: `${event.id}-${key}`,
+        eventId: event.id,
         dateKey: key,
         category: eventTypeToScheduleCategory(event.type),
         title: event.title,

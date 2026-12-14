@@ -3,11 +3,9 @@ import type { OfficeCalendarEventInput } from '../types/officeCalendar'
 
 
 import type {
-
   ApiCalendarEventVisibility,
-
   CreateCalendarEventRequest,
-
+  UpdateCalendarEventRequest,
 } from '../types/api/calendarEventCreate.types'
 
 import { buildOfficeCalendarEventAt } from './buildOfficeCalendarEventAt'
@@ -31,6 +29,14 @@ function mapOfficeVisibilityToApi(visibility: OfficeCalendarEventInput['visibili
 }
 
 
+
+/** Maps office calendar form values → PATCH /calendar/events/{id} (keeps existing organizer). */
+export function mapOfficeEventInputToUpdateRequest(
+  input: OfficeCalendarEventInput,
+): UpdateCalendarEventRequest {
+  const { organizerEmployeeId: _organizer, ...body } = mapOfficeEventInputToCreateRequest(input)
+  return body
+}
 
 /** Maps office calendar form values → POST /calendar/events body. */
 
