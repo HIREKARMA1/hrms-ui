@@ -24,6 +24,7 @@ import {
   useVerifyOrganisationOnboardingMutation,
 } from '../api/organisationOnboardingApi'
 import type { OnboardingFormStatus } from '../api/organisationOnboardingApi.types'
+import { OnboardingDocumentField } from '../components/OnboardingDocumentField'
 import {
   buildOnboardingFormLink,
   copyTextToClipboard,
@@ -222,19 +223,27 @@ export function OrganisationOnboardingDetailPage() {
         <Field label="PAN" value={row.pan} />
         <Field label="Blood group" value={row.bloodGroup} />
         <Field label="UAN" value={row.uanNumber} />
-        <Field label="Photo URL" value={row.photoUrl} />
-        <Field
+        <OnboardingDocumentField
+          className="sm:col-span-2 lg:col-span-3"
+          label="Photo"
+          urls={row.photoUrl}
+        />
+        <OnboardingDocumentField
+          className="sm:col-span-2 lg:col-span-3"
           label="Salary slips"
-          value={
-            (row.salarySlipUrls?.length
+          urls={
+            row.salarySlipUrls?.length
               ? row.salarySlipUrls
               : row.salarySlipUrl
                 ? [row.salarySlipUrl]
                 : []
-            ).join('\n') || null
           }
         />
-        <Field label="Relieving letter" value={row.relievingLetterUrl} />
+        <OnboardingDocumentField
+          className="sm:col-span-2 lg:col-span-3"
+          label="Relieving letter"
+          urls={row.relievingLetterUrl}
+        />
       </Section>
 
       <Section title="Permanent address">
