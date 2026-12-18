@@ -24,6 +24,7 @@ type WorksheetTeamEmployeeSummary = {
 
 export type WorksheetTeamEodPanelProps = {
   basePath: string
+  showMyWorksheetLink?: boolean
   compact?: boolean
   selectedEmployee: WorksheetTeamEmployeeSummary | undefined
   dateMode: DateMode
@@ -50,6 +51,7 @@ export type WorksheetTeamEodPanelProps = {
 
 export function WorksheetTeamEodPanel({
   basePath,
+  showMyWorksheetLink = true,
   compact = false,
   selectedEmployee,
   dateMode,
@@ -251,7 +253,7 @@ export function WorksheetTeamEodPanel({
         </div>
       )}
 
-      {!compact ? (
+      {!compact && showMyWorksheetLink ? (
         <Button type="button" variant="outline" asChild>
           <Link to={`${basePath}`}>My worksheet</Link>
         </Button>

@@ -10,6 +10,8 @@
 
 import { emptyEmployeeForm } from '../utils/employeeForm'
 import { validateEmployeeCreate } from '../validation/employeeForm.schema'
+import type { SheetImportedFieldsPayload } from '@/features/organisation-onboarding/api/organisationOnboardingApi.types'
+
 import type {
   EmployeeProfile,
   EmployeeProfileFormState,
@@ -103,6 +105,7 @@ export type EmployeeServerInfo = {
   currentAddress: AddressInput | null
   documents: EmployeeServerDocument[]
   createdAt: string
+  sheetImportedFields: SheetImportedFieldsPayload | null
 }
 
 export type EmployeeRecord = {
@@ -151,6 +154,39 @@ export function resolveServerFileUrl(fileUrl: string, apiBaseUrl: string): strin
     return new URL(fileUrl, new URL(apiBaseUrl).origin).toString()
   } catch {
     return fileUrl
+  }
+}
+
+function coerceSheetImportedFields(
+  value: BackendEmployee['sheetImportedFields'],
+): SheetImportedFieldsPayload | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const record = value as Record<string, unknown>
+  if (!Array.isArray(record.fields)) return null
+  const fields = record.fields
+    .map((item) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return null
+      const entry = item as Record<string, unknown>
+      if (
+        typeof entry.columnIndex !== 'number' ||
+        typeof entry.label !== 'string' ||
+        typeof entry.value !== 'string'
+      ) {
+        return null
+      }
+      return {
+        columnIndex: entry.columnIndex,
+        label: entry.label,
+        value: entry.value,
+      }
+    })
+    .filter((item): item is SheetImportedFieldsPayload['fields'][number] => item !== null)
+  if (fields.length === 0) return null
+  return {
+    importedAt: typeof record.importedAt === 'string' ? record.importedAt : '',
+    sheetRowNumber:
+      typeof record.sheetRowNumber === 'number' ? record.sheetRowNumber : 0,
+    fields,
   }
 }
 
@@ -224,6 +260,7 @@ export function mapEmployee(employee: BackendEmployee, apiBaseUrl: string): Empl
         uploadedAt: isoToDateInput(doc.createdAt),
       })),
       createdAt: employee.createdAt,
+      sheetImportedFields: coerceSheetImportedFields(employee.sheetImportedFields),
     },
   }
 }

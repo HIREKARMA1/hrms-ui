@@ -47,6 +47,22 @@ export function WorksheetSlotEditorPage() {
     )
   }
 
+  if (day?.status === 'SUBMITTED') {
+    return (
+      <div className="mx-auto w-full max-w-xl space-y-4 p-6 pb-10">
+        <div className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5] p-5 text-sm text-[#047857]">
+          <p className="font-semibold">This day is already submitted</p>
+          <p className="mt-2 text-[#065F46]">
+            Worksheet updates cannot be changed after EOD is submitted.
+          </p>
+        </div>
+        <Button type="button" variant="outline" asChild>
+          <Link to={`${basePath}?date=${date}`}>Back to worksheet</Link>
+        </Button>
+      </div>
+    )
+  }
+
   return (
     <div className="mx-auto w-full max-w-xl space-y-4 pb-10">
       <div className="flex items-start gap-3">

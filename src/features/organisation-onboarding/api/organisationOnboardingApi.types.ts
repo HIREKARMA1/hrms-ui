@@ -17,6 +17,32 @@ export type OnboardingBankDetail = {
   branch?: string | null
 }
 
+export type SheetImportedFieldEntry = {
+  columnIndex: number
+  label: string
+  value: string
+}
+
+export type SheetImportedFieldsPayload = {
+  importedAt: string
+  sheetRowNumber: number
+  fields: SheetImportedFieldEntry[]
+}
+
+export type OnboardingSheetColumn = {
+  index: number
+  key: string
+  label: string
+}
+
+export type OnboardingSheetRowMatch = {
+  sheetRowNumber: number
+  score: number
+  previewEmail: string | null
+  previewPhone: string | null
+  previewName: string | null
+}
+
 export type OrganisationOnboarding = {
   id: string
   employeeCode: string
@@ -43,8 +69,26 @@ export type OrganisationOnboarding = {
   bankDetail: OnboardingBankDetail | null
   userId: string
   employeeId: string | null
+  sheetImportedFields: SheetImportedFieldsPayload | null
   createdAt: string
   updatedAt: string
+}
+
+export type OnboardingSheetColumnsResult = {
+  columns: OnboardingSheetColumn[]
+  fetchedAt: string
+  rowCount: number
+}
+
+export type OnboardingSheetCandidatesResult = {
+  columns: OnboardingSheetColumn[]
+  matches: OnboardingSheetRowMatch[]
+  previewRow?: string[]
+}
+
+export type ImportOnboardingSheetBody = {
+  sheetRowNumber: number
+  columnIndices: number[]
 }
 
 export type CreateOnboardingAccountBody = {

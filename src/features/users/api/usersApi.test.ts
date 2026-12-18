@@ -131,6 +131,14 @@ describe('permission mapping', () => {
     expect(canAccessFeature('users.activate', 'HR_ADMIN', ['users:activate'])).toBe(true)
     expect(canAccessFeature('users.activate', 'HR_ADMIN', ['users:update'])).toBe(false)
   })
+
+  it('users activate/deactivate require HR_ADMIN or SUPER_ADMIN workspace role', () => {
+    const perms = ['users:deactivate', 'users:activate']
+    expect(canAccessFeature('users.deactivate', 'HR_ADMIN', perms)).toBe(true)
+    expect(canAccessFeature('users.activate', 'SUPER_ADMIN', perms)).toBe(true)
+    expect(canAccessFeature('users.deactivate', 'MANAGER', perms)).toBe(false)
+    expect(canAccessFeature('users.activate', 'EMPLOYEE', perms)).toBe(false)
+  })
 })
 
 describe('registration', () => {

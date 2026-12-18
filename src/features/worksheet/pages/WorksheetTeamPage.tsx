@@ -35,6 +35,7 @@ export function WorksheetTeamPage() {
   const navEmployee = (locationState as WorksheetTeamLocationState | null)?.worksheetEmployee
   const { canAccess } = useOptionalFeatureAccess()
   const isOrg = canAccess('worksheet.readAll')
+  const showMyWorksheetLink = !pathname.startsWith('/superadmin')
   const today = toDateInputValue(new Date())
 
   const [search, setSearch] = useState('')
@@ -130,6 +131,7 @@ export function WorksheetTeamPage() {
 
   const eodPanelProps = {
     basePath,
+    showMyWorksheetLink,
     selectedEmployee,
     dateMode,
     onSwitchMode: switchMode,
@@ -236,11 +238,13 @@ export function WorksheetTeamPage() {
         )}
       </div>
 
-      <div className="lg:hidden">
-        <Button type="button" variant="outline" className="w-full" asChild>
-          <Link to={basePath}>My worksheet</Link>
-        </Button>
-      </div>
+      {showMyWorksheetLink ? (
+        <div className="lg:hidden">
+          <Button type="button" variant="outline" className="w-full" asChild>
+            <Link to={basePath}>My worksheet</Link>
+          </Button>
+        </div>
+      ) : null}
     </div>
   )
 }

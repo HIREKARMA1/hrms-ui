@@ -13,6 +13,10 @@ import type {
   EmployeeSummary,
   BackendDocumentType,
   UpdateEmployeeBody,
+  EmployeeSheetCandidatesResult,
+  EmployeeSheetColumnsResult,
+  ImportEmployeeSheetBody,
+  RemoveEmployeeSheetImportFieldsBody,
 } from './employeeApi.types'
 import { mapEmployee, mapEmployeePage, type EmployeeRecord } from './employeeMappers'
 
@@ -280,6 +284,61 @@ export const employeesApi = baseApi.injectEndpoints({
       transformResponse: (response: ApiResponse<EmployeeSummary>) => unwrapData(response),
       providesTags: [SUMMARY_TAG],
     }),
+
+    getEmployeeSheetColumns: build.query<
+      EmployeeSheetColumnsResult,
+      { refresh?: boolean } | void
+    >({
+      query: (args) => ({
+        url: '/employees/import-sheet/columns',
+        params: args?.refresh ? { refresh: 'true' } : undefined,
+      }),
+      transformResponse: (response: ApiResponse<EmployeeSheetColumnsResult>) =>
+        unwrapData(response),
+    }),
+
+    getEmployeeSheetRowCandidates: build.query<
+      EmployeeSheetCandidatesResult,
+      { employeeId: string; refresh?: boolean; sheetRowNumber?: number }
+    >({
+      query: ({ employeeId, refresh, sheetRowNumber }) => ({
+        url: `/employees/${encodeURIComponent(employeeId)}/import-sheet/candidates`,
+        params: {
+          ...(refresh ? { refresh: 'true' } : {}),
+          ...(sheetRowNumber ? { sheetRowNumber } : {}),
+        },
+      }),
+      transformResponse: (response: ApiResponse<EmployeeSheetCandidatesResult>) =>
+        unwrapData(response),
+    }),
+
+    importEmployeeSheet: build.mutation<
+      EmployeeRecord,
+      { id: string; body: ImportEmployeeSheetBody }
+    >({
+      query: ({ id, body }) => ({
+        url: `/employees/${encodeURIComponent(id)}/import-sheet`,
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (response: unknown) =>
+        mapEmployee(coerceBackendEmployee(response), env.apiBaseUrl),
+      invalidatesTags: (_result, _error, arg) => [{ type: 'Employee', id: arg.id }],
+    }),
+
+    removeEmployeeSheetImportFields: build.mutation<
+      EmployeeRecord,
+      { id: string; body: RemoveEmployeeSheetImportFieldsBody }
+    >({
+      query: ({ id, body }) => ({
+        url: `/employees/${encodeURIComponent(id)}/import-sheet/fields`,
+        method: 'PATCH',
+        body,
+      }),
+      transformResponse: (response: unknown) =>
+        mapEmployee(coerceBackendEmployee(response), env.apiBaseUrl),
+      invalidatesTags: (_result, _error, arg) => [{ type: 'Employee', id: arg.id }],
+    }),
   }),
 })
 
@@ -295,4 +354,8 @@ export const {
   useDeleteEmployeeMutation,
   useSyncEmployeeDeviceMutation,
   useGetEmployeeSummaryQuery,
+  useGetEmployeeSheetColumnsQuery,
+  useGetEmployeeSheetRowCandidatesQuery,
+  useImportEmployeeSheetMutation,
+  useRemoveEmployeeSheetImportFieldsMutation,
 } = employeesApi
