@@ -22,6 +22,8 @@ import { cn } from '@/lib/utils'
 import { toFormState, type EmployeeRecord } from '../api/employeeMappers'
 import type { EmployeeProfileFormState } from '../types/employeeProfile.types'
 import { profileDisplayName } from '../utils/employeeProfileDisplay'
+import { SheetImportedFieldsSection } from '@/features/organisation-onboarding/components/SheetImportedFieldsSection'
+
 import { EmployeeNotice } from './EmployeeNotice'
 import { EmployeeProfilePhotoEditor } from './EmployeeProfilePhotoEditor'
 
@@ -182,6 +184,8 @@ export function OwnEmployeeFullProfileView({
           </section>
         </CardContent>
       </Card>
+
+      <SheetImportedFieldsSection data={record.server.sheetImportedFields} />
     </div>
   )
 }

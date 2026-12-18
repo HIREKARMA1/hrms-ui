@@ -73,6 +73,7 @@ import { JobFormDialog } from '../components/jobs/JobFormDialog'
 import { OpenJobCard } from '../components/mobile/OpenJobCard'
 import { RecruitmentCreateJobFab } from '../components/mobile/RecruitmentCreateJobFab'
 import { RECRUITMENT_FILTER_BAR } from '../components/shared/recruitmentUi'
+import { resolveJobDescriptionDialogJob } from '../utils/jobDescriptionDialog'
 import { jobHiringDeskPath, recruitmentRoutePrefix } from '../utils/recruitmentRoutes'
 
 const SEARCH_DEBOUNCE_MS = 350
@@ -590,7 +591,7 @@ export function JobPostingsPage() {
       />
 
       <JobDescriptionDialog
-        job={descriptionRefresh.data ?? descriptionTarget}
+        job={resolveJobDescriptionDialogJob(descriptionTarget, descriptionRefresh.data)}
         onOpenChange={(open) => {
           if (!open) setDescriptionTarget(null)
         }}

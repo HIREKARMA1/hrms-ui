@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 
 import { OFFICE_CALENDAR_SCHEDULE_CATEGORY_STYLES } from '../../constants/officeCalendarScheduleCategoryColors'
 import type { OfficeCalendarScheduleItem } from '../../utils/officeCalendarScheduleItems'
-import { formatScheduleTime } from '../../utils/officeCalendarScheduleItems'
+import { formatScheduleTime, scheduleItemOpenEventId } from '../../utils/officeCalendarScheduleItems'
 import { SCHEDULE_MOTION } from './officeCalendarScheduleUi'
 
 type OfficeCalendarScheduleAgendaItemProps = {
@@ -18,7 +18,7 @@ type OfficeCalendarScheduleAgendaItemProps = {
 
 export function OfficeCalendarScheduleAgendaItem({ item, onOpen }: OfficeCalendarScheduleAgendaItemProps) {
   const styles = OFFICE_CALENDAR_SCHEDULE_CATEGORY_STYLES[item.category]
-  const eventId = item.isCompanyHoliday ? null : item.id.split('-')[0]
+  const eventId = scheduleItemOpenEventId(item)
   if (onOpen && eventId) {
     return (
       <button

@@ -1,4 +1,4 @@
-import { ExternalLink, RefreshCw } from 'lucide-react'
+import { ExternalLink, RefreshCw, Upload } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 
 import {
@@ -37,6 +37,7 @@ import {
   getEmployeeErrorMessage,
   useGetEmployeeQuery,
   useSyncEmployeeDeviceMutation,
+  useRemoveEmployeeSheetImportFieldsMutation,
   useUpdateEmployeeMutation,
 } from '../api/employeesApi'
 import type { DeviceSyncOutcome } from '../api/employeeApi.types'
@@ -53,6 +54,9 @@ import type {
 } from '../types/employeeProfile.types'
 import { useOwnEmployeeProfile } from '../hooks/useOwnEmployeeProfile'
 import { isNotFoundError } from '../utils/queryViewState'
+import { SheetImportedFieldsSection } from '@/features/organisation-onboarding/components/SheetImportedFieldsSection'
+import { EmployeeSheetImportDialog } from '../components/EmployeeSheetImportDialog'
+
 import { validateEmployeeUpdate } from '../validation/employeeForm.schema'
 
 type EmployeeProfilePageProps = {
@@ -152,15 +156,24 @@ function ServerEmployeeProfile({ id }: { id: string }) {
     )
   }
 
-  return <ServerProfileEditor key={record.server.id} record={record} back={back} />
+  return (
+    <ServerProfileEditor
+      key={record.server.id}
+      record={record}
+      back={back}
+      onRefresh={() => void refetch()}
+    />
+  )
 }
 
 function ServerProfileEditor({
   record,
   back,
+  onRefresh,
 }: {
   record: EmployeeRecord
   back: ReactNode
+  onRefresh: () => void
 }) {
   const { canAccess } = useOptionalFeatureAccess()
   const canEdit = canAccess('employee.manage')
@@ -201,6 +214,9 @@ function ServerProfileEditor({
   const [deviceSaveState, setDeviceSaveState] = useState(false)
   const updateValidation = useMemo(() => validateEmployeeUpdate(form), [form])
   const canSubmit = updateValidation.ok
+  const [sheetImportOpen, setSheetImportOpen] = useState(false)
+  const [removingColumnIndex, setRemovingColumnIndex] = useState<number | null>(null)
+  const [removeSheetField] = useRemoveEmployeeSheetImportFieldsMutation()
 
   const save = async () => {
     if (!canEdit) return
@@ -277,6 +293,28 @@ function ServerProfileEditor({
     }
   }
 
+  async function handleRemoveImportedField(field: {
+    columnIndex: number
+    label: string
+  }) {
+    if (!canEdit) return
+    setRemovingColumnIndex(field.columnIndex)
+    try {
+      const updated = await removeSheetField({
+        id: serverView.id,
+        body: { columnIndices: [field.columnIndex] },
+      }).unwrap()
+      setEditRecord(updated)
+      onRefresh()
+      toast('Imported field removed.', 'success')
+    } catch (error) {
+      toast(getEmployeeErrorMessage(error, 'Could not remove imported field.'), 'error')
+      throw error
+    } finally {
+      setRemovingColumnIndex(null)
+    }
+  }
+
   const sync = async () => {
     setNotice(null)
     try {
@@ -309,8 +347,27 @@ function ServerProfileEditor({
             {profile.department ? ` · ${profile.department}` : ''}
           </p>
         </div>
-        {back}
+        <div className="flex flex-wrap items-center gap-2">
+          {canEdit ? (
+            <Button type="button" variant="outline" onClick={() => setSheetImportOpen(true)}>
+              <Upload className="mr-2 h-4 w-4" />
+              Import from sheet
+            </Button>
+          ) : null}
+          {back}
+        </div>
       </div>
+
+      {canEdit ? (
+        <EmployeeSheetImportDialog
+          employeeId={serverView.id}
+          open={sheetImportOpen}
+          onOpenChange={setSheetImportOpen}
+          onSaved={() => {
+            onRefresh()
+          }}
+        />
+      ) : null}
 
       {notice ? <EmployeeNotice tone={notice.tone}>{notice.text}</EmployeeNotice> : null}
 
@@ -391,6 +448,13 @@ function ServerProfileEditor({
               )}
             </CardContent>
           </Card>
+          <SheetImportedFieldsSection
+            className="mt-4"
+            data={record.server.sheetImportedFields}
+            allowRemove={canEdit}
+            removingColumnIndex={removingColumnIndex}
+            onRemoveField={(field) => void handleRemoveImportedField(field)}
+          />
         </TabsContent>
         <TabsContent value="documents" className="mt-4">
           <Card className="border-border-soft shadow-sm">

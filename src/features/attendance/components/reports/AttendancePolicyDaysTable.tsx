@@ -76,7 +76,7 @@ function PunchChips({ day }: { day: AttendanceDayRecord }) {
         const labelClass = isIn
           ? 'text-[#16A34A]'
           : isOut
-            ? 'text-[#7055EB]'
+            ? 'text-teal'
             : 'text-[#17213A]'
         return (
           <span
@@ -170,7 +170,7 @@ export function AttendancePolicyDaysTable({ days, onDaySelect }: AttendancePolic
                   <td className={cn(tdClass, 'text-right')}>
                     <button
                       type="button"
-                      className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-[#E2E6EF] bg-white text-[#7055EB] transition-colors hover:bg-[#F0EDFF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#8B5CF6]"
+                      className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-[9px] border border-[#E2E6EF] bg-white text-teal transition-colors hover:bg-teal-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-light"
                       aria-label={`View attendance for ${day.date}`}
                       onClick={() => onDaySelect?.(day)}
                     >

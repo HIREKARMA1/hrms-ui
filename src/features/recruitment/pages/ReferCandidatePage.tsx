@@ -4,12 +4,21 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
 import { getApiErrorMessage } from '@/services/api/errors'
 import { RecruitmentPageShell } from '../components'
 import { useGetJobQuery } from '../api/jobsApi'
 import { useCreateReferralMutation } from '../api/referralsApi'
 import { recruitmentWorkspacePrefix } from '../utils/recruitmentRoutes'
 import { formatEmploymentType, formatWorkMode } from '../utils/jobFormat'
+import {
+  mapReferralApiFieldErrors,
+  normalizeReferralCandidateFields,
+  validateCandidateName,
+  validateCandidatePhone,
+  validateReferralCandidateFields,
+  type ReferralCandidateFieldErrors,
+} from '../validation/referralFormValidation'
 
 const MAX_RESUME_BYTES = 5 * 1024 * 1024
 
@@ -30,16 +39,32 @@ export function ReferCandidatePage() {
   const [currentCompany, setCurrentCompany] = useState('')
   const [currentDesignation, setCurrentDesignation] = useState('')
   const [resume, setResume] = useState<File | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<ReferralCandidateFieldErrors>({})
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const backPath = `/${prefix}/recruitment/jobs`
 
   const selectedJob = job.data
 
+  const clearFieldError = (field: keyof ReferralCandidateFieldErrors) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev
+      const next = { ...prev }
+      delete next[field]
+      return next
+    })
+  }
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError(null)
     setSuccess(null)
+
+    const normalized = normalizeReferralCandidateFields({ candidateName, candidatePhone })
+    const nextFieldErrors = validateReferralCandidateFields(normalized)
+    setFieldErrors(nextFieldErrors)
+    if (Object.keys(nextFieldErrors).length > 0) return
+
     if (!resume) {
       setError('Select a PDF or DOCX resume to continue.')
       return
@@ -53,12 +78,20 @@ export function ReferCandidatePage() {
       setError('Resume must be 5 MB or smaller.')
       return
     }
+
+    // Re-validate immediately before building the API request.
+    const preflight = validateReferralCandidateFields(normalized)
+    if (Object.keys(preflight).length > 0) {
+      setFieldErrors(preflight)
+      return
+    }
+
     try {
       await createReferral({
         jobPostingId: jobId,
-        candidateName,
+        candidateName: normalized.candidateName,
         candidateEmail,
-        candidatePhone,
+        candidatePhone: normalized.candidatePhone,
         relationship,
         referenceEmail,
         location: locationValue,
@@ -78,9 +111,14 @@ export function ReferCandidatePage() {
       setCurrentCompany('')
       setCurrentDesignation('')
       setResume(null)
+      setFieldErrors({})
       const input = document.getElementById('referral-resume') as HTMLInputElement | null
       if (input) input.value = ''
     } catch (submissionError) {
+      const apiFieldErrors = mapReferralApiFieldErrors(submissionError)
+      if (Object.keys(apiFieldErrors).length > 0) {
+        setFieldErrors((prev) => ({ ...prev, ...apiFieldErrors }))
+      }
       setError(getApiErrorMessage(submissionError, 'Could not submit this referral.'))
     }
   }
@@ -110,11 +148,74 @@ export function ReferCandidatePage() {
               <p className="mt-1 text-sm text-[#667085]">{selectedJob.department?.name ?? 'Department TBA'} · {selectedJob.location}</p>
               <p className="mt-2 text-sm text-[#667085]">{formatEmploymentType(selectedJob.employmentType)} · {formatWorkMode(selectedJob.workMode)}</p>
             </section>
-            <form onSubmit={submit} className="space-y-5 rounded-2xl border border-[#E2E6EF] bg-white p-6">
+            <form onSubmit={submit} noValidate className="space-y-5 rounded-2xl border border-[#E2E6EF] bg-white p-6">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Candidate Name" required><Input value={candidateName} onChange={(e) => setCandidateName(e.target.value)} required maxLength={200} autoComplete="name" /></Field>
-                <Field label="Candidate Email" required><Input type="email" value={candidateEmail} onChange={(e) => setCandidateEmail(e.target.value)} required maxLength={254} autoComplete="email" /></Field>
-                <Field label="Candidate Phone" required><Input type="tel" value={candidatePhone} onChange={(e) => setCandidatePhone(e.target.value)} required minLength={5} maxLength={30} autoComplete="tel" /></Field>
+                <Field
+                  label="Candidate Name"
+                  required
+                  error={fieldErrors.candidateName}
+                  errorId="referral-candidate-name-error"
+                >
+                  <Input
+                    value={candidateName}
+                    onChange={(e) => {
+                      const value = e.target.value
+                      setCandidateName(value)
+                      if (fieldErrors.candidateName && validateCandidateName(value) === undefined) {
+                        clearFieldError('candidateName')
+                      }
+                    }}
+                    onBlur={() => {
+                      const message = validateCandidateName(candidateName)
+                      setFieldErrors((prev) => {
+                        const next = { ...prev }
+                        if (message) next.candidateName = message
+                        else delete next.candidateName
+                        return next
+                      })
+                    }}
+                    maxLength={200}
+                    autoComplete="name"
+                    aria-invalid={Boolean(fieldErrors.candidateName)}
+                    aria-describedby={fieldErrors.candidateName ? 'referral-candidate-name-error' : undefined}
+                    className={cn(fieldErrors.candidateName && 'border-red-400 focus-visible:ring-red-200')}
+                  />
+                </Field>
+                <Field label="Candidate Email" required>
+                  <Input type="email" value={candidateEmail} onChange={(e) => setCandidateEmail(e.target.value)} required maxLength={254} autoComplete="email" />
+                </Field>
+                <Field
+                  label="Candidate Phone"
+                  required
+                  error={fieldErrors.candidatePhone}
+                  errorId="referral-candidate-phone-error"
+                >
+                  <Input
+                    type="tel"
+                    value={candidatePhone}
+                    onChange={(e) => {
+                      const value = e.target.value
+                      setCandidatePhone(value)
+                      if (fieldErrors.candidatePhone && validateCandidatePhone(value) === undefined) {
+                        clearFieldError('candidatePhone')
+                      }
+                    }}
+                    onBlur={() => {
+                      const message = validateCandidatePhone(candidatePhone)
+                      setFieldErrors((prev) => {
+                        const next = { ...prev }
+                        if (message) next.candidatePhone = message
+                        else delete next.candidatePhone
+                        return next
+                      })
+                    }}
+                    maxLength={30}
+                    autoComplete="tel"
+                    aria-invalid={Boolean(fieldErrors.candidatePhone)}
+                    aria-describedby={fieldErrors.candidatePhone ? 'referral-candidate-phone-error' : undefined}
+                    className={cn(fieldErrors.candidatePhone && 'border-red-400 focus-visible:ring-red-200')}
+                  />
+                </Field>
                 <Field label="Location"><Input value={locationValue} onChange={(e) => setLocationValue(e.target.value)} maxLength={200} /></Field>
                 <Field label="Experience (years)"><Input type="number" min="0" max="50" step="0.1" value={experienceYears} onChange={(e) => setExperienceYears(e.target.value)} /></Field>
                 <Field label="Current Company"><Input value={currentCompany} onChange={(e) => setCurrentCompany(e.target.value)} maxLength={200} /></Field>
@@ -146,6 +247,29 @@ export function ReferCandidatePage() {
   )
 }
 
-function Field({ label, required, children }: { label: string; required?: boolean; children: ReactNode }) {
-  return <label className="flex min-w-0 flex-col gap-2 text-sm font-medium text-[#17213A]">{label}{required ? <span className="sr-only"> required</span> : null}{children}</label>
+function Field({
+  label,
+  required,
+  error,
+  errorId,
+  children,
+}: {
+  label: string
+  required?: boolean
+  error?: string
+  errorId?: string
+  children: ReactNode
+}) {
+  return (
+    <label className="flex min-w-0 flex-col gap-2 text-sm font-medium text-[#17213A]">
+      {label}
+      {required ? <span className="sr-only"> required</span> : null}
+      {children}
+      {error ? (
+        <p id={errorId} role="alert" className="text-xs font-normal text-red-500">
+          {error}
+        </p>
+      ) : null}
+    </label>
+  )
 }

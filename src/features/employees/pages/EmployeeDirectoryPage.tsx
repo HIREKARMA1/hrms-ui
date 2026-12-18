@@ -1,6 +1,6 @@
-import { Archive, Eye, Pencil, RefreshCw, Search, Trash2 } from 'lucide-react'
+import { Archive, Eye, Pencil, RefreshCw, Search, Trash2, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { Feature } from '@/features/rbac/components/Feature'
 import { useOptionalRbacSession } from '@/features/rbac/hooks/useRbacSession'
@@ -48,11 +48,19 @@ import {
 } from '../api/employeesApi'
 import { EmployeeNotice } from '../components/EmployeeNotice'
 import type { EmploymentStatus } from '../types/employeeProfile.types'
+import {
+  isJoinedThisMonth,
+  parseEmployeeDirectoryStatusParam,
+} from '../utils/employeeOverviewStatLinks'
 import { getQueryViewState } from '../utils/queryViewState'
 
 const SEARCH_DEBOUNCE_MS = 350
 
-const statusFilters: Array<EmploymentStatus | 'All'> = ['All', ...SERVER_EMPLOYMENT_STATUSES]
+const statusFilters: Array<EmploymentStatus | 'All'> = [
+  'All',
+  ...SERVER_EMPLOYMENT_STATUSES,
+  'Inactive',
+]
 
 type Notice = { tone: 'success' | 'warning' | 'error'; text: string }
 
@@ -64,13 +72,19 @@ function statusVariant(status: EmploymentStatus) {
 
 export function EmployeeDirectoryPage() {
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const rbac = useOptionalRbacSession()
   const prefix = rbac?.routePrefix ?? '/manager'
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
   const [skip, setSkip] = useState(0)
   const [department, setDepartment] = useState('All')
-  const [status, setStatus] = useState<string>('All')
+  const [status, setStatus] = useState<string>(
+    () => parseEmployeeDirectoryStatusParam(searchParams.get('status')) ?? 'All',
+  )
+  const [joinedThisMonth, setJoinedThisMonth] = useState(
+    () => searchParams.get('joined') === 'this-month',
+  )
   const [deleteTarget, setDeleteTarget] = useState<EmployeeRecord | null>(null)
   const [notice, setNotice] = useState<Notice | null>(null)
 
@@ -81,6 +95,26 @@ export function EmployeeDirectoryPage() {
     }, SEARCH_DEBOUNCE_MS)
     return () => window.clearTimeout(timer)
   }, [search])
+
+  useEffect(() => {
+    setStatus(parseEmployeeDirectoryStatusParam(searchParams.get('status')) ?? 'All')
+    setJoinedThisMonth(searchParams.get('joined') === 'this-month')
+    setSkip(0)
+  }, [searchParams])
+
+  const updateDirectoryParams = (next: { status?: string; joinedThisMonth?: boolean }) => {
+    const params = new URLSearchParams(searchParams)
+    const nextStatus = next.status ?? status
+    const nextJoined = next.joinedThisMonth ?? joinedThisMonth
+
+    if (!nextStatus || nextStatus === 'All') params.delete('status')
+    else params.set('status', nextStatus)
+
+    if (nextJoined) params.set('joined', 'this-month')
+    else params.delete('joined')
+
+    setSearchParams(params, { replace: true })
+  }
 
   const listResult = useListEmployeesQuery(
     { skip, take: EMPLOYEE_PAGE_SIZE },
@@ -107,9 +141,10 @@ export function EmployeeDirectoryPage() {
       records.filter(({ profile }) => {
         if (department !== 'All' && profile.department !== department) return false
         if (status !== 'All' && profile.employmentStatus !== status) return false
+        if (joinedThisMonth && !isJoinedThisMonth(profile.dateOfJoining)) return false
         return true
       }),
-    [records, department, status],
+    [records, department, status, joinedThisMonth],
   )
 
   const viewState = getQueryViewState({
@@ -190,7 +225,14 @@ export function EmployeeDirectoryPage() {
             ))}
           </SelectContent>
         </Select>
-        <Select value={status} onValueChange={setStatus}>
+        <Select
+          value={status}
+          onValueChange={(next) => {
+            setStatus(next)
+            setSkip(0)
+            updateDirectoryParams({ status: next })
+          }}
+        >
           <SelectTrigger className="w-full lg:w-44">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
@@ -203,9 +245,28 @@ export function EmployeeDirectoryPage() {
           </SelectContent>
         </Select>
       </div>
-      {department !== 'All' || status !== 'All' ? (
-        <p className="-mt-4 text-xs text-text-secondary">
-          Department and status filters apply to the current page.
+      {joinedThisMonth ? (
+        <div className="-mt-2 flex flex-wrap items-center gap-2">
+          <Badge variant="secondary" className="gap-1">
+            Joined this month
+            <button
+              type="button"
+              className="rounded-sm p-0.5 hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
+              aria-label="Clear joined this month filter"
+              onClick={() => {
+                setJoinedThisMonth(false)
+                setSkip(0)
+                updateDirectoryParams({ joinedThisMonth: false })
+              }}
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </Badge>
+        </div>
+      ) : null}
+      {department !== 'All' || status !== 'All' || joinedThisMonth ? (
+        <p className="-mt-2 text-xs text-text-secondary">
+          Directory filters apply to the current page of results.
         </p>
       ) : null}
 

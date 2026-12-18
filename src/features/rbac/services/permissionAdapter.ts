@@ -200,6 +200,14 @@ export const FEATURE_PERMISSION_ANY_OF: Partial<
   'users.activate': ['users:activate', 'users:deactivate'],
 }
 
+/** Extra workspace-role gate after permission checks (HR / Super Admin only). */
+export const FEATURE_WORKSPACE_ROLES: Partial<
+  Record<FeatureAccessKey, readonly BackendRoleCode[]>
+> = {
+  'users.activate': ['HR_ADMIN', 'SUPER_ADMIN'],
+  'users.deactivate': ['HR_ADMIN', 'SUPER_ADMIN'],
+}
+
 /**
  * INTERIM FALLBACK - only for features with no backend permission code
  * (attendance except holidays, recruitment, documents, dashboards, audit,
@@ -480,14 +488,23 @@ export function canAccessFeature(
   roleCode: BackendRoleCode,
   permissions: PermissionCode[] | null | undefined = activeAdapter.getPermissions(),
 ): boolean {
+  let allowed = false
   const anyOf = FEATURE_PERMISSION_ANY_OF[feature]
   if (anyOf) {
-    return anyOf.some((code) => permissions?.includes(code)) ?? false
+    allowed = anyOf.some((code) => permissions?.includes(code)) ?? false
+  } else {
+    const mapped = activeAdapter.getBackendPermissionForFeature(feature)
+    if (mapped) {
+      allowed = permissions?.includes(mapped) ?? false
+    } else {
+      // Interim fallback: no backend permission code exists for this feature.
+      return activeAdapter.canAccessFeatureByRole(feature, roleCode)
+    }
   }
-  const mapped = activeAdapter.getBackendPermissionForFeature(feature)
-  if (mapped) {
-    return permissions?.includes(mapped) ?? false
+
+  const roleGate = FEATURE_WORKSPACE_ROLES[feature]
+  if (roleGate && allowed) {
+    return roleGate.includes(roleCode)
   }
-  // Interim fallback: no backend permission code exists for this feature.
-  return activeAdapter.canAccessFeatureByRole(feature, roleCode)
+  return allowed
 }

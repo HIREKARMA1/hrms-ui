@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 
 import { useAttendanceReportEmployeePicker } from '../../hooks/useAttendanceReportEmployeePicker'
 import {
+  policyControlActiveRingClass,
   policyControlClass,
   policyLabelClass,
   policyMutedText,
@@ -77,10 +78,7 @@ export function AttendanceReportEmployeePicker({
             placeholder="Search name or code…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className={cn(
-              policyControlClass,
-              'mb-2 border-[#8B5CF6] ring-[3px] ring-[rgba(139,92,246,0.18)]',
-            )}
+            className={cn(policyControlClass, policyControlActiveRingClass)}
           />
           <div className="max-h-56 overflow-y-auto">
             {isFetching ? (

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 
+import { useGetCalendarEventByIdQuery } from '../api/calendarApi'
 import type { OfficeCalendarEvent } from '../types/officeCalendar'
 import { toDateKey } from '../utils/formatOfficeCalendarDate'
 
@@ -10,7 +11,15 @@ export type EventFormState = {
   defaultStartDate?: string
 }
 
-export function useOfficeCalendarEventDialogs(visibleEvents: OfficeCalendarEvent[]) {
+type UseOfficeCalendarEventDialogsOptions = {
+  /** When true, load detail by id if the event is not in the year list yet. */
+  resolveDetailFromApi?: boolean
+}
+
+export function useOfficeCalendarEventDialogs(
+  visibleEvents: OfficeCalendarEvent[],
+  options?: UseOfficeCalendarEventDialogsOptions,
+) {
   const [eventForm, setEventForm] = useState<EventFormState>({
     open: false,
     mode: 'create',
@@ -18,10 +27,19 @@ export function useOfficeCalendarEventDialogs(visibleEvents: OfficeCalendarEvent
   })
   const [detailEventId, setDetailEventId] = useState<string | null>(null)
 
-  const detailEvent = useMemo(() => {
+  const detailFromList = useMemo(() => {
     if (!detailEventId) return null
     return visibleEvents.find((item) => item.id === detailEventId) ?? null
   }, [detailEventId, visibleEvents])
+
+  const { data: detailFromApi, isFetching: detailFetching } = useGetCalendarEventByIdQuery(
+    detailEventId ?? '',
+    {
+      skip: !detailEventId || !options?.resolveDetailFromApi || Boolean(detailFromList),
+    },
+  )
+
+  const detailEvent = detailFromList ?? detailFromApi ?? null
 
   function openCreateEvent(defaultStartDate?: string) {
     setEventForm({
@@ -45,6 +63,7 @@ export function useOfficeCalendarEventDialogs(visibleEvents: OfficeCalendarEvent
     eventForm,
     setEventForm,
     detailEvent,
+    detailFetching,
     detailEventId,
     setDetailEventId,
     openCreateEvent,

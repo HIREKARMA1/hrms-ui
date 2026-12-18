@@ -1,10 +1,15 @@
 import type { Dispatch, SetStateAction } from 'react'
 
+import { DatePicker } from '@/components/ui/date-picker'
 import { Input } from '@/components/ui/input'
+import { TimePicker } from '@/components/ui/time-picker'
 import { Label } from '@/components/ui/label'
 
 import type { OfficeCalendarEventInput, OfficeEventFormType } from '../../types/officeCalendar'
 import { OFFICE_EVENT_FORM_TYPES, OFFICE_EVENT_SELECT_CLASS } from './officeEventFormConstants'
+
+const pickerTriggerClass =
+  'mt-1 h-10 rounded-xl border-hrms-border text-hrms-navy font-normal shadow-none hover:bg-white'
 
 type FieldsProps = {
   draft: OfficeCalendarEventInput
@@ -63,31 +68,32 @@ export function OfficeEventFormPrimaryFields({ draft, setDraft }: FieldsProps) {
       </div>
       <div>
         <Label htmlFor="office-event-start">Start date</Label>
-        <Input
+        <DatePicker
           id="office-event-start"
-          type="date"
-          className="mt-1"
           value={draft.startDate}
-          onChange={(e) =>
+          placeholder="Pick start date"
+          maxDate={draft.endDate || undefined}
+          popoverModal
+          className={pickerTriggerClass}
+          onChange={(startDate) =>
             setDraft((state) => ({
               ...state,
-              startDate: e.target.value,
-              endDate: state.endDate < e.target.value ? e.target.value : state.endDate,
+              startDate,
+              endDate: state.endDate < startDate ? startDate : state.endDate,
             }))
           }
-          required
         />
       </div>
       <div>
         <Label htmlFor="office-event-end">End date</Label>
-        <Input
+        <DatePicker
           id="office-event-end"
-          type="date"
-          className="mt-1"
           value={draft.endDate}
-          min={draft.startDate}
-          onChange={(e) => setDraft((state) => ({ ...state, endDate: e.target.value }))}
-          required
+          placeholder="Pick end date"
+          minDate={draft.startDate || undefined}
+          popoverModal
+          className={pickerTriggerClass}
+          onChange={(endDate) => setDraft((state) => ({ ...state, endDate }))}
         />
       </div>
       <label className="flex items-center gap-2 text-sm text-hrms-navy sm:col-span-2">
@@ -102,22 +108,24 @@ export function OfficeEventFormPrimaryFields({ draft, setDraft }: FieldsProps) {
         <>
           <div>
             <Label htmlFor="office-event-start-time">Start time</Label>
-            <Input
+            <TimePicker
               id="office-event-start-time"
-              type="time"
-              className="mt-1"
               value={draft.startTime ?? ''}
-              onChange={(e) => setDraft((state) => ({ ...state, startTime: e.target.value }))}
+              placeholder="Pick start time"
+              popoverModal
+              className={pickerTriggerClass}
+              onChange={(startTime) => setDraft((state) => ({ ...state, startTime }))}
             />
           </div>
           <div>
             <Label htmlFor="office-event-end-time">End time</Label>
-            <Input
+            <TimePicker
               id="office-event-end-time"
-              type="time"
-              className="mt-1"
               value={draft.endTime ?? ''}
-              onChange={(e) => setDraft((state) => ({ ...state, endTime: e.target.value }))}
+              placeholder="Pick end time"
+              popoverModal
+              className={pickerTriggerClass}
+              onChange={(endTime) => setDraft((state) => ({ ...state, endTime }))}
             />
           </div>
         </>
