@@ -61,6 +61,53 @@ export interface BackendDepartment {
 }
 
 /** `employeeInclude` shape returned by list / search / get / update / sync. */
+export type SheetImportedFieldEntry = {
+  columnIndex: number
+  label: string
+  value: string
+}
+
+export type SheetImportedFieldsPayload = {
+  importedAt: string
+  sheetRowNumber: number
+  fields: SheetImportedFieldEntry[]
+}
+
+export type EmployeeSheetColumn = {
+  index: number
+  key: string
+  label: string
+}
+
+export type EmployeeSheetRowMatch = {
+  sheetRowNumber: number
+  score: number
+  previewEmail: string | null
+  previewPhone: string | null
+  previewName: string | null
+}
+
+export type EmployeeSheetColumnsResult = {
+  columns: EmployeeSheetColumn[]
+  fetchedAt: string
+  rowCount: number
+}
+
+export type EmployeeSheetCandidatesResult = {
+  columns: EmployeeSheetColumn[]
+  matches: EmployeeSheetRowMatch[]
+  previewRow?: string[]
+}
+
+export type ImportEmployeeSheetBody = {
+  sheetRowNumber: number
+  columnIndices: number[]
+}
+
+export type RemoveEmployeeSheetImportFieldsBody = {
+  columnIndices: number[]
+}
+
 export interface BackendEmployee {
   id: string
   employeeCode: string
@@ -95,6 +142,7 @@ export interface BackendEmployee {
   documents: BackendEmployeeDocument[]
   department: BackendDepartment | null
   user: { id: string; email: string; role: BackendUserRole; isActive: boolean } | null
+  sheetImportedFields?: SheetImportedFieldsPayload | Record<string, unknown> | null
 }
 
 /** GET /employees and GET /employees/search. */

@@ -36,25 +36,46 @@ export function createOrgWorksheetRoutes(prefix: OrgPrefix): ReactElement[] {
   const base = `/${prefix}/worksheet`
   const teamFeature =
     prefix === 'manager' ? 'worksheet.team' : 'worksheet.readAll'
-  const routes: ReactElement[] = [
-    <Route
-      key={`${prefix}-worksheet`}
-      path={base}
-      element={
-        <RequireAccess feature="worksheet.own" featureLabel="Worksheet">
-          <WorksheetPage />
-        </RequireAccess>
-      }
-    />,
-    <Route
-      key={`${prefix}-worksheet-slot`}
-      path={`${base}/:date/slots/:slotId`}
-      element={
-        <RequireAccess feature="worksheet.own" featureLabel="Worksheet">
-          <WorksheetSlotEditorPage />
-        </RequireAccess>
-      }
-    />,
+  const worksheetHome = prefix === 'superadmin' ? `${base}/team` : base
+  const routes: ReactElement[] = []
+
+  if (prefix === 'superadmin') {
+    routes.push(
+      <Route
+        key={`${prefix}-worksheet-redirect`}
+        path={base}
+        element={<Navigate to={`${base}/team`} replace />}
+      />,
+      <Route
+        key={`${prefix}-worksheet-slot-redirect`}
+        path={`${base}/:date/slots/:slotId`}
+        element={<Navigate to={`${base}/team`} replace />}
+      />,
+    )
+  } else {
+    routes.push(
+      <Route
+        key={`${prefix}-worksheet`}
+        path={base}
+        element={
+          <RequireAccess feature="worksheet.own" featureLabel="Worksheet">
+            <WorksheetPage />
+          </RequireAccess>
+        }
+      />,
+      <Route
+        key={`${prefix}-worksheet-slot`}
+        path={`${base}/:date/slots/:slotId`}
+        element={
+          <RequireAccess feature="worksheet.own" featureLabel="Worksheet">
+            <WorksheetSlotEditorPage />
+          </RequireAccess>
+        }
+      />,
+    )
+  }
+
+  routes.push(
     <Route
       key={`${prefix}-worksheet-team`}
       path={`${base}/team`}
@@ -73,7 +94,7 @@ export function createOrgWorksheetRoutes(prefix: OrgPrefix): ReactElement[] {
         </RequireAccess>
       }
     />,
-  ]
+  )
 
   if (prefix !== 'manager') {
     routes.push(
@@ -93,7 +114,7 @@ export function createOrgWorksheetRoutes(prefix: OrgPrefix): ReactElement[] {
     <Route
       key={`${prefix}-worksheet-index`}
       path={`/${prefix}/worksheets`}
-      element={<Navigate to={base} replace />}
+      element={<Navigate to={worksheetHome} replace />}
     />,
   )
 

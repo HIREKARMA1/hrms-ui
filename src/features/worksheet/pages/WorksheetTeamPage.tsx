@@ -1,37 +1,39 @@
-import { useMemo, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Eye, MoreHorizontal, Search } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+// import { useNavigate, useParams } from 'react-router-dom'
+import { Search } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DatePicker } from '@/components/ui/date-picker'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+// import {
+//   DropdownMenu,
+//   DropdownMenuContent,
+//   DropdownMenuItem,
+//   DropdownMenuTrigger,
+// } from '@/components/ui/dropdown-menu'
+// import { Input } from '@/components/ui/input'
+// import { Skeleton } from '@/components/ui/skeleton'
+// import {
+//   Table,
+//   TableBody,
+//   TableCell,
+//   TableHead,
+//   TableHeader,
+//   TableRow,
+// } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { useOptionalFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess'
-import { getApiErrorMessage } from '@/services/api/errors'
+// import { getApiErrorMessage } from '@/services/api/errors'
 
 import {
-  useListEmployeeWorksheetDaysQuery,
+  // useListEmployeeWorksheetDaysQuery,
   useListWorksheetEmployeesQuery,
 } from '../api/worksheetsApi'
-import type { WorksheetDay, WorksheetEmployeeBrief } from '../api/worksheetsApi.types'
-import { WorksheetTeamEodPanel } from '../components/WorksheetTeamEodPanel'
+// import type { WorksheetDay, WorksheetEmployeeBrief } from '../api/worksheetsApi.types'
+// import { WorksheetTeamEodPanel } from '../components/WorksheetTeamEodPanel'
 import { toDateInputValue } from '../utils/worksheetTime'
+import { Input } from '@/components/ui/input'
 
 function worksheetBasePath(pathname: string) {
   if (pathname.startsWith('/superadmin')) return '/superadmin/worksheet'
@@ -39,21 +41,22 @@ function worksheetBasePath(pathname: string) {
   return '/manager/worksheet'
 }
 
-type WorksheetTeamLocationState = {
-  worksheetEmployee?: WorksheetEmployeeBrief
-}
+// type WorksheetTeamLocationState = {
+//   worksheetEmployee?: WorksheetEmployeeBrief
+// }
 
 type DateMode = 'single' | 'multiple'
 
 export function WorksheetTeamPage() {
-  const { pathname, state: locationState } = useLocation()
-  const navigate = useNavigate()
-  const { employeeId } = useParams()
+  const { pathname } = useLocation()
+  // const navigate = useNavigate()
+  // const { employeeId } = useParams()
   const basePath = worksheetBasePath(pathname)
   const teamPath = `${basePath}/team`
-  const navEmployee = (locationState as WorksheetTeamLocationState | null)?.worksheetEmployee
+  // const navEmployee = (locationState as WorksheetTeamLocationState | null)?.worksheetEmployee
   const { canAccess } = useOptionalFeatureAccess()
   const isOrg = canAccess('worksheet.readAll')
+  const showMyWorksheetLink = !pathname.startsWith('/superadmin')
   const canSettings = canAccess('worksheet.settings')
   const today = toDateInputValue(new Date())
 
@@ -62,88 +65,81 @@ export function WorksheetTeamPage() {
   const [selectedDate, setSelectedDate] = useState(today)
   const [selectedDates, setSelectedDates] = useState<string[]>([today])
 
-  const activeDates = useMemo(() => {
-    if (dateMode === 'single') {
-      return selectedDate ? [selectedDate] : []
-    }
-    return [...selectedDates].sort((a, b) => b.localeCompare(a))
-  }, [dateMode, selectedDate, selectedDates])
+  // const activeDates = useMemo(() => {
+  //   if (dateMode === 'single') {
+  //     return selectedDate ? [selectedDate] : []
+  //   }
+  //   return [...selectedDates].sort((a, b) => b.localeCompare(a))
+  // }, [dateMode, selectedDate, selectedDates])
 
-  const queryRange = useMemo(() => {
-    if (activeDates.length === 0) {
-      return { from: today, to: today }
-    }
-    const sorted = [...activeDates].sort()
-    return { from: sorted[0], to: sorted[sorted.length - 1] }
-  }, [activeDates, today])
+  // const queryRange = useMemo(() => {
+  //   if (activeDates.length === 0) {
+  //     return { from: today, to: today }
+  //   }
+  //   const sorted = [...activeDates].sort()
+  //   return { from: sorted[0], to: sorted[sorted.length - 1] }
+  // }, [activeDates, today])
 
   const {
-    data: employeesData,
-    isLoading: employeesLoading,
-    isError: employeesError,
-    error: employeesErr,
-    refetch: refetchEmployees,
+    // data: employeesData,
+    // isLoading: employeesLoading,
+    // isError: employeesError,
+    // error: employeesErr,
+    // refetch: refetchEmployees,
   } = useListWorksheetEmployeesQuery({ search: search.trim() || undefined })
 
-  const {
-    data: daysData,
-    isLoading: daysLoading,
-    isFetching: daysFetching,
-    isError: daysError,
-    error: daysErr,
-    refetch: refetchDays,
-  } = useListEmployeeWorksheetDaysQuery(
-    {
-      employeeId: employeeId ?? '',
-      from: queryRange.from,
-      to: queryRange.to,
-    },
-    { skip: !employeeId || activeDates.length === 0 },
-  )
+  // const { data: daysData } = useListEmployeeWorksheetDaysQuery(
+  //   {
+  //     employeeId: employeeId ?? '',
+  //     from: queryRange.from,
+  //     to: queryRange.to,
+  //   },
+  //   { skip: !employeeId || activeDates.length === 0 },
+  // )
 
-  const employees = employeesData?.items ?? []
+  // const employees = employeesData?.items ?? []
 
-  const selectedEmployee = useMemo(() => {
-    if (!employeeId) return undefined
-    const fromList = employees.find((row) => row.id === employeeId)
-    if (fromList) return fromList
-    if (navEmployee?.id === employeeId) return navEmployee
-    return undefined
-  }, [employeeId, employees, navEmployee])
+  // const selectedEmployee = useMemo(() => {
+  //   if (!employeeId) return undefined
+  //   const fromList = employees.find((row) => row.id === employeeId)
+  //   if (fromList) return fromList
+  //   if (navEmployee?.id === employeeId) return navEmployee
+  //   return undefined
+  // }, [employeeId, employees, navEmployee])
 
-  const dayByDate = useMemo(() => {
-    const map = new Map<string, WorksheetDay>()
-    for (const item of daysData?.items ?? []) {
-      map.set(item.workDate, item)
-    }
-    return map
-  }, [daysData?.items])
+  // const dayByDate = useMemo(() => {
+  //   const map = new Map<string, WorksheetDay>()
+  //   for (const item of daysData?.items ?? []) {
+  //     map.set(item.workDate, item)
+  //   }
+  //   return map
+  // }, [daysData?.items])
 
-  const visibleDays = useMemo(() => {
-    return activeDates.map((date) => ({
-      date,
-      day: dayByDate.get(date) ?? null,
-    }))
-  }, [activeDates, dayByDate])
+  // const visibleDays = useMemo(() => {
+  //   return activeDates.map((date) => ({
+  //     date,
+  //     day: dayByDate.get(date) ?? null,
+  //   }))
+  // }, [activeDates, dayByDate])
 
-  const selectionSummary = useMemo(() => {
-    let submitted = 0
-    let draft = 0
-    let missing = 0
-    let totalMinutes = 0
-    for (const { date, day } of visibleDays) {
-      if (!day) {
-        if (date <= today) missing += 1
-        continue
-      }
-      totalMinutes += day.filledMinutes
-      if (day.status === 'SUBMITTED') submitted += 1
-      else if (day.filledMinutes > 0) draft += 1
-      else if (date <= today) missing += 1
-      else draft += 1
-    }
-    return { submitted, draft, missing, totalMinutes }
-  }, [visibleDays, today])
+  // const selectionSummary = useMemo(() => {
+  //   let submitted = 0
+  //   let draft = 0
+  //   let missing = 0
+  //   let totalMinutes = 0
+  //   for (const { date, day } of visibleDays) {
+  //     if (!day) {
+  //       if (date <= today) missing += 1
+  //       continue
+  //     }
+  //     totalMinutes += day.filledMinutes
+  //     if (day.status === 'SUBMITTED') submitted += 1
+  //     else if (day.filledMinutes > 0) draft += 1
+  //     else if (date <= today) missing += 1
+  //     else draft += 1
+  //   }
+  //   return { submitted, draft, missing, totalMinutes }
+  // }, [visibleDays, today])
 
   const switchMode = (mode: DateMode) => {
     setDateMode(mode)
@@ -155,37 +151,38 @@ export function WorksheetTeamPage() {
     }
   }
 
-  const openEmployee = (employee: WorksheetEmployeeBrief) => {
-    navigate(`${teamPath}/${employee.id}`, { state: { worksheetEmployee: employee } })
-  }
+  // const openEmployee = (employee: WorksheetEmployeeBrief) => {
+  //   navigate(`${teamPath}/${employee.id}`, { state: { worksheetEmployee: employee } })
+  // }
 
-  const backToList = () => {
-    navigate(teamPath)
-  }
+  // const backToList = () => {
+  //   navigate(teamPath)
+  // }
 
-  const showingDetail = Boolean(employeeId)
+  // const showingDetail = Boolean(employeeId)
 
-  const eodPanelProps = {
-    basePath,
-    selectedEmployee,
-    hideDateControls: true,
-    onBack: backToList,
-    dateMode,
-    onSwitchMode: switchMode,
-    selectedDate,
-    onSelectedDateChange: setSelectedDate,
-    selectedDates,
-    onSelectedDatesChange: setSelectedDates,
-    today,
-    activeDates,
-    visibleDays,
-    selectionSummary,
-    daysLoading,
-    daysFetching,
-    daysError,
-    daysErr,
-    onRetryDays: () => void refetchDays(),
-  }
+  // const eodPanelProps = {
+  //   basePath,
+  //   showMyWorksheetLink,
+  //   selectedEmployee,
+  //   hideDateControls: true,
+  //   onBack: backToList,
+  //   dateMode,
+  //   onSwitchMode: switchMode,
+  //   selectedDate,
+  //   onSelectedDateChange: setSelectedDate,
+  //   selectedDates,
+  //   onSelectedDatesChange: setSelectedDates,
+  //   today,
+  //   activeDates,
+  //   visibleDays,
+  //   selectionSummary,
+  //   daysLoading,
+  //   daysFetching,
+  //   daysError,
+  //   daysErr,
+  //   onRetryDays: () => void refetchDays(),
+  // }
 
   const tabClass = (active: boolean) =>
     cn(
@@ -243,7 +240,7 @@ export function WorksheetTeamPage() {
             <Input
               className="pl-9"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event: React.ChangeEvent<HTMLInputElement>) => setSearch(event.target.value)}
               placeholder="Search by employee name or employee code"
             />
           </label>
@@ -321,88 +318,13 @@ export function WorksheetTeamPage() {
         ) : null}
       </div>
 
-      {employeesError ? (
-        <div className="space-y-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
-          <p>{getApiErrorMessage(employeesErr, 'Could not load worksheet employees.')}</p>
-          <Button type="button" variant="outline" size="sm" onClick={() => void refetchEmployees()}>
-            Retry
+      {showMyWorksheetLink ? (
+        <div className="lg:hidden">
+          <Button type="button" variant="outline" className="w-full" asChild>
+            <Link to={basePath}>My worksheet</Link>
           </Button>
         </div>
       ) : null}
-
-      {showingDetail ? (
-        <WorksheetTeamEodPanel {...eodPanelProps} compact={false} />
-      ) : (
-        <div className="overflow-x-auto rounded-2xl border border-border-soft bg-white shadow-sm">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Employee</TableHead>
-                <TableHead>Employee Code</TableHead>
-                <TableHead>Department</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {employeesLoading ? (
-                <TableRow>
-                  <TableCell colSpan={4}>
-                    <Skeleton className="h-10 w-full" />
-                  </TableCell>
-                </TableRow>
-              ) : null}
-              {!employeesLoading && employees.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4} className="py-10 text-center text-sm text-slate-500">
-                    {search.trim()
-                      ? 'No employees match this search.'
-                      : 'No employees available for worksheet review.'}
-                  </TableCell>
-                </TableRow>
-              ) : null}
-              {!employeesLoading
-                ? employees.map((employee) => {
-                    const name = `${employee.firstName} ${employee.lastName}`.trim()
-                    return (
-                      <TableRow key={employee.id}>
-                        <TableCell>
-                          <p className="font-medium text-navy">{name || '—'}</p>
-                          <p className="text-xs text-text-secondary">{employee.email}</p>
-                        </TableCell>
-                        <TableCell className="text-sm text-text-secondary">
-                          {employee.employeeCode || '—'}
-                        </TableCell>
-                        <TableCell className="text-sm text-text-secondary">
-                          {employee.departmentName || '—'}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="ghost"
-                                aria-label={`Actions for ${name || employee.employeeCode}`}
-                              >
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-48">
-                              <DropdownMenuItem onClick={() => openEmployee(employee)}>
-                                <Eye className="mr-2 h-4 w-4" />
-                                View worksheet
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })
-                : null}
-            </TableBody>
-          </Table>
-        </div>
-      )}
     </div>
   )
 }
