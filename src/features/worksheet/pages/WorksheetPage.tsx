@@ -7,20 +7,27 @@ import { cn } from '@/lib/utils'
 
 import {
   getWorksheetErrorMessage,
+  useCancelWorksheetEditRequestMutation,
   useGetMyWorksheetDayQuery,
   useGetWorksheetSettingsQuery,
   useListMyWorksheetDaysQuery,
   usePatchMyWorksheetDayMutation,
   useSubmitMyWorksheetDayMutation,
 } from '../api/worksheetsApi'
-import type { WorksheetSlot } from '../api/worksheetsApi.types'
+import type {
+  WorksheetDay,
+  WorksheetMyEditRequestBrief,
+  WorksheetSlot,
+} from '../api/worksheetsApi.types'
 import { WorksheetAddUpdateDialog } from '../components/WorksheetAddUpdateDialog'
+import { WorksheetDeadlineBanner } from '../components/WorksheetDeadlineBanner'
+import { WorksheetRequestEditDialog } from '../components/WorksheetRequestEditDialog'
 import { WorksheetEodSuccessDialog } from '../components/WorksheetEodSuccessDialog'
 import { WorksheetSubmitEodDialog } from '../components/WorksheetSubmitEodDialog'
 import { WorksheetDayStatusBadge } from '../components/WorksheetStatusBadge'
 import { WorksheetSlotTimeline } from '../components/WorksheetSlotTimeline'
 import { WorksheetTimeTaskTable } from '../components/WorksheetTimeTaskTable'
-import { WorksheetWeekStrip } from '../components/WorksheetWeekStrip'
+import { WorksheetWeekStrip, type WorksheetDayMarker } from '../components/WorksheetWeekStrip'
 import {
   addDays,
   formatDurationMinutes,
@@ -36,6 +43,38 @@ function worksheetBasePath(pathname: string) {
   if (pathname.startsWith('/hradmin')) return '/hradmin/worksheet'
   if (pathname.startsWith('/manager')) return '/manager/worksheet'
   return '/employee/worksheet'
+}
+
+/** Off-day and deadline markers for dates whose EOD isn't submitted. */
+function buildDayMarkers(
+  range: { from: string; to: string },
+  days: WorksheetDay[],
+  requests: WorksheetMyEditRequestBrief[],
+  today: string,
+  offDays: Array<{ date: string }>,
+): Record<string, WorksheetDayMarker> {
+  const submitted = new Set(days.filter((day) => day.status === 'SUBMITTED').map((day) => day.workDate))
+  const off = new Set(offDays.map((day) => day.date))
+  const latest = new Map<string, WorksheetMyEditRequestBrief>()
+  for (const request of requests) {
+    const current = latest.get(request.workDate)
+    if (!current || request.createdAt > current.createdAt) latest.set(request.workDate, request)
+  }
+  const markers: Record<string, WorksheetDayMarker> = {}
+  const end = parseDateInput(range.to)
+  for (let cursor = parseDateInput(range.from); cursor <= end; cursor = addDays(cursor, 1)) {
+    const date = toDateInputValue(cursor)
+    if (submitted.has(date)) continue
+    const request = latest.get(date)
+    if (off.has(date) && !request) {
+      markers[date] = 'OFF'
+      continue
+    }
+    if (date >= today) continue
+    markers[date] =
+      request?.status === 'PENDING' ? 'PENDING' : request?.status === 'APPROVED' ? 'OPEN' : 'LOCKED'
+  }
+  return markers
 }
 
 function worksheetDayHasWork(day: { slots: WorksheetSlot[] }): boolean {
@@ -95,6 +134,47 @@ export function WorksheetPage() {
 
   const [patchDay, patchState] = usePatchMyWorksheetDayMutation()
   const [submitDay, submitState] = useSubmitMyWorksheetDayMutation()
+  const [cancelRequest, cancelState] = useCancelWorksheetEditRequestMutation()
+  const [requestDate, setRequestDate] = useState<string | null>(null)
+
+  const access = day?.workDate === selectedDate ? day.access : undefined
+  const readOnly = access ? !access.editable : day?.status === 'SUBMITTED'
+
+  const dayMarkers = useMemo(
+    () =>
+      weekData
+        ? buildDayMarkers(
+            { from: weekFrom, to: weekTo },
+            weekData.items,
+            weekData.editRequests ?? [],
+            today,
+            weekData.offDays ?? [],
+          )
+        : {},
+    [weekData, weekFrom, weekTo, today],
+  )
+  const historyMarkers = useMemo(
+    () =>
+      historyData
+        ? buildDayMarkers(
+            historyBounds,
+            historyData.items,
+            historyData.editRequests ?? [],
+            today,
+            historyData.offDays ?? [],
+          )
+        : {},
+    [historyData, historyBounds, today],
+  )
+
+  const handleCancelRequest = async (id: string) => {
+    try {
+      await cancelRequest({ id, date: selectedDate }).unwrap()
+      setNotice('Edit request cancelled')
+    } catch (error) {
+      setNotice(getWorksheetErrorMessage(error, 'Could not cancel the request'))
+    }
+  }
 
   const loggedByDate = useMemo(() => {
     const map: Record<string, number> = {}
@@ -138,12 +218,15 @@ export function WorksheetPage() {
     const end = parseDateInput(historyBounds.to)
     const todayDate = parseDateInput(today)
 
+    const offDays = new Set((historyData?.offDays ?? []).map((off) => off.date))
+
     for (let cursor = new Date(end); cursor >= start; cursor.setDate(cursor.getDate() - 1)) {
-      const weekday = cursor.getDay()
-      if (weekday === 0 || weekday === 6) continue
       if (cursor > todayDate) continue
       const key = toDateInputValue(cursor)
       const row = byDate.get(key)
+      if (offDays.has(key) && !(row && (row.status === 'SUBMITTED' || row.filledMinutes > 0))) {
+        continue
+      }
       if (!row) {
         cards.push({
           date: key,
@@ -189,7 +272,7 @@ export function WorksheetPage() {
       }
     }
     return cards
-  }, [historyBounds.from, historyBounds.to, historyData?.items, today])
+  }, [historyBounds.from, historyBounds.to, historyData?.items, historyData?.offDays, today])
 
   const setTab = (next: 'today' | 'history') => {
     const params = new URLSearchParams(searchParams)
@@ -210,6 +293,10 @@ export function WorksheetPage() {
   const openEditor = (slot?: WorksheetSlot | null, fromMinutes?: number) => {
     if (day?.status === 'SUBMITTED') {
       setNotice('This day is already submitted and cannot be edited.')
+      return
+    }
+    if (readOnly) {
+      setNotice('The EOD deadline for this date has passed. Request an edit to update it.')
       return
     }
     // Mobile: full-page editor. Desktop: modal matching laptop design.
@@ -238,7 +325,7 @@ export function WorksheetPage() {
   }
 
   const openSubmitConfirm = () => {
-    if (!day || day.status === 'SUBMITTED') return
+    if (!day || readOnly) return
     if (!worksheetDayHasWork(day)) {
       setNotice('Add at least one work update before submitting EOD.')
       return
@@ -309,6 +396,7 @@ export function WorksheetPage() {
             selectedDate={selectedDate}
             onSelect={setDate}
             loggedByDate={loggedByDate}
+            dayMarkers={dayMarkers}
           />
 
           {dayLoading ? (
@@ -336,6 +424,15 @@ export function WorksheetPage() {
                   </button>{' '}
                   tab to review past days.
                 </p>
+              ) : null}
+
+              {access ? (
+                <WorksheetDeadlineBanner
+                  access={access}
+                  busy={cancelState.isLoading}
+                  onRequestEdit={() => setRequestDate(selectedDate)}
+                  onCancelRequest={(id) => void handleCancelRequest(id)}
+                />
               ) : null}
 
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -386,7 +483,7 @@ export function WorksheetPage() {
                     <WorksheetTimeTaskTable
                       slots={day.slots}
                       nextStartMinutes={nextStartMinutes}
-                      readOnly={day.status === 'SUBMITTED'}
+                      readOnly={readOnly}
                       onAdd={(from) => openEditor(null, from)}
                       onEdit={(slot) => openEditor(slot)}
                     />
@@ -398,7 +495,7 @@ export function WorksheetPage() {
                     </div>
                     <WorksheetSlotTimeline
                       slots={day.slots}
-                      readOnly={day.status === 'SUBMITTED'}
+                      readOnly={readOnly}
                       onAdd={() => openEditor(null, nextStartMinutes)}
                       onEdit={(slot) => openEditor(slot)}
                     />
@@ -414,8 +511,8 @@ export function WorksheetPage() {
                     <textarea
                       className="min-h-32 w-full rounded-xl border border-[#E2E6EF] px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-[#F9FAFB] disabled:text-[#667085]"
                       value={summaryValue}
-                      readOnly={day.status === 'SUBMITTED'}
-                      disabled={day.status === 'SUBMITTED'}
+                      readOnly={readOnly}
+                      disabled={readOnly}
                       onChange={(event) => setSummaryDraft(event.target.value)}
                       placeholder="What did you complete today? Anything blocked or carried over to tomorrow?"
                     />
@@ -425,6 +522,10 @@ export function WorksheetPage() {
                     {day.status === 'SUBMITTED' ? (
                       <div className="w-full rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-center text-sm font-medium text-[#047857]">
                         EOD submitted — locked for editing
+                      </div>
+                    ) : readOnly ? (
+                      <div className="w-full rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-center text-sm font-medium text-[#B45309]">
+                        Locked — EOD deadline passed
                       </div>
                     ) : (
                       <>
@@ -561,19 +662,34 @@ export function WorksheetPage() {
                     </div>
                     <WorksheetDayStatusBadge status={card.status} />
                   </div>
-                  <div className="mt-3">
-                    {card.status === 'MISSING' ? (
-                      <Button type="button" variant="outline" asChild>
-                        <Link to={`${basePath}?date=${card.date}`}>Add late update</Link>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    {historyMarkers[card.date] === 'PENDING' ? (
+                      <span className="rounded-full bg-[#FEF3C7] px-2.5 py-1 text-xs font-semibold text-[#B45309]">
+                        Edit request pending
+                      </span>
+                    ) : historyMarkers[card.date] === 'LOCKED' ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setRequestDate(card.date)}
+                      >
+                        Request edit
                       </Button>
-                    ) : (
+                    ) : card.status === 'MISSING' ? (
+                      <Button type="button" variant="outline" asChild>
+                        <Link to={`${basePath}?date=${card.date}`}>
+                          {historyMarkers[card.date] === 'OPEN' ? 'Add late update' : 'Add update'}
+                        </Link>
+                      </Button>
+                    ) : null}
+                    {card.status !== 'MISSING' ? (
                       <Link
                         to={`${basePath}?date=${card.date}`}
                         className="text-sm font-semibold text-[#0F766E]"
                       >
                         View entries &gt;
                       </Link>
-                    )}
+                    ) : null}
                   </div>
                 </article>
               ))}
@@ -602,6 +718,17 @@ export function WorksheetPage() {
         onOpenChange={setSubmitConfirmOpen}
         onConfirm={handleConfirmSubmit}
       />
+
+      {requestDate ? (
+        <WorksheetRequestEditDialog
+          date={requestDate}
+          onClose={() => setRequestDate(null)}
+          onSubmitted={() => {
+            setRequestDate(null)
+            setNotice('Edit request sent to HR')
+          }}
+        />
+      ) : null}
 
       <WorksheetEodSuccessDialog
         open={submitSuccessOpen}

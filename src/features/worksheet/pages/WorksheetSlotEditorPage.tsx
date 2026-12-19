@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -34,6 +34,10 @@ export function WorksheetSlotEditorPage() {
         <Loader2 className="h-4 w-4 animate-spin" /> Loading…
       </div>
     )
+  }
+
+  if (day?.access && !day.access.editable && day.status !== 'SUBMITTED') {
+    return <Navigate to={`${basePath}?date=${date}`} replace />
   }
 
   if (!isNew && !slot) {

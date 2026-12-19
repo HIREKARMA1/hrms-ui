@@ -18,6 +18,17 @@ type WorksheetWeekStripProps = {
   /** Minutes logged per YYYY-MM-DD from API. */
   loggedByDate?: Record<string, number>
   disabledFuture?: boolean
+  /** Edit-deadline state for past dates without a submitted EOD. */
+  dayMarkers?: Record<string, WorksheetDayMarker>
+}
+
+export type WorksheetDayMarker = 'LOCKED' | 'PENDING' | 'OPEN' | 'OFF'
+
+const MARKER_LABEL: Record<WorksheetDayMarker, string> = {
+  LOCKED: 'Locked',
+  PENDING: 'Requested',
+  OPEN: 'Edit open',
+  OFF: 'Off',
 }
 
 export function WorksheetWeekStrip({
@@ -25,6 +36,7 @@ export function WorksheetWeekStrip({
   onSelect,
   loggedByDate,
   disabledFuture = true,
+  dayMarkers,
 }: WorksheetWeekStripProps) {
   const anchor = new Date(`${selectedDate}T12:00:00`)
   const days = weekDates(anchor)
@@ -61,6 +73,7 @@ export function WorksheetWeekStrip({
           const value = toDateInputValue(day)
           const selected = value === selectedDate
           const logged = loggedByDate?.[value] ?? 0
+          const marker = dayMarkers?.[value]
           const isFuture = disabledFuture && value > today
           return (
             <button
@@ -86,12 +99,22 @@ export function WorksheetWeekStrip({
                   'text-[10px] font-semibold',
                   selected
                     ? 'text-white/90'
-                    : logged > 0
+                    : marker === 'OPEN'
                       ? 'text-[#0F766E]'
-                      : 'text-[#98A2B3]',
+                      : marker === 'OFF'
+                        ? 'text-[#98A2B3]'
+                        : marker
+                        ? 'text-[#B45309]'
+                        : logged > 0
+                          ? 'text-[#0F766E]'
+                          : 'text-[#98A2B3]',
                 )}
               >
-                {logged > 0 ? `${formatDurationMinutes(logged)} logged` : '—'}
+                {logged > 0 && (!marker || marker === 'OFF')
+                  ? `${formatDurationMinutes(logged)} logged`
+                  : marker
+                    ? MARKER_LABEL[marker]
+                    : '—'}
               </span>
             </button>
           )

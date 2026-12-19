@@ -10,6 +10,7 @@ import {
   LEADS_TABLE_SHELL,
   LEADS_TABLE_THEAD,
 } from '../shared/leadsUi'
+import { LeadRowMenu } from '../list/LeadRowMenu'
 import { LeadsPipelineRowActions } from './LeadsPipelineRowActions'
 
 type LeadsPipelineTableProps = {
@@ -93,16 +94,27 @@ export function LeadsPipelineTable({
               </td>
               {showActions ? (
                 <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                  <LeadsPipelineRowActions
-                    leadLabel={lead.leadName}
-                    currentStatus={lead.status}
-                    canMove={canMove}
-                    canEdit={canEdit}
-                    canDelete={canDelete}
-                    onMove={(status) => onMove(lead, status)}
-                    onEdit={() => onOpenEdit?.(lead)}
-                    onDelete={() => onDelete(lead)}
-                  />
+                  <div className="flex items-center justify-end gap-0.5">
+                    {canMove ? (
+                      <LeadsPipelineRowActions
+                        leadLabel={lead.leadName}
+                        currentStatus={lead.status}
+                        canMove
+                        canEdit={false}
+                        canDelete={false}
+                        onMove={(status) => onMove(lead, status)}
+                        onEdit={() => onOpenEdit?.(lead)}
+                        onDelete={() => onDelete(lead)}
+                      />
+                    ) : null}
+                    <LeadRowMenu
+                      lead={lead}
+                      canEdit={canEdit && Boolean(onOpenEdit)}
+                      canDelete={canDelete}
+                      onEdit={() => onOpenEdit?.(lead)}
+                      onDelete={() => onDelete(lead)}
+                    />
+                  </div>
                 </td>
               ) : null}
             </tr>

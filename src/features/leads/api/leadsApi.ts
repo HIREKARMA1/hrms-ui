@@ -12,6 +12,8 @@ import type {
   BackendLead,
   BackendLeadPriority,
   BackendLeadStatus,
+  BulkAssignLeadsBody,
+  BulkAssignLeadsResult,
   BulkUploadResult,
   CreateLeadBody,
   DuplicateCheckBody,
@@ -22,6 +24,8 @@ import type {
   LeadAnalyticsResult,
   LeadEmployeeAnalyticsArgs,
   LeadEmployeeAnalyticsResult,
+  LeadJd,
+  LeadJdDraft,
   LeadsPage,
   ListLeadsArgs,
   SheetSyncLogsPage,
@@ -71,6 +75,8 @@ function listParams(args: ListLeadsArgs) {
   if (args.callStatusId?.trim()) params.callStatusId = args.callStatusId.trim()
   if (args.assignedEmployeeId?.trim()) {
     params.assignedEmployeeId = args.assignedEmployeeId.trim()
+  } else if (args.unassigned) {
+    params.unassigned = 'true'
   }
   return params
 }
@@ -84,6 +90,22 @@ function pageTags(page: LeadsPage | undefined) {
 
 function invalidateLead(id: string) {
   return [{ type: 'Lead' as const, id }, LIST_TAG, ANALYTICS_TAG] as const
+}
+
+function jdTag(id: string) {
+  return { type: 'Lead' as const, id: `JDS:${id}` }
+}
+
+/** JD fields as multipart; the call-status endpoint prefixes them with `jd`. */
+function jdFormData(jd: LeadJdDraft | undefined, prefix: 'jd' | '' = 'jd') {
+  const form = new FormData()
+  if (!jd) return form
+  const key = (name: 'title' | 'text') =>
+    prefix ? `${prefix}${name[0]!.toUpperCase()}${name.slice(1)}` : name
+  if (jd.title.trim()) form.append(key('title'), jd.title.trim())
+  if (jd.text.trim()) form.append(key('text'), jd.text.trim())
+  for (const file of jd.files) form.append('files', file, file.name)
+  return form
 }
 
 export function getLeadErrorMessage(error: unknown, fallback: string): string {
@@ -185,6 +207,81 @@ export const leadsApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _error, { id }) => [...invalidateLead(id)],
     }),
 
+    /** POST /leads/assign/bulk */
+    bulkAssignLeads: build.mutation<BulkAssignLeadsResult, BulkAssignLeadsBody>({
+      query: (body) => ({
+        url: '/leads/assign/bulk',
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (response: ApiResponse<BulkAssignLeadsResult>) => unwrapData(response),
+      invalidatesTags: (_result, _error, { leadIds }) => [
+        LIST_TAG,
+        ANALYTICS_TAG,
+        ...leadIds.map((id) => ({ type: 'Lead' as const, id })),
+      ],
+    }),
+
+    /** PATCH /leads/:id/call-status (multipart; JD Received needs a JD) */
+    changeLeadCallStatus: build.mutation<
+      BackendLead,
+      { id: string; callStatusId: string; jd?: LeadJdDraft }
+    >({
+      query: ({ id, callStatusId, jd }) => {
+        const form = jdFormData(jd)
+        form.append('callStatusId', callStatusId)
+        return {
+          url: `/leads/${encodeURIComponent(id)}/call-status`,
+          method: 'PATCH',
+          body: form,
+        }
+      },
+      transformResponse: (response: ApiResponse<BackendLead>) => unwrapData(response),
+      invalidatesTags: (_result, _error, { id }) => [...invalidateLead(id), jdTag(id)],
+    }),
+
+    /** GET /leads/:id/jds */
+    listLeadJds: build.query<LeadJd[], string>({
+      query: (id) => `/leads/${encodeURIComponent(id)}/jds`,
+      transformResponse: (response: ApiResponse<{ items: LeadJd[] }>) =>
+        unwrapData(response).items,
+      providesTags: (_result, _error, id) => [jdTag(id)],
+    }),
+
+    /** POST /leads/:id/jds (multipart) */
+    addLeadJd: build.mutation<LeadJd, { id: string; jd: LeadJdDraft }>({
+      query: ({ id, jd }) => ({
+        url: `/leads/${encodeURIComponent(id)}/jds`,
+        method: 'POST',
+        body: jdFormData(jd, ''),
+      }),
+      transformResponse: (response: ApiResponse<LeadJd>) => unwrapData(response),
+      invalidatesTags: (_result, _error, { id }) => [...invalidateLead(id), jdTag(id)],
+    }),
+
+    /** DELETE /leads/:id/jds/:jdId */
+    deleteLeadJd: build.mutation<{ id: string }, { id: string; jdId: string }>({
+      query: ({ id, jdId }) => ({
+        url: `/leads/${encodeURIComponent(id)}/jds/${encodeURIComponent(jdId)}`,
+        method: 'DELETE',
+      }),
+      transformResponse: (response: ApiResponse<{ id: string }>) => unwrapData(response),
+      invalidatesTags: (_result, _error, { id }) => [...invalidateLead(id), jdTag(id)],
+    }),
+
+    /** DELETE /leads/:id/jds/:jdId/files/:fileId */
+    deleteLeadJdFile: build.mutation<
+      { id: string },
+      { id: string; jdId: string; fileId: string }
+    >({
+      query: ({ id, jdId, fileId }) => ({
+        url: `/leads/${encodeURIComponent(id)}/jds/${encodeURIComponent(jdId)}/files/${encodeURIComponent(fileId)}`,
+        method: 'DELETE',
+      }),
+      transformResponse: (response: ApiResponse<{ id: string }>) => unwrapData(response),
+      invalidatesTags: (_result, _error, { id }) => [jdTag(id)],
+    }),
+
     /** PATCH /leads/:id/status */
     updateLeadStatus: build.mutation<BackendLead, { id: string; body: UpdateLeadStatusBody }>({
       query: ({ id, body }) => ({
@@ -274,6 +371,12 @@ export const {
   useUpdateLeadMutation,
   useDeleteLeadMutation,
   useAssignLeadMutation,
+  useBulkAssignLeadsMutation,
+  useChangeLeadCallStatusMutation,
+  useListLeadJdsQuery,
+  useAddLeadJdMutation,
+  useDeleteLeadJdMutation,
+  useDeleteLeadJdFileMutation,
   useUpdateLeadStatusMutation,
   useUpdateLeadPriorityMutation,
   useAddLeadNoteMutation,

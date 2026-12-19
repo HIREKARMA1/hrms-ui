@@ -82,8 +82,45 @@ export type BackendLead = {
   createdByEmployee: BackendLeadEmployeeBrief | null
   createdByUser: BackendLeadUserBrief
   notes?: BackendLeadNote[]
+  jdCount?: number
   createdAt: string
   updatedAt: string
+}
+
+/** POST /leads/assign/bulk */
+export type BulkAssignLeadsBody = {
+  leadIds: string[]
+  employeeId: string
+}
+
+export type BulkAssignLeadsResult = {
+  assigned: number
+  skipped: number
+}
+
+export type LeadJdFile = {
+  id: string
+  url: string
+  originalName: string
+  mimeType: string
+  sizeBytes: number
+  createdAt: string
+}
+
+export type LeadJd = {
+  id: string
+  title: string | null
+  text: string | null
+  createdAt: string
+  createdBy: { id: string; name: string }
+  files: LeadJdFile[]
+}
+
+/** Shared shape for a JD entered in the UI before upload. */
+export type LeadJdDraft = {
+  title: string
+  text: string
+  files: File[]
 }
 
 export type LeadsPagination = {
@@ -107,6 +144,8 @@ export type ListLeadsArgs = {
   categoryId?: string
   callStatusId?: string
   assignedEmployeeId?: string
+  /** Only leads without an owner. */
+  unassigned?: boolean
   search?: string
 }
 

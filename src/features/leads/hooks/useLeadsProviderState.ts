@@ -223,12 +223,6 @@ export function useLeadsProviderState() {
     [addNoteMutation],
   )
 
-  const addAttachment = useCallback(async (_leadId: string, _fileName: string) => {
-    throw new Error(
-      'File uploads are not available yet. Set attachmentUrl when creating or updating a lead.',
-    )
-  }, [])
-
   const checkDuplicates = useCallback(
     async (
       input: Pick<Lead, 'email' | 'phone' | 'companyName' | 'position'>,
@@ -328,7 +322,6 @@ export function useLeadsProviderState() {
     assignLead,
     deleteLead,
     addNote,
-    addAttachment,
     checkDuplicates,
     selectedLeadId,
     setSelectedLeadId,

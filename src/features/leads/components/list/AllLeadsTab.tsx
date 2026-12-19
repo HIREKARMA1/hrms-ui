@@ -12,22 +12,21 @@ import { LEAD_PRIORITIES } from '../../constants/leadOptions'
 import { useLeads } from '../../hooks/useLeads'
 import type { Lead, LeadPriority } from '../../types/lead'
 import { leadCompanyLabel } from '../../utils/leadDisplay'
-import { LeadCallStatusPill } from '../LeadCallStatusPill'
+import { BulkAssignLeadsButton } from '../assign/BulkAssignLeadsDialog'
+import { LeadStatusWithJd } from '../jd/LeadStatusWithJd'
 import { LeadDeleteConfirmDialog } from '../LeadDeleteConfirmDialog'
 import { LeadPriorityPill } from '../LeadPriorityPill'
 import {
   LeadSheetsImportControls,
   LeadSheetsSyncMeta,
 } from '../LeadSheetsImportControls'
-import { LeadCallStatusAddControls } from '../taxonomy/LeadCallStatusAddControls'
 import {
   LEADS_TABLE_ROW,
   LEADS_TABLE_ROW_ODD,
   LEADS_TABLE_SHELL,
   LEADS_TABLE_THEAD,
 } from '../shared/leadsUi'
-import { AssignLeadDialog } from './AssignLeadDialog'
-import { LeadsListRowActions } from './LeadsListRowActions'
+import { LeadRowMenu } from './LeadRowMenu'
 import { LeadsListToolbar } from './LeadsListToolbar'
 
 type AllLeadsTabProps = {
@@ -54,10 +53,9 @@ export function AllLeadsTab({
     pagination,
     loading,
   } = useLeads()
-  const showActions = canEditLead || canDeleteLeads || canAssignLeads
+  const showActions = canEditLead || canDeleteLeads
   const [search, setSearch] = useState(listQuery.search)
   const [callStatusFilter, setCallStatusFilter] = useState('All')
-  const [assignLead, setAssignLead] = useState<Lead | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Lead | null>(null)
   const [deleting, setDeleting] = useState(false)
   const { user } = useAuthenticatedUser()
@@ -131,7 +129,7 @@ export function AllLeadsTab({
         ownerLabel="All employees (owner)"
         actions={
           <>
-            <LeadCallStatusAddControls variant="toolbar" />
+            {canAssignLeads ? <BulkAssignLeadsButton /> : null}
             <LeadSheetsImportControls variant="toolbar" hideSyncMeta />
           </>
         }
@@ -167,7 +165,7 @@ export function AllLeadsTab({
                 <td className="px-4 py-3 text-hrms-text-secondary">{lead.phone || '—'}</td>
                 <td className="px-4 py-3 text-hrms-text-secondary">{lead.position || '—'}</td>
                 <td className="px-4 py-3">
-                  <LeadCallStatusPill name={lead.callStatusName} />
+                  <LeadStatusWithJd lead={lead} />
                 </td>
                 <td className="px-4 py-3">
                   <LeadPriorityPill priority={lead.priority} />
@@ -180,18 +178,12 @@ export function AllLeadsTab({
                 </td>
                 {showActions ? (
                   <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                    <LeadsListRowActions
-                      leadLabel={leadCompanyLabel(lead)}
-                      onAssign={() => setAssignLead(lead)}
+                    <LeadRowMenu
+                      lead={lead}
+                      canEdit={canEditLead}
+                      canDelete={canDeleteLeads}
                       onEdit={() => onOpenEdit(lead)}
-                      onDelete={() => {
-                        if (!canDeleteLeads) return
-                        setDeleteTarget(lead)
-                      }}
-                      showMove={false}
-                      showAssign={canAssignLeads}
-                      showEdit={canEditLead}
-                      showDelete={canDeleteLeads}
+                      onDelete={() => setDeleteTarget(lead)}
                     />
                   </td>
                 ) : null}
@@ -233,15 +225,6 @@ export function AllLeadsTab({
           />
         ) : null}
       </div>
-      {canAssignLeads ? (
-        <AssignLeadDialog
-          lead={assignLead}
-          open={Boolean(assignLead)}
-          onOpenChange={(open) => {
-            if (!open) setAssignLead(null)
-          }}
-        />
-      ) : null}
       <LeadDeleteConfirmDialog
         lead={deleteTarget}
         open={Boolean(deleteTarget)}

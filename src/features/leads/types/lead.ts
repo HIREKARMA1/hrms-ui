@@ -61,6 +61,9 @@ export type Lead = {
   leadDate: string | null
   callStatusId: string | null
   callStatusName: string | null
+  callStatusCode?: string | null
+  /** Number of JDs received for this lead. */
+  jdCount?: number
   sheetSource: string | null
   /** Display name from taxonomy. */
   source: string
