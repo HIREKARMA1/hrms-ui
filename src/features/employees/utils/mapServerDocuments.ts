@@ -12,6 +12,9 @@ const TYPE_TO_CATEGORY: Record<string, DocumentCategory> = {
   RELIEVING: 'Previous Employment Certificate',
   EXPERIENCE: 'Experience Letter',
   SALARY_SLIP: 'Other',
+  MARKSHEET: 'Educational Certificate',
+  AADHAAR: 'Aadhaar',
+  PAN: 'PAN',
 }
 
 export type EmployeeDocumentOption = {
