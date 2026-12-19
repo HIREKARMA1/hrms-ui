@@ -2,17 +2,20 @@
  * Lead detail with notes, activity history, and attachments.
  */
 
+import { FileUp } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 
 import { useOptionalFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess'
 
 import { useLeads } from '../hooks/useLeads'
 import type { Lead } from '../types/lead'
 import { formatLeadDate } from '../utils/formatLeadDate'
+import { LeadJdList } from './jd/LeadJdList'
+import { LeadJdUploadDialog } from './jd/LeadJdUploadDialog'
+import { LeadCallStatusPill } from './LeadCallStatusPill'
 import { LeadPriorityPill } from './LeadPriorityPill'
 import { LeadStatusPill } from './LeadStatusPill'
 import { cn } from '@/lib/utils'
@@ -44,7 +47,7 @@ type LeadDetailDialogProps = {
   canDelete?: boolean
 }
 
-const DETAIL_TABS = ['Details', 'Notes', 'Activity', 'Attachments'] as const
+const DETAIL_TABS = ['Details', 'Notes', 'Activity', 'JDs'] as const
 type DetailTab = (typeof DETAIL_TABS)[number]
 
 export function LeadDetailDialog({
@@ -56,12 +59,12 @@ export function LeadDetailDialog({
   canEdit = true,
   canDelete = true,
 }: LeadDetailDialogProps) {
-  const { addNote, addAttachment } = useLeads()
+  const { addNote } = useLeads()
   // Reading notes follows leads:read; adding one needs leads:notes.
   const canAddNotes = useOptionalFeatureAccess().canAccess('leads.notes')
   const [tab, setTab] = useState<DetailTab>('Details')
   const [noteText, setNoteText] = useState('')
-  const [fileName, setFileName] = useState('')
+  const [jdDialogOpen, setJdDialogOpen] = useState(false)
 
   if (!lead) return null
 
@@ -69,12 +72,6 @@ export function LeadDetailDialog({
     if (!noteText.trim()) return
     await addNote(lead!.id, noteText.trim())
     setNoteText('')
-  }
-
-  async function saveAttachment() {
-    if (!fileName.trim()) return
-    await addAttachment(lead!.id, fileName.trim())
-    setFileName('')
   }
 
   return (
@@ -92,6 +89,7 @@ export function LeadDetailDialog({
             >
               <div className="mt-2 flex flex-wrap gap-2">
                 <LeadStatusPill status={lead.status} />
+                <LeadCallStatusPill name={lead.callStatusName} />
                 <LeadPriorityPill priority={lead.priority} />
               </div>
             </PayrollDialogHeader>
@@ -104,7 +102,7 @@ export function LeadDetailDialog({
                 onClick={() => setTab(item)}
                 className={tab === item ? LEADS_DIALOG_TAB_ACTIVE : LEADS_DIALOG_TAB_IDLE}
               >
-                {item}
+                {item === 'JDs' && (lead.jdCount ?? 0) > 0 ? `JDs (${lead.jdCount})` : item}
               </button>
             ))}
           </div>
@@ -171,39 +169,23 @@ export function LeadDetailDialog({
                 ))}
               </ol>
             ) : null}
-            {tab === 'Attachments' ? (
+            {tab === 'JDs' ? (
               <div className="space-y-3">
-                <div>
-                  <Label htmlFor="attach-name">File name (demo upload)</Label>
-                  <div className="mt-1 flex gap-2">
-                    <Input
-                      id="attach-name"
-                      value={fileName}
-                      placeholder="proposal-v2.pdf"
-                      onChange={(e) => setFileName(e.target.value)}
-                    />
-                    <Button type="button" onClick={() => void saveAttachment()}>
-                      Upload
+                {canEdit ? (
+                  <div className="flex justify-end">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="gap-1.5"
+                      onClick={() => setJdDialogOpen(true)}
+                    >
+                      <FileUp className="h-3.5 w-3.5" />
+                      Upload JD
                     </Button>
                   </div>
-                </div>
-                <ul className="space-y-2">
-                  {lead.attachments.length === 0 ? (
-                    <li className="text-hrms-text-muted">No attachments.</li>
-                  ) : (
-                    lead.attachments.map((file) => (
-                      <li
-                        key={file.id}
-                        className="flex justify-between rounded-lg border border-hrms-border px-3 py-2"
-                      >
-                        <span className="font-medium text-hrms-navy">{file.fileName}</span>
-                        <span className="text-xs text-hrms-text-muted">
-                          {file.uploadedBy} · {formatLeadDate(file.uploadedAt)}
-                        </span>
-                      </li>
-                    ))
-                  )}
-                </ul>
+                ) : null}
+                <LeadJdList leadId={lead.id} canEdit={canEdit} />
               </div>
             ) : null}
           </PayrollDialogBody>
@@ -233,6 +215,9 @@ export function LeadDetailDialog({
           <PayrollDialogCloseButton />
         </PayrollDialogContent>
       </PayrollDialogPortal>
+      {jdDialogOpen ? (
+        <LeadJdUploadDialog lead={lead} onClose={() => setJdDialogOpen(false)} />
+      ) : null}
     </PayrollDialogRoot>
   )
 }

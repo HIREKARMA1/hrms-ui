@@ -161,6 +161,11 @@ const superAdminNav: RoleNavItem[] = [
         feature: 'worksheet.readAll',
       },
       {
+        title: 'EOD requests',
+        path: '/superadmin/worksheet/requests',
+        feature: 'worksheet.readAll',
+      },
+      {
         title: 'Worksheet Settings',
         path: '/superadmin/worksheet/settings',
         feature: 'worksheet.settings',
@@ -300,6 +305,11 @@ const hrAdminNav: RoleNavItem[] = [
       {
         title: 'All Worksheets',
         path: '/hradmin/worksheet/team',
+        feature: 'worksheet.readAll',
+      },
+      {
+        title: 'EOD requests',
+        path: '/hradmin/worksheet/requests',
         feature: 'worksheet.readAll',
       },
       {

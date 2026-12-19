@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
 import type { UserRole } from '@/features/leave/constants/userRoles'
 import {
+  isEmployeeExperience,
   isHrAdminExperience,
   isSuperAdminExperience,
 } from '@/features/leave/constants/userRoles'
@@ -30,7 +31,7 @@ export function useLeadsScope(role: UserRole, scope: LeadsListScope) {
   const canEditLead = canAccess('leads.update')
   const canDeleteLeads =
     (isHrAdminExperience(role) || isSuperAdminExperience(role)) && canAccess('leads.delete')
-  const canAssignLeads = canAccess('leads.assign')
+  const canAssignLeads = !isEmployeeExperience(role) && canAccess('leads.assign')
   const canAddNotes = canAccess('leads.notes')
   const canViewAnalytics = canAccess('leads.analytics')
 

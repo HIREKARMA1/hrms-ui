@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils'
 
 import { useOptionalRbacSession } from '@/features/rbac/hooks/useRbacSession'
 import { resolveNavIcon } from '@/features/rbac/utils/navIcons'
+import { WorksheetRequestsNavBadge } from '@/features/worksheet/components/WorksheetRequestsNavBadge'
 
 import { useLayout } from './LayoutContext'
 import type { NavItem } from './navigation'
@@ -264,7 +265,7 @@ function SidebarNavItem({
                     onClick={onNavigate}
                     className={() =>
                       cn(
-                        'block rounded-lg px-3 py-2 text-sm transition-colors',
+                        'flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors',
                         isPathActive(location.pathname, child.path)
                           ? 'bg-white/15 font-medium text-white'
                           : 'text-slate-400 hover:bg-white/5 hover:text-white',
@@ -272,6 +273,9 @@ function SidebarNavItem({
                     }
                   >
                     {child.title}
+                    {child.path.endsWith('/worksheet/requests') ? (
+                      <WorksheetRequestsNavBadge />
+                    ) : null}
                   </NavLink>
                 </li>
               ),

@@ -97,6 +97,8 @@ export function mapBackendLeadToUi(row: BackendLead): Lead {
     leadDate: row.leadDate,
     callStatusId: row.callStatus?.id ?? null,
     callStatusName: row.callStatus?.name ?? null,
+    callStatusCode: row.callStatus?.code ?? null,
+    jdCount: row.jdCount ?? 0,
     sheetSource: row.sheetSource ?? null,
     source: row.source.name,
     sourceId: row.source.id,

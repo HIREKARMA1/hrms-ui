@@ -20,6 +20,7 @@ import { LEAD_PRIORITIES } from '../constants/leadOptions'
 import { useLeads } from '../hooks/useLeads'
 import type { Lead, LeadInput } from '../types/lead'
 import { emptyLeadInput, leadToInput } from '../utils/leadForm'
+import { JD_RECEIVED_CODE } from './jd/leadJdUtils'
 import {
   LEADS_DIALOG_HEADER_BAND,
   LEADS_DIALOG_SHELL,
@@ -47,6 +48,11 @@ type LeadFormDialogProps = {
 const selectClass =
   'mt-1 h-10 w-full rounded-xl border border-hrms-border bg-white px-3 text-sm text-hrms-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hrms-focus'
 
+const JD_MISSING_MESSAGE =
+  'JD Received needs the JD. Save the lead first, then use the 3-dot menu → Change status (or Upload JD) to attach it.'
+
+const ASSIGNER_ROLES = new Set(['SUPER_ADMIN', 'HR_ADMIN', 'MANAGER'])
+
 export function LeadFormDialog({
   open,
   onOpenChange,
@@ -58,7 +64,8 @@ export function LeadFormDialog({
   const { createLead, updateLead, checkDuplicates } = useLeads()
   const { canAccess } = useOptionalFeatureAccess()
   const { user } = useAuthenticatedUser()
-  const canAssign = canAccess('leads.assign')
+  const canAssign =
+    canAccess('leads.assign') && (user?.roles ?? []).some((role) => ASSIGNER_ROLES.has(role))
   const canListEmployees = Boolean(user?.permissions?.includes('employees:read'))
 
   const { data: sourcesPage } = useListLeadSourcesQuery({ isActive: true }, { skip: !open })
@@ -75,18 +82,24 @@ export function LeadFormDialog({
   const sources = sourcesPage?.items ?? []
   const categories = categoriesPage?.items ?? []
   const callStatuses = callStatusesPage?.items ?? []
+  const selfEmployeeId = user?.employeeId ?? null
   const assignees = useMemo(() => {
     const rows = (employeesPage?.items ?? []).map((item) => ({
       id: item.server.id,
       name: `${item.profile.firstName} ${item.profile.lastName}`.trim() || item.server.employeeCode,
     }))
-    if (user?.employeeId && !rows.some((row) => row.id === user.employeeId)) {
-      rows.unshift({ id: user.employeeId, name: 'Me' })
+    if (selfEmployeeId && !rows.some((row) => row.id === selfEmployeeId)) {
+      rows.unshift({ id: selfEmployeeId, name: 'Me' })
     }
     return rows
-  }, [employeesPage?.items, user?.employeeId])
+  }, [employeesPage?.items, selfEmployeeId])
 
   const [draft, setDraft] = useState<LeadInput>(emptyLeadInput())
+  const selectedCallStatus = callStatuses.find((item) => item.id === draft.callStatusId)
+  const jdMissing =
+    selectedCallStatus?.code === JD_RECEIVED_CODE &&
+    draft.callStatusId !== (initial?.callStatusId ?? null) &&
+    (initial?.jdCount ?? 0) === 0
   const [dupWarning, setDupWarning] = useState<string | null>(null)
   const [dupBlocked, setDupBlocked] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -176,6 +189,10 @@ export function LeadFormDialog({
     }
     if (mode === 'create' && dupBlocked) {
       setError('Cannot create — another user already owns this lead.')
+      return
+    }
+    if (jdMissing) {
+      setError(JD_MISSING_MESSAGE)
       return
     }
     setSaving(true)
@@ -334,6 +351,11 @@ export function LeadFormDialog({
                   </option>
                 ))}
               </SelectField>
+              {jdMissing ? (
+                <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 sm:col-span-2">
+                  {JD_MISSING_MESSAGE}
+                </p>
+              ) : null}
               <SelectField
                 label="Priority"
                 value={draft.priority}
@@ -407,7 +429,7 @@ export function LeadFormDialog({
               </Button>
               <Button
                 type="button"
-                disabled={saving || (mode === 'create' && dupBlocked)}
+                disabled={saving || (mode === 'create' && dupBlocked) || jdMissing}
                 onClick={() => void handleSubmit()}
               >
                 {mode === 'create' ? 'Create lead' : 'Save changes'}

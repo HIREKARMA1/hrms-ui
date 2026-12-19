@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import { Navigate, Route } from 'react-router-dom'
 
+import { WorksheetEditRequestsPage } from '@/features/worksheet/pages/WorksheetEditRequestsPage'
 import { WorksheetPage } from '@/features/worksheet/pages/WorksheetPage'
 import { WorksheetSettingsPage } from '@/features/worksheet/pages/WorksheetSettingsPage'
 import { WorksheetSlotEditorPage } from '@/features/worksheet/pages/WorksheetSlotEditorPage'
@@ -98,6 +99,15 @@ export function createOrgWorksheetRoutes(prefix: OrgPrefix): ReactElement[] {
 
   if (prefix !== 'manager') {
     routes.push(
+      <Route
+        key={`${prefix}-worksheet-requests`}
+        path={`${base}/requests`}
+        element={
+          <RequireAccess feature="worksheet.readAll" featureLabel="EOD requests">
+            <WorksheetEditRequestsPage />
+          </RequireAccess>
+        }
+      />,
       <Route
         key={`${prefix}-worksheet-settings`}
         path={`${base}/settings`}
