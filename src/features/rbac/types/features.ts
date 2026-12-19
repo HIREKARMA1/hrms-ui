@@ -79,6 +79,7 @@ export type FeatureAccessKey =
   | 'roles.update'
   | 'roles.delete'
   | 'module.permissions'
+  | 'permissions.update'
   | 'module.audit'
   | 'module.systemSettings'
   | 'recruitment.overview'
