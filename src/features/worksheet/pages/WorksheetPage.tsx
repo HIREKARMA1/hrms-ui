@@ -15,6 +15,8 @@ import {
 } from '../api/worksheetsApi'
 import type { WorksheetSlot } from '../api/worksheetsApi.types'
 import { WorksheetAddUpdateDialog } from '../components/WorksheetAddUpdateDialog'
+import { WorksheetEodSuccessDialog } from '../components/WorksheetEodSuccessDialog'
+import { WorksheetSubmitEodDialog } from '../components/WorksheetSubmitEodDialog'
 import { WorksheetDayStatusBadge } from '../components/WorksheetStatusBadge'
 import { WorksheetSlotTimeline } from '../components/WorksheetSlotTimeline'
 import { WorksheetTimeTaskTable } from '../components/WorksheetTimeTaskTable'
@@ -36,6 +38,12 @@ function worksheetBasePath(pathname: string) {
   return '/employee/worksheet'
 }
 
+function worksheetDayHasWork(day: { slots: WorksheetSlot[] }): boolean {
+  return day.slots.some(
+    (slot) => slot.kind === 'WORK' && slot.itemStatus !== 'EMPTY',
+  )
+}
+
 export function WorksheetPage() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
@@ -47,6 +55,10 @@ export function WorksheetPage() {
 
   const [summaryDraft, setSummaryDraft] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false)
+  const [submitSuccessOpen, setSubmitSuccessOpen] = useState(false)
+  const [submitSuccessMinutes, setSubmitSuccessMinutes] = useState(0)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const [editorOpen, setEditorOpen] = useState(false)
   const [editingSlot, setEditingSlot] = useState<WorksheetSlot | null>(null)
   const [defaultStartMinutes, setDefaultStartMinutes] = useState<number | undefined>()
@@ -196,6 +208,10 @@ export function WorksheetPage() {
   }
 
   const openEditor = (slot?: WorksheetSlot | null, fromMinutes?: number) => {
+    if (day?.status === 'SUBMITTED') {
+      setNotice('This day is already submitted and cannot be edited.')
+      return
+    }
     // Mobile: full-page editor. Desktop: modal matching laptop design.
     const isDesktop = window.matchMedia('(min-width: 1024px)').matches
     if (!isDesktop) {
@@ -221,16 +237,30 @@ export function WorksheetPage() {
     }
   }
 
-  const handleSubmit = async () => {
+  const openSubmitConfirm = () => {
+    if (!day || day.status === 'SUBMITTED') return
+    if (!worksheetDayHasWork(day)) {
+      setNotice('Add at least one work update before submitting EOD.')
+      return
+    }
+    setSubmitError(null)
+    setSubmitConfirmOpen(true)
+  }
+
+  const handleConfirmSubmit = async () => {
+    setSubmitError(null)
     try {
       if (summaryDraft !== null) {
         await patchDay({ date: selectedDate, summary: summaryValue || null }).unwrap()
         setSummaryDraft(null)
       }
-      await submitDay(selectedDate).unwrap()
-      setNotice('EOD submitted')
+      const submitted = await submitDay(selectedDate).unwrap()
+      setSubmitConfirmOpen(false)
+      setSubmitSuccessMinutes(submitted.filledMinutes)
+      setSubmitSuccessOpen(true)
     } catch (error) {
-      setNotice(getWorksheetErrorMessage(error, 'Could not submit EOD'))
+      const message = getWorksheetErrorMessage(error, 'Could not submit EOD')
+      setSubmitError(message)
     }
   }
 
@@ -294,6 +324,20 @@ export function WorksheetPage() {
             </div>
           ) : day ? (
             <>
+              {day.status === 'SUBMITTED' ? (
+                <p className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-2 text-sm text-[#047857]">
+                  This worksheet day has been submitted and is locked for editing. Open the{' '}
+                  <button
+                    type="button"
+                    className="font-semibold underline underline-offset-2"
+                    onClick={() => setTab('history')}
+                  >
+                    History
+                  </button>{' '}
+                  tab to review past days.
+                </p>
+              ) : null}
+
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <article className="rounded-2xl border border-[#E2E6EF] bg-white p-4 shadow-sm">
                   <p className="text-xs font-semibold tracking-wide text-[#98A2B3] uppercase">
@@ -342,6 +386,7 @@ export function WorksheetPage() {
                     <WorksheetTimeTaskTable
                       slots={day.slots}
                       nextStartMinutes={nextStartMinutes}
+                      readOnly={day.status === 'SUBMITTED'}
                       onAdd={(from) => openEditor(null, from)}
                       onEdit={(slot) => openEditor(slot)}
                     />
@@ -353,6 +398,7 @@ export function WorksheetPage() {
                     </div>
                     <WorksheetSlotTimeline
                       slots={day.slots}
+                      readOnly={day.status === 'SUBMITTED'}
                       onAdd={() => openEditor(null, nextStartMinutes)}
                       onEdit={(slot) => openEditor(slot)}
                     />
@@ -366,44 +412,58 @@ export function WorksheetPage() {
                       <WorksheetDayStatusBadge status={day.status} />
                     </div>
                     <textarea
-                      className="min-h-32 w-full rounded-xl border border-[#E2E6EF] px-3 py-2 text-sm"
+                      className="min-h-32 w-full rounded-xl border border-[#E2E6EF] px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-[#F9FAFB] disabled:text-[#667085]"
                       value={summaryValue}
+                      readOnly={day.status === 'SUBMITTED'}
+                      disabled={day.status === 'SUBMITTED'}
                       onChange={(event) => setSummaryDraft(event.target.value)}
                       placeholder="What did you complete today? Anything blocked or carried over to tomorrow?"
                     />
                   </section>
 
                   <div className="fixed inset-x-0 bottom-16 z-20 space-y-2 border-t border-[#E2E6EF] bg-white/95 p-3 backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E]"
-                      onClick={() => openEditor(null, nextStartMinutes)}
-                    >
-                      <Plus className="h-4 w-4" /> Add update
-                    </Button>
-                    <Button
-                      type="button"
-                      className="w-full bg-[#0F766E] hover:bg-[#115E59]"
-                      disabled={submitState.isLoading || patchState.isLoading}
-                      onClick={() => void handleSubmit()}
-                    >
-                      {submitState.isLoading ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Send className="h-4 w-4" />
-                      )}
-                      Submit EOD
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="hidden w-full lg:inline-flex"
-                      disabled={patchState.isLoading}
-                      onClick={() => void handleSaveSummary()}
-                    >
-                      Save draft
-                    </Button>
+                    {day.status === 'SUBMITTED' ? (
+                      <div className="w-full rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-center text-sm font-medium text-[#047857]">
+                        EOD submitted — locked for editing
+                      </div>
+                    ) : (
+                      <>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="w-full border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E]"
+                          onClick={() => openEditor(null, nextStartMinutes)}
+                        >
+                          <Plus className="h-4 w-4" /> Add update
+                        </Button>
+                        <Button
+                          type="button"
+                          className="w-full bg-[#0F766E] hover:bg-[#115E59]"
+                          disabled={
+                            submitState.isLoading ||
+                            patchState.isLoading ||
+                            !worksheetDayHasWork(day)
+                          }
+                          onClick={openSubmitConfirm}
+                        >
+                          {submitState.isLoading ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Send className="h-4 w-4" />
+                          )}
+                          Submit EOD
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="hidden w-full lg:inline-flex"
+                          disabled={patchState.isLoading}
+                          onClick={() => void handleSaveSummary()}
+                        >
+                          Save draft
+                        </Button>
+                      </>
+                    )}
                   </div>
                 </aside>
               </div>
@@ -532,6 +592,23 @@ export function WorksheetPage() {
           void refetchDay()
           setNotice('Update saved')
         }}
+      />
+
+      <WorksheetSubmitEodDialog
+        open={submitConfirmOpen}
+        workDate={selectedDate}
+        busy={submitState.isLoading || patchState.isLoading}
+        error={submitError}
+        onOpenChange={setSubmitConfirmOpen}
+        onConfirm={handleConfirmSubmit}
+      />
+
+      <WorksheetEodSuccessDialog
+        open={submitSuccessOpen}
+        workDate={selectedDate}
+        filledMinutes={submitSuccessMinutes}
+        targetMinutes={targetMinutes}
+        onOpenChange={setSubmitSuccessOpen}
       />
     </div>
   )

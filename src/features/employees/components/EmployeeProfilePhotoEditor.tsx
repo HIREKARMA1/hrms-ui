@@ -25,7 +25,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { useUploadFileMutation } from '@/services/api/uploadsApi'
@@ -359,7 +358,6 @@ export function EmployeeProfilePhotoEditor({
 
   return (
     <div className={cn(!hero && (isCompact ? 'space-y-1.5' : 'space-y-3'))}>
-      {!isCompactLike ? <Label>Profile Picture</Label> : null}
       <div className={cn('flex flex-wrap items-center', hero ? 'gap-0' : 'gap-3')}>
         {readOnly ? (
           avatarNode

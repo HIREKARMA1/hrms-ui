@@ -151,15 +151,10 @@ const superAdminNav: RoleNavItem[] = [
   },
   {
     title: 'Worksheet',
-    path: '/superadmin/worksheet',
+    path: '/superadmin/worksheet/team',
     iconName: 'ClipboardList',
-    feature: 'worksheet.own',
+    feature: 'worksheet.readAll',
     children: [
-      {
-        title: 'My Worksheet',
-        path: '/superadmin/worksheet',
-        feature: 'worksheet.own',
-      },
       {
         title: 'All Worksheets',
         path: '/superadmin/worksheet/team',

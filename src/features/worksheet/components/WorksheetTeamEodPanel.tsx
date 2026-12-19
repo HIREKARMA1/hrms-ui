@@ -19,6 +19,7 @@ type DateMode = 'single' | 'multiple'
 
 export type WorksheetTeamEodPanelProps = {
   basePath: string
+  showMyWorksheetLink?: boolean
   compact?: boolean
   /** When true, date mode/picker are rendered by the parent page filter card. */
   hideDateControls?: boolean
@@ -48,6 +49,7 @@ export type WorksheetTeamEodPanelProps = {
 
 export function WorksheetTeamEodPanel({
   basePath,
+  showMyWorksheetLink = true,
   compact = false,
   hideDateControls = false,
   onBack,
@@ -283,7 +285,7 @@ export function WorksheetTeamEodPanel({
         </div>
       )}
 
-      {!compact && !onBack ? (
+      {!compact && showMyWorksheetLink ? (
         <Button type="button" variant="outline" asChild>
           <Link to={`${basePath}`}>My worksheet</Link>
         </Button>
