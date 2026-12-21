@@ -2,6 +2,8 @@
  * RTK Query client for Leads Management (`/leads`).
  * Sources/categories live in `leadSourcesApi` / `leadCategoriesApi`.
  */
+import type { FetchArgs } from '@reduxjs/toolkit/query'
+
 import { baseApi } from '@/services/api/baseApi'
 import { getApiErrorMessage } from '@/services/api/errors'
 import { unwrapData, type ApiResponse } from '@/services/api/types'
@@ -14,12 +16,18 @@ import type {
   BackendLeadStatus,
   BulkAssignLeadsBody,
   BulkAssignLeadsResult,
+  BulkCallStatusBody,
+  BulkCallStatusResult,
   BulkUploadResult,
+  ClaimLeadsBody,
+  ClaimLeadsResult,
   CreateLeadBody,
   DuplicateCheckBody,
   DuplicateCheckResult,
   ImportSheetsBody,
   ImportSheetsResult,
+  LeadActivityArgs,
+  LeadActivityResult,
   LeadAnalyticsArgs,
   LeadAnalyticsResult,
   LeadEmployeeAnalyticsArgs,
@@ -77,7 +85,17 @@ function listParams(args: ListLeadsArgs) {
     params.assignedEmployeeId = args.assignedEmployeeId.trim()
   } else if (args.unassigned) {
     params.unassigned = 'true'
+  } else if (args.assigned) {
+    params.assigned = 'true'
   }
+  if (args.view) params.view = args.view
+  if (args.createdByEmployeeId?.trim()) params.createdByEmployeeId = args.createdByEmployeeId.trim()
+  if (args.createdFrom) params.createdFrom = args.createdFrom
+  if (args.createdTo) params.createdTo = args.createdTo
+  if (args.calledOn) params.calledOn = args.calledOn
+  if (args.calledByEmployeeId?.trim()) params.calledByEmployeeId = args.calledByEmployeeId.trim()
+  if (args.needsAction) params.needsAction = 'true'
+  if (args.sortOrder) params.sortOrder = args.sortOrder
   return params
 }
 
@@ -220,6 +238,55 @@ export const leadsApi = baseApi.injectEndpoints({
         ANALYTICS_TAG,
         ...leadIds.map((id) => ({ type: 'Lead' as const, id })),
       ],
+    }),
+
+    /** POST /leads/claim — employee takes pool leads for themselves */
+    claimLeads: build.mutation<ClaimLeadsResult, ClaimLeadsBody>({
+      query: (body) => ({
+        url: '/leads/claim',
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (response: ApiResponse<ClaimLeadsResult>) => unwrapData(response),
+      invalidatesTags: (_result, _error, { leadIds }) => [
+        LIST_TAG,
+        ANALYTICS_TAG,
+        ...leadIds.map((id) => ({ type: 'Lead' as const, id })),
+      ],
+    }),
+
+    /** PATCH /leads/call-status/bulk */
+    bulkChangeLeadCallStatus: build.mutation<BulkCallStatusResult, BulkCallStatusBody>({
+      query: (body) => ({
+        url: '/leads/call-status/bulk',
+        method: 'PATCH',
+        body,
+      }),
+      transformResponse: (response: ApiResponse<BulkCallStatusResult>) => unwrapData(response),
+      invalidatesTags: (_result, _error, { leadIds }) => [
+        LIST_TAG,
+        ANALYTICS_TAG,
+        ...leadIds.map((id) => ({ type: 'Lead' as const, id })),
+      ],
+    }),
+
+    /** GET /leads/analytics/activity */
+    getLeadActivity: build.query<LeadActivityResult, LeadActivityArgs>({
+      query: ({ fromDate, toDate, employeeId }) => ({
+        url: '/leads/analytics/activity',
+        params: { fromDate, toDate, ...(employeeId ? { employeeId } : {}) },
+      }),
+      transformResponse: (response: ApiResponse<LeadActivityResult>) => unwrapData(response),
+      providesTags: [ANALYTICS_TAG],
+    }),
+
+    /** GET /leads/bulk/template (XLSX) */
+    downloadLeadBulkTemplate: build.mutation<Blob, void>({
+      query: (): FetchArgs => ({
+        url: '/leads/bulk/template',
+        responseHandler: (response) => response.blob(),
+        cache: 'no-cache',
+      }),
     }),
 
     /** PATCH /leads/:id/call-status (multipart; JD Received needs a JD) */
@@ -373,6 +440,10 @@ export const {
   useAssignLeadMutation,
   useBulkAssignLeadsMutation,
   useChangeLeadCallStatusMutation,
+  useClaimLeadsMutation,
+  useBulkChangeLeadCallStatusMutation,
+  useGetLeadActivityQuery,
+  useDownloadLeadBulkTemplateMutation,
   useListLeadJdsQuery,
   useAddLeadJdMutation,
   useDeleteLeadJdMutation,

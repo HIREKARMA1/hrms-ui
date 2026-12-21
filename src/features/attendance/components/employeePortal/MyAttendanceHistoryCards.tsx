@@ -1,5 +1,6 @@
 import { Eye, UserRound } from 'lucide-react'
 
+import { PunchPhotoThumb } from '@/features/wfh/components/PunchPhotoThumb'
 import { WfhDayChip } from '@/features/wfh/components/WfhDayChip'
 import { cn } from '@/lib/utils'
 
@@ -9,6 +10,7 @@ import {
   formatAttendanceDate,
   formatAttendanceTime,
   formatMinutesAsDuration,
+  isWebPunchDay,
   mapApiAttendanceStatus,
 } from '../../utils/attendanceReportDisplay'
 import { AttendancePolicyReportStatusBadge } from '../reports/policyReport/AttendancePolicyReportStatusBadge'
@@ -63,8 +65,12 @@ export function MyAttendanceHistoryCards({
                   {day.weekday ? (
                     <p className="mt-0.5 text-[12px] text-[#667085]">{day.weekday}</p>
                   ) : null}
-                  {day.workMode === 'WFH' ? (
-                    <WfhDayChip className="mt-1" title={day.wfh?.reason} />
+                  {isWebPunchDay(day) ? (
+                    <WfhDayChip
+                      className="mt-1"
+                      title={day.wfh?.reason}
+                      client={day.workMode === 'CLIENT_LOCATION'}
+                    />
                   ) : null}
                 </div>
                 <AttendancePolicyReportStatusBadge status={status} />
@@ -94,8 +100,12 @@ export function MyAttendanceHistoryCards({
                         'text-[11px] font-semibold text-[#0F766E]',
                       )}
                     >
+                      <PunchPhotoThumb
+                        url={punch.photoUrl}
+                        label={punch.punchType === 'OUT' ? 'Check-out' : 'Check-in'}
+                      />
                       <span className="text-[10px] font-bold tracking-wide">
-                        {day.workMode === 'WFH'
+                        {isWebPunchDay(day)
                           ? punch.punchType === 'OUT'
                             ? 'WEB OUT'
                             : 'WEB IN'

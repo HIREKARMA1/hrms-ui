@@ -6,6 +6,7 @@ import type { AttendanceDayRecord } from '../../types/api/attendanceReport.types
 import {
   formatAttendanceDate,
   formatAttendanceTime,
+  isWebPunchDay,
 } from '../../utils/attendanceReportDisplay'
 
 type MyAttendancePunchTimelineProps = {
@@ -14,7 +15,8 @@ type MyAttendancePunchTimelineProps = {
 
 export function MyAttendancePunchTimeline({ day }: MyAttendancePunchTimelineProps) {
   const punches = day?.punches ?? []
-  const wfh = day?.workMode === 'WFH'
+  const wfh = isWebPunchDay(day)
+  const client = day?.workMode === 'CLIENT_LOCATION'
   const titleDate = day?.date
     ? `${formatAttendanceDate(day.date)}${day.weekday ? `, ${day.weekday}` : ''}`
     : 'Selected day'
@@ -27,9 +29,9 @@ export function MyAttendancePunchTimeline({ day }: MyAttendancePunchTimelineProp
           <p className="mt-0.5 text-xs text-text-secondary sm:text-sm">{titleDate}</p>
           {wfh ? (
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              <WfhDayChip />
+              <WfhDayChip client={client} />
               <span className="text-[11px] text-text-secondary">
-                Web check-in / check-out (biometric ignored)
+                Web check-in / check-out with photo
               </span>
             </div>
           ) : null}
@@ -41,7 +43,7 @@ export function MyAttendancePunchTimeline({ day }: MyAttendancePunchTimelineProp
 
       {punches.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border-soft bg-[#FAFBFD] px-4 py-8 text-center text-sm text-text-secondary">
-          {wfh ? 'No web check-in recorded for this WFH day.' : 'No punches recorded for this day.'}
+          {wfh ? 'No web check-in recorded for this day.' : 'No punches recorded for this day.'}
         </p>
       ) : (
         <ol className="relative min-h-0 flex-1 space-y-0 overflow-y-auto pl-1 pr-1">
@@ -77,6 +79,21 @@ export function MyAttendancePunchTimeline({ day }: MyAttendancePunchTimelineProp
                     {formatAttendanceTime(punch.punchTime)}
                   </p>
                 </div>
+                {punch.photoUrl ? (
+                  <a
+                    href={punch.photoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="ml-auto shrink-0"
+                    title={`${label} photo`}
+                  >
+                    <img
+                      src={punch.photoUrl}
+                      alt={`${label} photo`}
+                      className="h-12 w-12 rounded-lg border border-border-soft object-cover"
+                    />
+                  </a>
+                ) : null}
               </li>
             )
           })}

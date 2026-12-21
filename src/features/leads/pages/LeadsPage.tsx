@@ -2,7 +2,7 @@
  * Leads Management — Admin, Super Admin, Manager, and Employee panels.
  */
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser'
 import {
@@ -14,6 +14,7 @@ import {
 } from '@/features/leave/constants/userRoles'
 import { useRbacSession } from '@/features/rbac/hooks/useRbacSession'
 
+import { LeadsActivityTab } from '../components/activity/LeadsActivityTab'
 import { LeadsDuplicatesTab } from '../components/duplicates/LeadsDuplicatesTab'
 import { LeadDeleteConfirmDialog } from '../components/LeadDeleteConfirmDialog'
 import { LeadDetailDialog } from '../components/LeadDetailDialog'
@@ -27,6 +28,7 @@ import {
 } from '../components/mobile/LeadsMobileSectionToggle'
 import { LeadsOverviewTab } from '../components/overview/LeadsOverviewTab'
 import { LeadsTeamPerformanceTab } from '../components/performance/LeadsTeamPerformanceTab'
+import { LeadsDateRangeFilter } from '../components/LeadsDateRangeFilter'
 import { LeadsPageHeader } from '../components/LeadsPageHeader'
 import { LeadsPipelineTab } from '../components/pipeline/LeadsPipelineTab'
 import { LeadsProvider } from '../context/LeadsProvider'
@@ -35,6 +37,7 @@ import type { LeadsPageTabId } from '../hooks/useLeadsPageTabs'
 import { useLeadsRoute } from '../hooks/useLeadsRoute'
 import { useLeadsScope } from '../hooks/useLeadsScope'
 import type { Lead } from '../types/lead'
+import { LEADS_DATE_RANGE_TABS, listQueryForTab } from '../utils/leadsTabListQuery'
 import { visibleLeadsForRole } from '../utils/visibleLeadsForRole'
 
 function LeadsPagePanels() {
@@ -42,7 +45,16 @@ function LeadsPagePanels() {
   const { user } = useAuthenticatedUser()
   const role = (session.roleCode ?? 'HR_ADMIN') as UserRole
   const { activeTab, goToTab } = useLeadsRoute(role)
-  const { loading, error, reload, leads, selectedLeadId, setSelectedLeadId, deleteLead } = useLeads()
+  const {
+    loading,
+    error,
+    reload,
+    leads,
+    selectedLeadId,
+    setSelectedLeadId,
+    deleteLead,
+    setListQuery,
+  } = useLeads()
   const {
     canEditLead,
     canDeleteLeads,
@@ -64,6 +76,11 @@ function LeadsPagePanels() {
   )
 
   const selectedLead = visibleLeads.find((item) => item.id === selectedLeadId) ?? null
+
+  useEffect(() => {
+    const patch = listQueryForTab(activeTab, role)
+    if (patch) setListQuery(patch)
+  }, [activeTab, role, setListQuery])
 
   if (loading) {
     return <p className="text-sm text-hrms-text-muted">Loading leads…</p>
@@ -91,10 +108,6 @@ function LeadsPagePanels() {
   const showAdminPanels = isHrAdminExperience(role) || isSuperAdminExperience(role)
   const showManagerPanels = isManagerExperience(role)
   const isEmployee = isEmployeeExperience(role)
-  const defaultAssignee =
-    isManagerExperience(role) || isEmployeeExperience(role)
-      ? user?.employeeId ?? (actorId || undefined)
-      : undefined
 
   const showMobileMyPipelineToggle = isEmployee || showManagerPanels
   const mobileSection: LeadsMobileSection =
@@ -113,20 +126,32 @@ function LeadsPagePanels() {
     Boolean(openCreate) &&
     (activeTab === 'Pipeline' ||
       activeTab === 'My Leads' ||
+      activeTab === 'Unassigned pool' ||
       activeTab === 'All Leads' ||
       activeTab === 'Team Leads')
+
+  const showDateRange = !isEmployee && LEADS_DATE_RANGE_TABS.includes(activeTab)
 
   return (
     <div className="relative mx-auto flex w-full max-w-[1400px] flex-col gap-4 px-4 pb-20 lg:px-0 lg:pb-0">
       <header className="hidden border-b border-hrms-border pb-3 pt-1 lg:block">
-        <LeadsPageHeader activeSection={activeTab} />
+        <LeadsPageHeader
+          activeSection={activeTab}
+          actions={showDateRange ? <LeadsDateRangeFilter /> : null}
+        />
       </header>
 
       {/* Mobile header + My leads / Pipeline toggle (employee & manager) */}
       <div className="space-y-3 lg:hidden">
         <div>
           <h1 className="text-[22px] font-bold tracking-tight text-[#17213A]">
-            {activeTab === 'Pipeline' ? 'Pipeline' : activeTab === 'My Leads' ? 'My leads' : 'Leads'}
+            {activeTab === 'Pipeline'
+              ? 'Pipeline'
+              : activeTab === 'My Leads'
+                ? 'My leads'
+                : activeTab === 'Unassigned pool'
+                  ? 'Unassigned pool'
+                  : 'Leads'}
           </h1>
           <p className="mt-1 text-[13px] text-[#667085]">
             {activeTab === 'Pipeline'
@@ -134,6 +159,7 @@ function LeadsPagePanels() {
               : 'Capture prospects, assign owners, and track conversion.'}
           </p>
         </div>
+        {showDateRange ? <LeadsDateRangeFilter /> : null}
         {showMobileMyPipelineToggle &&
         (activeTab === 'My Leads' || activeTab === 'Pipeline') ? (
           <LeadsMobileSectionToggle
@@ -184,11 +210,28 @@ function LeadsPagePanels() {
         {activeTab === 'Team Performance' && showAdminPanels ? (
           <LeadsTeamPerformanceTab onNavigate={goToTab} />
         ) : null}
+        {activeTab === 'Lead activity' && (showAdminPanels || showManagerPanels) ? (
+          <LeadsActivityTab
+            listTab={showAdminPanels ? 'All Leads' : 'Team Leads'}
+            onNavigate={goToTab}
+          />
+        ) : null}
         {activeTab === 'My Leads' ? (
           <ScopedLeadsListTab
             role={role}
             scope="my"
-            title="Leads assigned to you"
+            title=""
+            description=""
+            onOpenCreate={openCreate}
+            onOpenEdit={openEdit}
+          />
+        ) : null}
+        {activeTab === 'Unassigned pool' && isEmployee ? (
+          <ScopedLeadsListTab
+            role={role}
+            scope="pool"
+            title=""
+            description=""
             onOpenCreate={openCreate}
             onOpenEdit={openEdit}
           />
@@ -217,7 +260,6 @@ function LeadsPagePanels() {
           onOpenChange={(open) => setFormState((state) => ({ ...state, open }))}
           mode={formState.mode}
           initial={formState.lead}
-          defaultAssigneeId={defaultAssignee}
           onSaved={(saved) => {
             // After create, stay on the list — do not open detail/edit.
             if (formState.mode === 'edit') setSelectedLeadId(saved.id)

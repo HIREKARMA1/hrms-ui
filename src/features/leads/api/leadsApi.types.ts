@@ -146,7 +146,83 @@ export type ListLeadsArgs = {
   assignedEmployeeId?: string
   /** Only leads without an owner. */
   unassigned?: boolean
+  /** Only leads with an owner. */
+  assigned?: boolean
   search?: string
+  /** Employees: `mine` (assigned to or created by me) or `pool` (unassigned). */
+  view?: LeadListView
+  createdByEmployeeId?: string
+  /** YYYY-MM-DD, local office dates. */
+  createdFrom?: string
+  createdTo?: string
+  /** Leads with a call logged on this local date (optionally by one employee). */
+  calledOn?: string
+  calledByEmployeeId?: string
+  /** Assigned leads without a call status, or in a follow-up status. */
+  needsAction?: boolean
+  sortOrder?: 'asc' | 'desc'
+}
+
+export type LeadListView = 'mine' | 'pool'
+
+/** POST /leads/claim */
+export type ClaimLeadsBody = {
+  leadIds: string[]
+}
+
+export type ClaimLeadsResult = {
+  assigned: number
+  skipped: number
+}
+
+/** PATCH /leads/call-status/bulk */
+export type BulkCallStatusBody = {
+  leadIds: string[]
+  callStatusId: string
+}
+
+export type BulkCallStatusResult = {
+  updated: number
+  skipped: number
+}
+
+/** GET /leads/analytics/activity */
+export type LeadActivityArgs = {
+  fromDate: string
+  toDate: string
+  employeeId?: string
+}
+
+export type LeadActivityDay = {
+  date: string
+  employeeId: string
+  created: number
+  called: number
+  byCallStatus: Array<{ callStatusId: string; count: number }>
+}
+
+export type LeadActivityToday = {
+  employeeId: string
+  generated: number
+  called: number
+  needsAction: number
+}
+
+export type LeadActivityResult = {
+  fromDate: string
+  toDate: string
+  today: string
+  employees: Array<{ id: string; employeeCode: string; name: string }>
+  callStatuses: Array<{ id: string; code: string; name: string; needsFollowUp: boolean }>
+  todayByEmployee: LeadActivityToday[]
+  totals: {
+    created: number
+    called: number
+    generatedToday: number
+    calledToday: number
+    needsAction: number
+  }
+  days: LeadActivityDay[]
 }
 
 /** POST /leads */

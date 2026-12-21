@@ -55,6 +55,16 @@ export function useLeadsProviderState() {
       priority:
         listQuery.priority === 'All' ? undefined : leadPriorityToApi(listQuery.priority),
       assignedEmployeeId: listQuery.assignedEmployeeId,
+      view: listQuery.view,
+      sortOrder: listQuery.sortOrder,
+      createdByEmployeeId: listQuery.createdByEmployeeId,
+      createdFrom: listQuery.createdFrom,
+      createdTo: listQuery.createdTo,
+      calledOn: listQuery.calledOn,
+      calledByEmployeeId: listQuery.calledByEmployeeId,
+      needsAction: listQuery.needsAction || listQuery.assignment === 'needsCall' || undefined,
+      assigned: listQuery.assignment === 'assigned' || undefined,
+      unassigned: listQuery.assignment === 'unassigned' || undefined,
     }),
     [listQuery],
   )
@@ -104,19 +114,15 @@ export function useLeadsProviderState() {
   }
 
   const setListQuery = useCallback((patch: Partial<LeadsListQuery>) => {
-    setListQueryState((current) => ({
-      ...current,
-      ...patch,
-      page:
-        patch.page ??
-        (patch.search !== undefined ||
-        patch.status ||
-        patch.priority ||
-        patch.limit !== undefined ||
-        patch.assignedEmployeeId !== undefined
-          ? 1
-          : current.page),
-    }))
+    setListQueryState((current) => {
+      const next = { ...current, ...patch }
+      const unchanged = (Object.keys(patch) as Array<keyof LeadsListQuery>).every(
+        (key) => current[key] === next[key],
+      )
+      if (unchanged) return current
+      const filterChanged = Object.keys(patch).some((key) => key !== 'page')
+      return { ...next, page: patch.page ?? (filterChanged ? 1 : current.page) }
+    })
   }, [])
 
   const createLead = useCallback(

@@ -1,5 +1,6 @@
 import { Eye } from 'lucide-react'
 
+import { PunchPhotoThumb } from '@/features/wfh/components/PunchPhotoThumb'
 import { WfhDayChip } from '@/features/wfh/components/WfhDayChip'
 import { cn } from '@/lib/utils'
 
@@ -9,6 +10,7 @@ import {
   formatAttendanceDate,
   formatAttendanceTime,
   formatMinutesAsDuration,
+  isWebPunchDay,
   mapApiAttendanceStatus,
 } from '../../utils/attendanceReportDisplay'
 import { AttendancePolicyReportStatusBadge } from '../reports/policyReport/AttendancePolicyReportStatusBadge'
@@ -31,11 +33,12 @@ function PunchChips({ day }: { day: AttendanceDayRecord }) {
       {punches.map((p, i) => (
         <span
           key={`${p.punchTime}-${i}`}
-          className="rounded-lg bg-[#F0FDFA] px-2 py-1 text-xs font-semibold text-[#0F766E]"
+          className="inline-flex items-center gap-1 rounded-lg bg-[#F0FDFA] px-2 py-1 text-xs font-semibold text-[#0F766E]"
         >
+          <PunchPhotoThumb url={p.photoUrl} label={p.punchType === 'OUT' ? 'Check-out' : 'Check-in'} />
           <span className="text-[11px] font-bold">
-            {day.workMode === 'WFH' ? (p.punchType === 'OUT' ? 'WEB OUT' : 'WEB IN') : 'PUNCH'}
-          </span>{' '}
+            {isWebPunchDay(day) ? (p.punchType === 'OUT' ? 'WEB OUT' : 'WEB IN') : 'PUNCH'}
+          </span>
           {formatAttendanceTime(p.punchTime)}
         </span>
       ))}
@@ -85,8 +88,12 @@ export function MyAttendanceHistoryTable({ days, onDaySelect }: MyAttendanceHist
                     {day.weekday ? (
                       <div className="text-[12px] text-text-secondary">{day.weekday}</div>
                     ) : null}
-                    {day.workMode === 'WFH' ? (
-                      <WfhDayChip className="mt-1" title={day.wfh?.reason} />
+                    {isWebPunchDay(day) ? (
+                      <WfhDayChip
+                        className="mt-1"
+                        title={day.wfh?.reason}
+                        client={day.workMode === 'CLIENT_LOCATION'}
+                      />
                     ) : null}
                   </td>
                   <td className={tdClass}>
