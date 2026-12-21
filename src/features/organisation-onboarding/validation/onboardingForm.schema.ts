@@ -40,8 +40,20 @@ export const organisationOnboardingFormSchema = z.object({
     .trim()
     .regex(/^[A-Z]{5}[0-9]{4}[A-Z]$/i, 'Invalid PAN format')
     .transform((v) => v.toUpperCase()),
+  aadhaarDocumentUrl: z
+    .string({ error: 'Aadhaar upload is required' })
+    .trim()
+    .url('Aadhaar upload is required'),
+  panDocumentUrl: z
+    .string({ error: 'PAN upload is required' })
+    .trim()
+    .url('PAN upload is required'),
   bloodGroup: z.string().trim().min(1, 'Blood group is required'),
-  photoUrl: z.string().trim().url('Photo upload is required'),
+  photoUrl: z.preprocess(
+    (value) =>
+      typeof value === 'string' && value.trim() === '' ? undefined : value,
+    z.string().trim().url('Photo must be a valid URL').optional(),
+  ),
   uanNumber: z.preprocess(
     (value) =>
       typeof value === 'string' && value.trim() === '' ? undefined : value,
@@ -56,6 +68,11 @@ export const organisationOnboardingFormSchema = z.object({
     (value) =>
       typeof value === 'string' && value.trim() === '' ? undefined : value,
     z.string().trim().url('Relieving letter must be a valid URL').optional(),
+  ),
+  marksheetUrl: z.preprocess(
+    (value) =>
+      typeof value === 'string' && value.trim() === '' ? undefined : value,
+    z.string().trim().url('Marksheet must be a valid URL').optional(),
   ),
   sameAsPermanent: z.boolean().optional(),
   permanentAddress: addressSchema,

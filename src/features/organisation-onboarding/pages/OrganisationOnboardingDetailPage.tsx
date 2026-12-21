@@ -225,6 +225,16 @@ export function OrganisationOnboardingDetailPage() {
         <Field label="UAN" value={row.uanNumber} />
         <OnboardingDocumentField
           className="sm:col-span-2 lg:col-span-3"
+          label="Aadhaar card"
+          urls={row.aadhaarDocumentUrl}
+        />
+        <OnboardingDocumentField
+          className="sm:col-span-2 lg:col-span-3"
+          label="PAN card"
+          urls={row.panDocumentUrl}
+        />
+        <OnboardingDocumentField
+          className="sm:col-span-2 lg:col-span-3"
           label="Photo"
           urls={row.photoUrl}
         />
@@ -243,6 +253,11 @@ export function OrganisationOnboardingDetailPage() {
           className="sm:col-span-2 lg:col-span-3"
           label="Relieving letter"
           urls={row.relievingLetterUrl}
+        />
+        <OnboardingDocumentField
+          className="sm:col-span-2 lg:col-span-3"
+          label="Marksheet"
+          urls={row.marksheetUrl}
         />
       </Section>
 

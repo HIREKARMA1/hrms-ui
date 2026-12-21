@@ -13,6 +13,7 @@ import {
   useSubmitOrganisationOnboardingFormMutation,
   useUploadOrganisationOnboardingFileMutation,
 } from '../api/organisationOnboardingApi'
+import { OnboardingDocumentRow } from '../components/OnboardingDocumentField'
 import { organisationOnboardingFormSchema } from '../validation/onboardingForm.schema'
 
 type FormState = {
@@ -24,11 +25,14 @@ type FormState = {
   phone: string
   aadhaar: string
   pan: string
+  aadhaarDocumentUrl: string
+  panDocumentUrl: string
   bloodGroup: string
   photoUrl: string
   uanNumber: string
   salarySlipUrls: string[]
   relievingLetterUrl: string
+  marksheetUrl: string
   sameAsPermanent: boolean
   permanentLine1: string
   permanentLine2: string
@@ -58,11 +62,14 @@ const INITIAL: FormState = {
   phone: '',
   aadhaar: '',
   pan: '',
+  aadhaarDocumentUrl: '',
+  panDocumentUrl: '',
   bloodGroup: '',
   photoUrl: '',
   uanNumber: '',
   salarySlipUrls: [],
   relievingLetterUrl: '',
+  marksheetUrl: '',
   sameAsPermanent: true,
   permanentLine1: '',
   permanentLine2: '',
@@ -84,9 +91,83 @@ const INITIAL: FormState = {
 }
 
 const FILE_ACCEPT = 'image/*,.pdf,.doc,.docx,application/pdf'
+const MARKSHEET_ACCEPT = '.pdf,.jpg,.jpeg,.png,.doc,.docx'
 
 function RequiredMark() {
   return <span className="text-red-600">*</span>
+}
+
+type SingleUploadField =
+  | 'aadhaarDocumentUrl'
+  | 'panDocumentUrl'
+  | 'photoUrl'
+  | 'relievingLetterUrl'
+  | 'marksheetUrl'
+
+const ID_DOCUMENT_ACCEPT = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png'
+
+function UploadButton({
+  label,
+  busy,
+  disabled,
+  accept,
+  multiple,
+  onChange,
+}: {
+  label: string
+  busy: boolean
+  disabled: boolean
+  accept: string
+  multiple?: boolean
+  onChange: (event: ChangeEvent<HTMLInputElement>) => void
+}) {
+  return (
+    <label className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">
+      <Upload className="h-4 w-4" />
+      {busy ? 'Uploading…' : label}
+      <input
+        type="file"
+        accept={accept}
+        multiple={multiple}
+        className="hidden"
+        disabled={disabled}
+        onChange={onChange}
+      />
+    </label>
+  )
+}
+
+function EmptyDocument({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="rounded-xl border border-dashed border-slate-200 px-3 py-2.5 text-sm text-slate-500">
+      {children}
+    </p>
+  )
+}
+
+function RemoveDocumentButton({
+  label,
+  disabled,
+  onClick,
+}: {
+  label: string
+  disabled: boolean
+  onClick: () => void
+}) {
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="ghost"
+      className="h-8"
+      aria-label={`Remove ${label}`}
+      title={`Remove ${label}`}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <Trash2 className="h-4 w-4 text-red-600" />
+    </Button>
+  )
 }
 
 function SectionCard({
@@ -164,6 +245,8 @@ export function OrganisationOnboardingFormPage() {
   const [loginError, setLoginError] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
   const [uploading, setUploading] = useState<string | null>(null)
+  /** Original upload names keyed by asset URL (stored keys are UUIDs). */
+  const [fileNames, setFileNames] = useState<Record<string, string>>({})
 
   const [loginForm, loginState] = useLoginOrganisationOnboardingFormMutation()
   const [submitForm, submitState] = useSubmitOrganisationOnboardingFormMutation()
@@ -202,8 +285,12 @@ export function OrganisationOnboardingFormPage() {
     }
   }
 
+  function rememberFileName(url: string, name: string) {
+    setFileNames((prev) => ({ ...prev, [url]: name }))
+  }
+
   async function handleUploadSingle(
-    field: 'photoUrl' | 'relievingLetterUrl',
+    field: SingleUploadField,
     event: ChangeEvent<HTMLInputElement>,
     folder: string,
   ) {
@@ -224,6 +311,7 @@ export function OrganisationOnboardingFormPage() {
         file,
         folder,
       }).unwrap()
+      rememberFileName(result.assetUrl, result.originalName || file.name)
       set(field, result.assetUrl)
     } catch (error) {
       setErrors([getApiErrorMessage(error, 'Upload failed.')])
@@ -252,6 +340,7 @@ export function OrganisationOnboardingFormPage() {
           file,
           folder: 'salary-slips',
         }).unwrap()
+        rememberFileName(result.assetUrl, result.originalName || file.name)
         uploaded.push(result.assetUrl)
       }
       set('salarySlipUrls', [...form.salarySlipUrls, ...uploaded])
@@ -270,6 +359,10 @@ export function OrganisationOnboardingFormPage() {
       'salarySlipUrls',
       form.salarySlipUrls.filter((item) => item !== url),
     )
+  }
+
+  function clearSingle(field: SingleUploadField) {
+    set(field, '')
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -304,11 +397,14 @@ export function OrganisationOnboardingFormPage() {
       phone: form.phone,
       aadhaar: form.aadhaar,
       pan: form.pan,
+      aadhaarDocumentUrl: form.aadhaarDocumentUrl || undefined,
+      panDocumentUrl: form.panDocumentUrl || undefined,
       bloodGroup: form.bloodGroup,
-      photoUrl: form.photoUrl,
+      photoUrl: form.photoUrl || undefined,
       uanNumber: form.uanNumber || undefined,
       salarySlipUrls: form.salarySlipUrls,
       relievingLetterUrl: form.relievingLetterUrl || undefined,
+      marksheetUrl: form.marksheetUrl || undefined,
       permanentAddress,
       currentAddress,
       bankDetail: {
@@ -338,8 +434,10 @@ export function OrganisationOnboardingFormPage() {
           phone: data.phone,
           aadhaar: data.aadhaar,
           pan: data.pan,
+          aadhaarDocumentUrl: data.aadhaarDocumentUrl,
+          panDocumentUrl: data.panDocumentUrl,
           bloodGroup: data.bloodGroup,
-          photoUrl: data.photoUrl,
+          ...(data.photoUrl ? { photoUrl: data.photoUrl } : {}),
           ...(data.uanNumber ? { uanNumber: data.uanNumber } : {}),
           ...(data.salarySlipUrls?.length
             ? { salarySlipUrls: data.salarySlipUrls }
@@ -347,6 +445,7 @@ export function OrganisationOnboardingFormPage() {
           ...(data.relievingLetterUrl
             ? { relievingLetterUrl: data.relievingLetterUrl }
             : {}),
+          ...(data.marksheetUrl ? { marksheetUrl: data.marksheetUrl } : {}),
           permanentAddress: {
             line1: data.permanentAddress.line1,
             line2: data.permanentAddress.line2 || undefined,
@@ -521,7 +620,7 @@ export function OrganisationOnboardingFormPage() {
           </SectionCard>
 
           <SectionCard title="Identity documents">
-            <Field id="ob-aadhaar" label="Aadhaar" required>
+            <Field id="ob-aadhaar" label="Aadhaar number" required>
               <Input
                 id="ob-aadhaar"
                 inputMode="numeric"
@@ -530,7 +629,7 @@ export function OrganisationOnboardingFormPage() {
                 onChange={(e) => set('aadhaar', e.target.value.replace(/\D/g, ''))}
               />
             </Field>
-            <Field id="ob-pan" label="PAN" required>
+            <Field id="ob-pan" label="PAN number" required>
               <Input
                 id="ob-pan"
                 maxLength={10}
@@ -538,6 +637,51 @@ export function OrganisationOnboardingFormPage() {
                 onChange={(e) => set('pan', e.target.value.toUpperCase())}
               />
             </Field>
+            {(
+              [
+                { field: 'aadhaarDocumentUrl', name: 'Aadhaar', folder: 'aadhaar' },
+                { field: 'panDocumentUrl', name: 'PAN', folder: 'pan' },
+              ] as const
+            ).map(({ field, name, folder }) => (
+              <Field
+                key={field}
+                id={`ob-${folder}-upload`}
+                label={`Upload ${name}`}
+                required
+                className="sm:col-span-2"
+              >
+                <div className="space-y-3">
+                  <UploadButton
+                    label={form[field] ? `Replace ${name}` : `Upload ${name}`}
+                    busy={uploading === field}
+                    disabled={!!uploading}
+                    accept={ID_DOCUMENT_ACCEPT}
+                    onChange={(e) => void handleUploadSingle(field, e, folder)}
+                  />
+                  <p className="text-xs text-slate-500">PDF, JPG, JPEG, or PNG.</p>
+                  {form[field] ? (
+                    <ul>
+                      <OnboardingDocumentRow
+                        key={form[field]}
+                        rawUrl={form[field]}
+                        label={`${name} card`}
+                        fileName={fileNames[form[field]]}
+                        allowOpen={false}
+                        actions={
+                          <RemoveDocumentButton
+                            label={`${name} file`}
+                            disabled={!!uploading}
+                            onClick={() => clearSingle(field)}
+                          />
+                        }
+                      />
+                    </ul>
+                  ) : (
+                    <EmptyDocument>No {name} file uploaded</EmptyDocument>
+                  )}
+                </div>
+              </Field>
+            ))}
             <Field id="ob-uan" label="UAN number">
               <Input
                 id="ob-uan"
@@ -545,29 +689,67 @@ export function OrganisationOnboardingFormPage() {
                 onChange={(e) => set('uanNumber', e.target.value)}
               />
             </Field>
-            <Field id="ob-photo" label="Photo" required className="sm:col-span-2">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">
-                  <Upload className="h-4 w-4" />
-                  {uploading === 'photoUrl' ? 'Uploading…' : 'Upload photo'}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    disabled={!!uploading}
-                    onChange={(e) => void handleUploadSingle('photoUrl', e, 'photos')}
-                  />
-                </label>
+            <Field id="ob-photo" label="Photo" className="sm:col-span-2">
+              <div className="space-y-3">
+                <UploadButton
+                  label={form.photoUrl ? 'Replace photo' : 'Upload photo'}
+                  busy={uploading === 'photoUrl'}
+                  disabled={!!uploading}
+                  accept="image/*"
+                  onChange={(e) => void handleUploadSingle('photoUrl', e, 'photos')}
+                />
                 {form.photoUrl ? (
-                  <a
-                    href={form.photoUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="truncate text-sm text-brand-600 underline"
-                  >
-                    Preview uploaded photo
-                  </a>
-                ) : null}
+                  <ul>
+                    <OnboardingDocumentRow
+                      key={form.photoUrl}
+                      rawUrl={form.photoUrl}
+                      label="Photo"
+                      fileName={fileNames[form.photoUrl]}
+                      allowOpen={false}
+                      actions={
+                        <RemoveDocumentButton
+                          label="photo"
+                          disabled={!!uploading}
+                          onClick={() => clearSingle('photoUrl')}
+                        />
+                      }
+                    />
+                  </ul>
+                ) : (
+                  <EmptyDocument>No photo uploaded</EmptyDocument>
+                )}
+              </div>
+            </Field>
+            <Field id="ob-marksheet" label="Marksheet" className="sm:col-span-2">
+              <div className="space-y-3">
+                <UploadButton
+                  label={form.marksheetUrl ? 'Replace marksheet' : 'Upload marksheet'}
+                  busy={uploading === 'marksheetUrl'}
+                  disabled={!!uploading}
+                  accept={MARKSHEET_ACCEPT}
+                  onChange={(e) => void handleUploadSingle('marksheetUrl', e, 'marksheets')}
+                />
+                <p className="text-xs text-slate-500">PDF, JPG, PNG, DOC, or DOCX.</p>
+                {form.marksheetUrl ? (
+                  <ul>
+                    <OnboardingDocumentRow
+                      key={form.marksheetUrl}
+                      rawUrl={form.marksheetUrl}
+                      label="Marksheet"
+                      fileName={fileNames[form.marksheetUrl]}
+                      allowOpen={false}
+                      actions={
+                        <RemoveDocumentButton
+                          label="marksheet"
+                          disabled={!!uploading}
+                          onClick={() => clearSingle('marksheetUrl')}
+                        />
+                      }
+                    />
+                  </ul>
+                ) : (
+                  <EmptyDocument>No marksheet uploaded</EmptyDocument>
+                )}
               </div>
             </Field>
             <Field
@@ -576,20 +758,14 @@ export function OrganisationOnboardingFormPage() {
               className="sm:col-span-2"
             >
               <div className="space-y-3">
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">
-                  <Upload className="h-4 w-4" />
-                  {uploading === 'salarySlipUrls'
-                    ? 'Uploading…'
-                    : 'Upload salary slips (multiple)'}
-                  <input
-                    type="file"
-                    accept={FILE_ACCEPT}
-                    multiple
-                    className="hidden"
-                    disabled={!!uploading}
-                    onChange={(e) => void handleSalarySlipUpload(e)}
-                  />
-                </label>
+                <UploadButton
+                  label="Upload salary slips (multiple)"
+                  busy={uploading === 'salarySlipUrls'}
+                  disabled={!!uploading}
+                  accept={FILE_ACCEPT}
+                  multiple
+                  onChange={(e) => void handleSalarySlipUpload(e)}
+                />
                 <p className="text-xs text-slate-500">
                   PDF, JPG, PNG, DOC, and similar formats are accepted. You can select multiple
                   files.
@@ -597,59 +773,60 @@ export function OrganisationOnboardingFormPage() {
                 {form.salarySlipUrls.length > 0 ? (
                   <ul className="space-y-2">
                     {form.salarySlipUrls.map((url, index) => (
-                      <li
+                      <OnboardingDocumentRow
                         key={url}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-                      >
-                        <a
-                          href={url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="truncate text-brand-600 underline"
-                        >
-                          Salary slip {index + 1}
-                        </a>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => removeSalarySlip(url)}
-                        >
-                          <Trash2 className="h-4 w-4 text-red-600" />
-                        </Button>
-                      </li>
+                        rawUrl={url}
+                        label={`Salary slip ${index + 1}`}
+                        fileName={fileNames[url] || `Salary slip ${index + 1}`}
+                        allowOpen={false}
+                        actions={
+                          <RemoveDocumentButton
+                            label={`salary slip ${index + 1}`}
+                            disabled={!!uploading}
+                            onClick={() => removeSalarySlip(url)}
+                          />
+                        }
+                      />
                     ))}
                   </ul>
-                ) : null}
+                ) : (
+                  <EmptyDocument>No salary slips uploaded</EmptyDocument>
+                )}
               </div>
             </Field>
             <Field id="ob-relieving" label="Relieving letter" className="sm:col-span-2">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">
-                  <Upload className="h-4 w-4" />
-                  {uploading === 'relievingLetterUrl'
-                    ? 'Uploading…'
-                    : 'Upload relieving letter'}
-                  <input
-                    type="file"
-                    accept={FILE_ACCEPT}
-                    className="hidden"
-                    disabled={!!uploading}
-                    onChange={(e) =>
-                      void handleUploadSingle('relievingLetterUrl', e, 'relieving-letters')
-                    }
-                  />
-                </label>
+              <div className="space-y-3">
+                <UploadButton
+                  label={
+                    form.relievingLetterUrl ? 'Replace relieving letter' : 'Upload relieving letter'
+                  }
+                  busy={uploading === 'relievingLetterUrl'}
+                  disabled={!!uploading}
+                  accept={FILE_ACCEPT}
+                  onChange={(e) =>
+                    void handleUploadSingle('relievingLetterUrl', e, 'relieving-letters')
+                  }
+                />
                 {form.relievingLetterUrl ? (
-                  <a
-                    href={form.relievingLetterUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="truncate text-sm text-brand-600 underline"
-                  >
-                    View file
-                  </a>
-                ) : null}
+                  <ul>
+                    <OnboardingDocumentRow
+                      key={form.relievingLetterUrl}
+                      rawUrl={form.relievingLetterUrl}
+                      label="Relieving letter"
+                      fileName={fileNames[form.relievingLetterUrl]}
+                      allowOpen={false}
+                      actions={
+                        <RemoveDocumentButton
+                          label="relieving letter"
+                          disabled={!!uploading}
+                          onClick={() => clearSingle('relievingLetterUrl')}
+                        />
+                      }
+                    />
+                  </ul>
+                ) : (
+                  <EmptyDocument>No relieving letter uploaded</EmptyDocument>
+                )}
               </div>
             </Field>
           </SectionCard>
