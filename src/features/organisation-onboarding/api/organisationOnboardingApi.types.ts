@@ -57,6 +57,8 @@ export type OrganisationOnboarding = {
   phone: string | null
   aadhaar: string | null
   pan: string | null
+  aadhaarDocumentUrl: string | null
+  panDocumentUrl: string | null
   bloodGroup: string | null
   photoUrl: string | null
   uanNumber: string | null
@@ -64,6 +66,7 @@ export type OrganisationOnboarding = {
   /** @deprecated Prefer salarySlipUrls */
   salarySlipUrl: string | null
   relievingLetterUrl: string | null
+  marksheetUrl: string | null
   permanentAddress: OnboardingAddress | null
   currentAddress: OnboardingAddress | null
   bankDetail: OnboardingBankDetail | null
@@ -136,13 +139,16 @@ export type SubmitOnboardingFormBody = {
   phone: string
   aadhaar: string
   pan: string
+  aadhaarDocumentUrl: string
+  panDocumentUrl: string
   bloodGroup: string
-  photoUrl: string
+  photoUrl?: string
   uanNumber?: string
   salarySlipUrls?: string[]
   /** @deprecated Prefer salarySlipUrls */
   salarySlipUrl?: string
   relievingLetterUrl?: string
+  marksheetUrl?: string
   permanentAddress: OnboardingAddress
   currentAddress?: OnboardingAddress
   bankDetail: OnboardingBankDetail

@@ -1,4 +1,4 @@
-import { Archive, Eye, Pencil, RefreshCw, Search, Trash2, X } from 'lucide-react'
+import { Archive, ArrowUpDown, Eye, Pencil, RefreshCw, Search, Trash2, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
@@ -52,6 +52,13 @@ import {
   isJoinedThisMonth,
   parseEmployeeDirectoryStatusParam,
 } from '../utils/employeeOverviewStatLinks'
+import {
+  DEFAULT_EMPLOYEE_DIRECTORY_SORT,
+  EMPLOYEE_DIRECTORY_SORT_OPTIONS,
+  isEmployeeDirectorySort,
+  sortEmployeeRecords,
+  type EmployeeDirectorySort,
+} from '../utils/employeeDirectorySort'
 import { getQueryViewState } from '../utils/queryViewState'
 
 const SEARCH_DEBOUNCE_MS = 350
@@ -79,6 +86,7 @@ export function EmployeeDirectoryPage() {
   const [query, setQuery] = useState('')
   const [skip, setSkip] = useState(0)
   const [department, setDepartment] = useState('All')
+  const [sort, setSort] = useState<EmployeeDirectorySort>(DEFAULT_EMPLOYEE_DIRECTORY_SORT)
   const [status, setStatus] = useState<string>(
     () => parseEmployeeDirectoryStatusParam(searchParams.get('status')) ?? 'All',
   )
@@ -138,14 +146,19 @@ export function EmployeeDirectoryPage() {
 
   const filtered = useMemo(
     () =>
-      records.filter(({ profile }) => {
-        if (department !== 'All' && profile.department !== department) return false
-        if (status !== 'All' && profile.employmentStatus !== status) return false
-        if (joinedThisMonth && !isJoinedThisMonth(profile.dateOfJoining)) return false
-        return true
-      }),
-    [records, department, status, joinedThisMonth],
+      sortEmployeeRecords(
+        records.filter(({ profile }) => {
+          if (department !== 'All' && profile.department !== department) return false
+          if (status !== 'All' && profile.employmentStatus !== status) return false
+          if (joinedThisMonth && !isJoinedThisMonth(profile.dateOfJoining)) return false
+          return true
+        }),
+        sort,
+      ),
+    [records, department, status, joinedThisMonth, sort],
   )
+  const hasPageFilters = department !== 'All' || status !== 'All' || joinedThisMonth
+  const hasPageSort = sort !== DEFAULT_EMPLOYEE_DIRECTORY_SORT
 
   const viewState = getQueryViewState({
     isLoading: active.isLoading || (active.isFetching && !page),
@@ -244,6 +257,26 @@ export function EmployeeDirectoryPage() {
             ))}
           </SelectContent>
         </Select>
+        <Select
+          value={sort}
+          onValueChange={(next) => {
+            if (isEmployeeDirectorySort(next)) setSort(next)
+          }}
+        >
+          <SelectTrigger className="w-full gap-2 lg:w-44" aria-label="Sort by">
+            <span className="flex min-w-0 items-center gap-2">
+              <ArrowUpDown className="h-4 w-4 shrink-0 text-text-secondary" aria-hidden />
+              <SelectValue placeholder="Sort by" />
+            </span>
+          </SelectTrigger>
+          <SelectContent>
+            {EMPLOYEE_DIRECTORY_SORT_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       {joinedThisMonth ? (
         <div className="-mt-2 flex flex-wrap items-center gap-2">
@@ -264,9 +297,13 @@ export function EmployeeDirectoryPage() {
           </Badge>
         </div>
       ) : null}
-      {department !== 'All' || status !== 'All' || joinedThisMonth ? (
+      {hasPageFilters || hasPageSort ? (
         <p className="-mt-2 text-xs text-text-secondary">
-          Directory filters apply to the current page of results.
+          {hasPageFilters && hasPageSort
+            ? 'Directory filters and sorting apply to the current page of results.'
+            : hasPageFilters
+              ? 'Directory filters apply to the current page of results.'
+              : 'Sorting applies to the current page of results.'}
         </p>
       ) : null}
 

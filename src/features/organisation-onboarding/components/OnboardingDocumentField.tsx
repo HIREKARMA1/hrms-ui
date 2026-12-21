@@ -7,7 +7,7 @@ import {
   Image as ImageIcon,
   Loader2,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -34,10 +34,17 @@ type OnboardingDocumentFieldProps = {
   className?: string
 }
 
-function kindIcon(kind: OnboardingDocumentKind) {
-  if (kind === 'image') return ImageIcon
-  if (kind === 'pdf') return FileText
-  return FileType2
+function KindIcon({ kind, className }: { kind: OnboardingDocumentKind; className?: string }) {
+  if (kind === 'image') return <ImageIcon className={className} aria-hidden />
+  if (kind === 'pdf') return <FileText className={className} aria-hidden />
+  return <FileType2 className={className} aria-hidden />
+}
+
+function kindLabel(kind: OnboardingDocumentKind) {
+  if (kind === 'image') return 'Image'
+  if (kind === 'pdf') return 'PDF'
+  if (kind === 'office') return 'Office document'
+  return 'File'
 }
 
 function openInNewTab(url: string) {
@@ -82,47 +89,59 @@ export function OnboardingDocumentField({
   )
 }
 
-function OnboardingDocumentRow({
-  rawUrl,
-  label,
-}: {
+type OnboardingDocumentRowProps = {
   rawUrl: string
   label: string
-}) {
+  /** Display name; defaults to the last URL path segment. */
+  fileName?: string
+  /** Extra actions rendered after Preview / Download (e.g. replace, remove). */
+  actions?: ReactNode
+  /** Show the "Open" (new tab) action. */
+  allowOpen?: boolean
+}
+
+export function OnboardingDocumentRow({
+  rawUrl,
+  label,
+  fileName: fileNameOverride,
+  actions,
+  allowOpen = true,
+}: OnboardingDocumentRowProps) {
   const resolvedUrl = resolveOnboardingDocumentUrl(rawUrl)
   const kind = getOnboardingDocumentKind(resolvedUrl)
-  const fileName = getOnboardingDocumentFileName(resolvedUrl, label)
-  const Icon = kindIcon(kind)
+  const fileName = fileNameOverride?.trim() || getOnboardingDocumentFileName(resolvedUrl, label)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [imageLoading, setImageLoading] = useState(kind === 'image')
+  const [thumbFailed, setThumbFailed] = useState(false)
+
+  const openPreview = () => {
+    setLoadError(null)
+    setImageLoading(kind === 'image')
+    setPreviewOpen(true)
+  }
 
   return (
     <>
       <li className="flex flex-col gap-2 rounded-xl border border-border-soft bg-[#F7F8FC] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-2.5">
-          {kind === 'image' ? (
+          {kind === 'image' && !thumbFailed ? (
             <button
               type="button"
               className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-border-soft bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
-              onClick={() => {
-                setLoadError(null)
-                setPreviewOpen(true)
-              }}
+              onClick={openPreview}
               aria-label={`Preview ${label}`}
             >
               <img
                 src={resolvedUrl}
                 alt=""
                 className="h-full w-full object-cover"
-                onError={(event) => {
-                  event.currentTarget.style.display = 'none'
-                }}
+                onError={() => setThumbFailed(true)}
               />
             </button>
           ) : (
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border-soft bg-white text-[#0F766E]">
-              <Icon className="h-4 w-4" aria-hidden />
+              <KindIcon kind={kind} className="h-4 w-4" />
             </div>
           )}
           <div className="min-w-0">
@@ -130,44 +149,32 @@ function OnboardingDocumentRow({
               {fileName}
             </p>
             <p className="text-xs text-text-secondary">
-              {kind === 'image'
-                ? 'Image'
-                : kind === 'pdf'
-                  ? 'PDF'
-                  : kind === 'office'
-                    ? 'Office document'
-                    : 'File'}
+              {thumbFailed
+                ? 'Preview unavailable — the link may have expired or is inaccessible'
+                : kindLabel(kind)}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap gap-1.5 self-end sm:self-center">
           {canInlinePreview(kind) ? (
+            <Button type="button" size="sm" variant="outline" className="h-8" onClick={openPreview}>
+              <Eye className="mr-1.5 h-3.5 w-3.5" />
+              Preview
+            </Button>
+          ) : null}
+          {allowOpen ? (
             <Button
               type="button"
               size="sm"
               variant="outline"
               className="h-8"
-              onClick={() => {
-                setLoadError(null)
-                setImageLoading(kind === 'image')
-                setPreviewOpen(true)
-              }}
+              onClick={() => openInNewTab(resolvedUrl)}
             >
-              <Eye className="mr-1.5 h-3.5 w-3.5" />
-              Preview
+              <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+              Open
             </Button>
           ) : null}
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-8"
-            onClick={() => openInNewTab(resolvedUrl)}
-          >
-            <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-            Open
-          </Button>
           <Button
             type="button"
             size="sm"
@@ -177,6 +184,7 @@ function OnboardingDocumentRow({
             <Download className="mr-1.5 h-3.5 w-3.5" />
             Download
           </Button>
+          {actions}
         </div>
       </li>
 
@@ -213,29 +221,28 @@ function OnboardingDocumentRow({
               />
             </div>
           ) : kind === 'pdf' ? (
-            <div className="overflow-hidden rounded-xl border border-border-soft bg-[#F7F8FC]">
-              <iframe
-                title={label}
-                src={resolvedUrl}
-                className="h-[65vh] w-full bg-white"
-                onError={() =>
-                  setLoadError(
-                    'This PDF could not be loaded. The link may have expired or is inaccessible.',
-                  )
-                }
-              />
+            <div className="space-y-2">
+              <div className="overflow-hidden rounded-xl border border-border-soft bg-[#F7F8FC]">
+                <iframe title={label} src={resolvedUrl} className="h-[65vh] w-full bg-white" />
+              </div>
+              <p className="text-xs text-text-secondary">
+                If the preview stays blank, the link may have expired or is inaccessible. Use
+                Download instead.
+              </p>
             </div>
           ) : (
             <p className="rounded-xl border border-dashed border-border-soft px-4 py-8 text-center text-sm text-text-secondary">
-              Inline preview is not available for this file type. Use Open or Download instead.
+              Inline preview is not available for this file type. Use Download instead.
             </p>
           )}
 
           <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => openInNewTab(resolvedUrl)}>
-              <ExternalLink className="mr-1.5 h-4 w-4" />
-              Open original
-            </Button>
+            {allowOpen ? (
+              <Button type="button" variant="outline" onClick={() => openInNewTab(resolvedUrl)}>
+                <ExternalLink className="mr-1.5 h-4 w-4" />
+                Open original
+              </Button>
+            ) : null}
             <Button
               type="button"
               className="bg-[#0F766E] hover:bg-[#115E59]"

@@ -23,6 +23,9 @@ export type BackendDocumentType =
   | 'RELIEVING'
   | 'EXPERIENCE'
   | 'SALARY_SLIP'
+  | 'MARKSHEET'
+  | 'AADHAAR'
+  | 'PAN'
 
 export interface BackendAddress {
   id: string
@@ -119,7 +122,7 @@ export interface BackendEmployee {
   aadhaar: string
   pan: string
   bloodGroup: string
-  photoUrl: string
+  photoUrl: string | null
   dateOfBirth: string | null
   gender: string | null
   maritalStatus: string | null
