@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Eye } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Eye, Pencil } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -10,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { Feature } from '@/features/rbac/components/Feature'
 import { cn } from '@/lib/utils'
 
 import type { ManagedPermission } from '../types/permissionManagement.types'
@@ -25,6 +26,7 @@ type PermissionsTableProps = {
   total: number
   onPageChange: (page: number) => void
   onView: (permission: ManagedPermission) => void
+  onEdit: (permission: ManagedPermission) => void
 }
 
 function buildPageNumbers(page: number, totalPages: number): number[] {
@@ -43,6 +45,7 @@ export function PermissionsTable({
   total,
   onPageChange,
   onView,
+  onEdit,
 }: PermissionsTableProps) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const start = total === 0 ? 0 : (page - 1) * pageSize + 1
@@ -54,11 +57,11 @@ export function PermissionsTable({
       <div className="overflow-x-auto">
         <Table className="min-w-[800px] table-fixed">
           <colgroup>
-            <col className="w-[22%]" />
+            <col className="w-[20%]" />
             <col className="w-[14%]" />
-            <col className="w-[36%]" />
+            <col className="w-[32%]" />
             <col className="w-[12%]" />
-            <col className="w-[16%]" />
+            <col className="w-[22%]" />
           </colgroup>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
@@ -113,17 +116,34 @@ export function PermissionsTable({
                     {permission.roleCount}
                   </TableCell>
                   <TableCell className="px-4 text-center align-middle">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      className="gap-1.5 text-text-secondary hover:text-navy"
-                      title="View permission"
-                      onClick={() => onView(permission)}
-                    >
-                      <Eye className="h-4 w-4" />
-                      View
-                    </Button>
+                    <div className="inline-flex items-center justify-center gap-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="gap-1.5 text-text-secondary hover:text-navy"
+                        title="View permission"
+                        aria-label={`View ${permission.code}`}
+                        onClick={() => onView(permission)}
+                      >
+                        <Eye className="h-4 w-4" />
+                        View
+                      </Button>
+                      <Feature name="permissions.update">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="gap-1.5 text-text-secondary hover:text-navy"
+                          title="Edit permission"
+                          aria-label={`Edit ${permission.code}`}
+                          onClick={() => onEdit(permission)}
+                        >
+                          <Pencil className="h-4 w-4" />
+                          Edit
+                        </Button>
+                      </Feature>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))

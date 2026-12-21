@@ -126,19 +126,40 @@ export function PermissionDetailsDrawer({
               <p className="mb-3 text-sm font-semibold text-navy">
                 Related Roles
               </p>
-              {permission.roleCount === 0 ? (
+              {permission.relatedRoles.length === 0 ? (
                 <p className="rounded-xl border border-border-soft bg-[#FAFBFD] px-3 py-4 text-sm text-text-secondary">
                   This permission is not assigned to any roles.
                 </p>
               ) : (
-                <p className="rounded-xl border border-border-soft bg-[#FAFBFD] px-3 py-4 text-sm text-text-secondary">
-                  Assigned to{' '}
-                  <span className="font-semibold text-navy tabular-nums">
-                    {permission.roleCount}
-                  </span>{' '}
-                  {permission.roleCount === 1 ? 'role' : 'roles'} across the
-                  organization.
-                </p>
+                <ul className="space-y-2">
+                  {permission.relatedRoles.map((role) => (
+                    <li
+                      key={role.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-border-soft bg-[#FAFBFD] px-3 py-3"
+                    >
+                      <div className="min-w-0">
+                        <p
+                          className="truncate text-sm font-semibold text-navy"
+                          title={role.name}
+                        >
+                          {role.name}
+                        </p>
+                        <p
+                          className="truncate text-xs text-text-secondary"
+                          title={role.code}
+                        >
+                          {role.code}
+                        </p>
+                      </div>
+                      <Badge
+                        variant="secondary"
+                        className="shrink-0 border-0 bg-sky-50 font-medium text-sky-700"
+                      >
+                        Access
+                      </Badge>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
           </div>
