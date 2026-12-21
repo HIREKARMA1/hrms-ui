@@ -87,6 +87,7 @@ export function validateAdminUpdateUserForm(input: {
   password: string
   confirmPassword: string
   roleChanging: boolean
+  punchModeChanging?: boolean
 }): AdminUpdateUserFormErrors {
   const errors: AdminUpdateUserFormErrors = {}
 
@@ -124,12 +125,13 @@ export function validateAdminUpdateUserForm(input: {
     !hasPassword &&
     !hasConfirm &&
     !input.roleChanging &&
+    !input.punchModeChanging &&
     !errors.employee &&
     !errors.newEmail &&
     !errors.password &&
     !errors.confirmPassword
   ) {
-    errors.form = 'Provide a new email, a new password, or a role change before saving.'
+    errors.form = 'Change the email, password, punch location or role before saving.'
   }
 
   return errors

@@ -13,12 +13,16 @@ export type BackendUserAssignedRole = {
   isActive: boolean
 }
 
+/** Where the employee punches: biometric in office, or web check-in at a client location. */
+export type EmployeePunchMode = 'OFFICE' | 'CLIENT_LOCATION'
+
 export type BackendUserEmployeeSummary = {
   id: string
   employeeCode: string
   firstName: string
   lastName: string
   email: string
+  punchMode?: EmployeePunchMode
 }
 
 /** Public user payload returned by every users endpoint. */
@@ -60,6 +64,7 @@ export type UpdateUserBody = {
   employeeId?: string | null
   password?: string
   role?: BackendUserRole
+  punchMode?: EmployeePunchMode
 }
 
 export type ListUsersArgs = {

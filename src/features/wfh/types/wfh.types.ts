@@ -75,11 +75,18 @@ export interface WebPunch {
   type: 'IN' | 'OUT'
   /** Local ISO time with offset. */
   punchTime: string
-  source: 'WEB' | 'WFH_REQUEST'
+  source: 'WEB' | 'WFH_REQUEST' | 'CLIENT_LOCATION'
+  /** Camera photo taken with the punch. */
+  photoUrl?: string | null
 }
+
+/** Why web check-in is open today: a WFH day, or a client-location employee's working day. */
+export type WebPunchMode = 'WFH' | 'CLIENT_LOCATION'
 
 export interface WfhToday {
   date: string
+  /** Null when web check-in is not available today. */
+  mode?: WebPunchMode | null
   isWfh: boolean
   source: WfhSource | null
   reason: string | null

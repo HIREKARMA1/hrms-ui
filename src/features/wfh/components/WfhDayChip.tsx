@@ -1,9 +1,18 @@
-import { House } from 'lucide-react'
+import { Building2, House } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
-/** Small "WFH" marker for attendance days whose status comes from web punches. */
-export function WfhDayChip({ title, className }: { title?: string; className?: string }) {
+/** Small "WFH" / "Client" marker for attendance days whose status comes from web punches. */
+export function WfhDayChip({
+  title,
+  className,
+  client = false,
+}: {
+  title?: string
+  className?: string
+  client?: boolean
+}) {
+  const Icon = client ? Building2 : House
   return (
     <span
       title={title}
@@ -12,8 +21,8 @@ export function WfhDayChip({ title, className }: { title?: string; className?: s
         className,
       )}
     >
-      <House className="h-3 w-3" aria-hidden />
-      WFH
+      <Icon className="h-3 w-3" aria-hidden />
+      {client ? 'Client' : 'WFH'}
     </span>
   )
 }

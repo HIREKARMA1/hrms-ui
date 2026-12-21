@@ -13,14 +13,21 @@ import {
 export const ADMIN_LEADS_TABS = [
   'Overview',
   'All Leads',
+  'Lead activity',
   'Team Performance',
   'Pipeline',
   'Duplicates',
 ] as const
 
-export const HR_LEADS_TABS = ['Overview', 'My Leads', 'Team Leads', 'Pipeline'] as const
+export const HR_LEADS_TABS = [
+  'Overview',
+  'My Leads',
+  'Team Leads',
+  'Lead activity',
+  'Pipeline',
+] as const
 
-export const EMPLOYEE_LEADS_TABS = ['My Leads', 'Pipeline'] as const
+export const EMPLOYEE_LEADS_TABS = ['My Leads', 'Unassigned pool', 'Pipeline'] as const
 
 export type AdminLeadsTabId = (typeof ADMIN_LEADS_TABS)[number]
 export type HrLeadsTabId = (typeof HR_LEADS_TABS)[number]

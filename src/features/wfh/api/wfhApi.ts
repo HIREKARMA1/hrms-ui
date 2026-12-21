@@ -27,6 +27,13 @@ const requestParams = (arg: WfhRequestsQuery | void) => ({
   ...(arg?.status ? { status: arg.status } : {}),
 })
 
+const photoForm = (photo: Blob) => {
+  const form = new FormData()
+  const type = photo.type || 'image/jpeg'
+  form.append('photo', photo, `punch.${type.split('/')[1] ?? 'jpg'}`)
+  return form
+}
+
 export const wfhApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     listWfhDays: build.query<WfhDay[], WfhDaysQuery | void>({
@@ -101,13 +108,13 @@ export const wfhApi = baseApi.injectEndpoints({
       transformResponse: (response: ApiResponse<WfhToday>) => unwrapData(response),
       providesTags: [WFH_TODAY_TAG],
     }),
-    wfhCheckIn: build.mutation<WebPunch, void>({
-      query: () => ({ url: '/wfh/punch/check-in', method: 'POST' }),
+    wfhCheckIn: build.mutation<WebPunch, Blob>({
+      query: (photo) => ({ url: '/wfh/punch/check-in', method: 'POST', body: photoForm(photo) }),
       transformResponse: (response: ApiResponse<WebPunch>) => unwrapData(response),
       invalidatesTags: [WFH_TODAY_TAG, ATTENDANCE_REPORT_TAG],
     }),
-    wfhCheckOut: build.mutation<WebPunch, void>({
-      query: () => ({ url: '/wfh/punch/check-out', method: 'POST' }),
+    wfhCheckOut: build.mutation<WebPunch, Blob>({
+      query: (photo) => ({ url: '/wfh/punch/check-out', method: 'POST', body: photoForm(photo) }),
       transformResponse: (response: ApiResponse<WebPunch>) => unwrapData(response),
       invalidatesTags: [WFH_TODAY_TAG, ATTENDANCE_REPORT_TAG],
     }),

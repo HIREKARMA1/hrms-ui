@@ -40,7 +40,7 @@ import {
   useGetUserQuery,
   usersApi,
 } from '../api/usersApi'
-import type { BackendUser } from '../api/usersApi.types'
+import type { BackendUser, EmployeePunchMode } from '../api/usersApi.types'
 import { UserEmployeePicker } from './UserEmployeePicker'
 import {
   createSubmitGuard,
@@ -83,6 +83,7 @@ export function UpdateUserDialog({
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [roleChoice, setRoleChoice] = useState(KEEP_ROLES)
+  const [punchMode, setPunchMode] = useState<EmployeePunchMode | null>(null)
   const [errors, setErrors] = useState<AdminUpdateUserFormErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -128,6 +129,7 @@ export function UpdateUserDialog({
     setPassword('')
     setConfirmPassword('')
     setRoleChoice(KEEP_ROLES)
+    setPunchMode(null)
     setErrors({})
     setFormError(null)
     setBusy(false)
@@ -192,6 +194,9 @@ export function UpdateUserDialog({
     setErrors((prev) => ({ ...prev, employee: undefined }))
   }
 
+  const currentPunchMode: EmployeePunchMode = user?.employee?.punchMode ?? 'OFFICE'
+  const effectivePunchMode = punchMode ?? currentPunchMode
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
     setFormError(null)
@@ -212,6 +217,8 @@ export function UpdateUserDialog({
       password,
       confirmPassword,
       roleId,
+      punchMode: effectivePunchMode,
+      currentPunchMode,
       guard,
       send: {
         update: (arg) =>
@@ -393,6 +400,29 @@ export function UpdateUserDialog({
                   <p className="text-xs text-red-500">{errors.confirmPassword}</p>
                 ) : null}
               </div>
+
+              {user.employee ? (
+                <div className="space-y-2">
+                  <Label>Punch location</Label>
+                  <Select
+                    value={effectivePunchMode}
+                    onValueChange={(value) => setPunchMode(value as EmployeePunchMode)}
+                    disabled={busy}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="OFFICE">Office (biometric)</SelectItem>
+                      <SelectItem value="CLIENT_LOCATION">Client location (web check-in)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-slate-500">
+                    Client location staff check in and out from the website with a photo on every
+                    working day. Biometric punches still count on days they don&apos;t check in.
+                  </p>
+                </div>
+              ) : null}
 
               <Feature name="users.assignRoles">
                 <Feature name="module.roles">

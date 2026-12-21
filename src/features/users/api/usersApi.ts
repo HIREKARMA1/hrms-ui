@@ -61,6 +61,9 @@ function normaliseUpdateBody(body: UpdateUserBody): UpdateUserBody {
   if (body.role) {
     next.role = body.role
   }
+  if (body.punchMode) {
+    next.punchMode = body.punchMode
+  }
   return next
 }
 
