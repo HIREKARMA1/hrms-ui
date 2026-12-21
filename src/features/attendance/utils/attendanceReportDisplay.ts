@@ -53,6 +53,11 @@ export function formatAttendanceTime(value?: string | null): string {
   return trimmed
 }
 
+/** WFH and client-location days are timed by web check-in / check-out instead of biometric. */
+export function isWebPunchDay(day?: AttendanceDayRecord | null): boolean {
+  return day?.workMode === 'WFH' || day?.workMode === 'CLIENT_LOCATION'
+}
+
 export function dayRowKey(day: AttendanceDayRecord, index: number): string {
   return `${day.date}-${day.status ?? 'row'}-${index}`
 }

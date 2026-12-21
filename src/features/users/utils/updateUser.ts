@@ -3,7 +3,7 @@
  * Empty email/password fields are omitted so existing values are preserved.
  */
 
-import type { BackendUser, UpdateUserBody } from '../api/usersApi.types'
+import type { BackendUser, EmployeePunchMode, UpdateUserBody } from '../api/usersApi.types'
 import { getUserErrorMessage } from '../api/usersApi'
 import {
   validateAdminUpdateUserForm,
@@ -37,13 +37,20 @@ export async function submitUpdateUser(input: {
   confirmPassword: string
   /** When set and not already assigned, POST /users/:id/roles after PATCH. */
   roleId?: string | null
+  /** Sent only when it differs from `currentPunchMode`. */
+  punchMode?: EmployeePunchMode | null
+  currentPunchMode?: EmployeePunchMode | null
   send: UpdateUserSend
   guard: SubmitGuard
 }): Promise<UpdateUserOutcome> {
   if (!input.guard.tryEnter()) return { status: 'busy' }
   try {
     const roleId = input.roleId?.trim() || null
+    const punchModeChanging = Boolean(
+      input.punchMode && input.punchMode !== (input.currentPunchMode ?? 'OFFICE'),
+    )
     const errors = validateAdminUpdateUserForm({
+      punchModeChanging,
       hasLinkedUser: Boolean(input.userId),
       newEmail: input.newEmail,
       password: input.password,
@@ -68,8 +75,12 @@ export async function submitUpdateUser(input: {
     if (input.password) {
       body.password = input.password
     }
+    if (punchModeChanging && input.punchMode) {
+      body.punchMode = input.punchMode
+    }
 
-    const hasProfileChange = body.email !== undefined || body.password !== undefined
+    const hasProfileChange =
+      body.email !== undefined || body.password !== undefined || body.punchMode !== undefined
     let user: BackendUser | undefined
     const parts: string[] = []
 
@@ -77,6 +88,7 @@ export async function submitUpdateUser(input: {
       user = await input.send.update({ id: input.userId, body }).unwrap()
       if (body.email) parts.push('email')
       if (body.password) parts.push('password')
+      if (body.punchMode) parts.push('punch location')
     }
 
     if (roleId) {
@@ -103,7 +115,7 @@ export async function submitUpdateUser(input: {
       return {
         status: 'invalid',
         errors: {
-          form: 'Provide a new email, a new password, or a role change before saving.',
+          form: 'Change the email, password, punch location or role before saving.',
         },
       }
     }

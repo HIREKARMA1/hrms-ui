@@ -33,6 +33,7 @@ function mapPunch(raw: unknown): AttendanceReportDayPunch | null {
     rawPunchType: firstString(o, ['rawPunchType']) ?? null,
     verifyMode: firstString(o, ['verifyMode']) ?? null,
     sourceRowId: firstString(o, ['sourceRowId', 'id']) ?? null,
+    photoUrl: firstString(o, ['photoUrl']) ?? null,
   }
 }
 
@@ -117,7 +118,8 @@ export function mapAttendanceReportDay(raw: unknown): AttendanceDayRecord | null
       .map(mapPunch)
       .filter((item): item is AttendanceReportDayPunch => item !== null),
     source: firstString(o, ['source', 'dataSource']),
-    workMode: o.workMode === 'WFH' ? 'WFH' : 'OFFICE',
+    workMode:
+      o.workMode === 'WFH' || o.workMode === 'CLIENT_LOCATION' ? o.workMode : 'OFFICE',
     wfh: mapWfh(o.wfh),
   }
 }

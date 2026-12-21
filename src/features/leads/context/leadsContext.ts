@@ -4,9 +4,11 @@
 
 import { createContext } from 'react'
 
-import type { LeadAnalyticsResult } from '../api/leadsApi.types'
+import type { LeadAnalyticsResult, LeadListView } from '../api/leadsApi.types'
 import type { Lead, LeadDuplicateMatch, LeadInput, LeadPriority, LeadStatus } from '../types/lead'
 import type { summarizeLeads } from '../utils/summarizeLeads'
+
+export type LeadAssignmentFilter = 'assigned' | 'unassigned' | 'needsCall'
 
 export type LeadsListQuery = {
   page: number
@@ -15,6 +17,17 @@ export type LeadsListQuery = {
   status: LeadStatus | 'All'
   priority: LeadPriority | 'All'
   assignedEmployeeId?: string
+  view?: LeadListView
+  sortOrder?: 'asc' | 'desc'
+  /** Toolbar filter: owner state, or leads still waiting for a call. */
+  assignment?: LeadAssignmentFilter
+  /** Drill-down filters from the Lead activity report. */
+  createdByEmployeeId?: string
+  createdFrom?: string
+  createdTo?: string
+  calledOn?: string
+  calledByEmployeeId?: string
+  needsAction?: boolean
 }
 
 export type LeadsContextValue = {

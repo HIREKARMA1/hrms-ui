@@ -23,8 +23,14 @@ import {
 import { cn } from '@/lib/utils'
 import { getApiErrorMessage } from '@/services/api/errors'
 
-import { LEADS_MAX_LIMIT, useBulkAssignLeadsMutation, useListLeadsQuery } from '../../api/leadsApi'
+import {
+  LEADS_MAX_LIMIT,
+  useBulkAssignLeadsMutation,
+  useClaimLeadsMutation,
+  useListLeadsQuery,
+} from '../../api/leadsApi'
 import { mapBackendLeadToUi } from '../../utils/mapLeadFromApi'
+import { LEADS_QUICK_SELECT_COUNTS } from '../../utils/leadsTabListQuery'
 import { leadCompanyLabel } from '../../utils/leadDisplay'
 import { LeadCallStatusPill } from '../LeadCallStatusPill'
 import { LEADS_DIALOG_HEADER_BAND, LEADS_DIALOG_SHELL, LEADS_TOOLBAR_CONTROL } from '../shared/leadsUi'
@@ -32,17 +38,28 @@ import { LEADS_DIALOG_HEADER_BAND, LEADS_DIALOG_SHELL, LEADS_TOOLBAR_CONTROL } f
 const selectClass =
   'mt-1 h-10 w-full rounded-xl border border-hrms-border bg-white px-3 text-sm text-hrms-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hrms-focus'
 
+/** Most unassigned leads an employee may take for themselves in one go (server limit). */
+const SELF_ASSIGN_MAX = 50
+
 type BulkAssignLeadsDialogProps = {
   onClose: () => void
   onAssigned?: (message: string) => void
+  /** Employee mode: only unassigned leads, assigned to this employee (POST /leads/claim). */
+  selfEmployeeId?: string
 }
 
 /** Mount only while open so selections reset on every open. */
-export function BulkAssignLeadsDialog({ onClose, onAssigned }: BulkAssignLeadsDialogProps) {
-  const [employeeId, setEmployeeId] = useState('')
+export function BulkAssignLeadsDialog({
+  onClose,
+  onAssigned,
+  selfEmployeeId,
+}: BulkAssignLeadsDialogProps) {
+  const isSelf = Boolean(selfEmployeeId)
+  const [employeeId, setEmployeeId] = useState(selfEmployeeId ?? '')
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [unassignedOnly, setUnassignedOnly] = useState(true)
+  const [createdByMeOnly, setCreatedByMeOnly] = useState(true)
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
   const [error, setError] = useState<string | null>(null)
 
@@ -51,10 +68,10 @@ export function BulkAssignLeadsDialog({ onClose, onAssigned }: BulkAssignLeadsDi
     return () => window.clearTimeout(handle)
   }, [searchInput])
 
-  const { data: employeesPage, isLoading: employeesLoading } = useListEmployeesQuery({
-    skip: 0,
-    take: EMPLOYEE_MAX_TAKE,
-  })
+  const { data: employeesPage, isLoading: employeesLoading } = useListEmployeesQuery(
+    { skip: 0, take: EMPLOYEE_MAX_TAKE },
+    { skip: isSelf },
+  )
   const employees = useMemo(
     () =>
       (employeesPage?.items ?? [])
@@ -68,19 +85,34 @@ export function BulkAssignLeadsDialog({ onClose, onAssigned }: BulkAssignLeadsDi
     [employeesPage?.items],
   )
 
-  const leadsQuery = useListLeadsQuery({
-    page: 1,
-    limit: LEADS_MAX_LIMIT,
-    search: search || undefined,
-    unassigned: unassignedOnly || undefined,
-  })
+  const leadsQuery = useListLeadsQuery(
+    isSelf
+      ? {
+          page: 1,
+          limit: LEADS_MAX_LIMIT,
+          search: search || undefined,
+          view: 'pool',
+          createdByEmployeeId: createdByMeOnly ? selfEmployeeId : undefined,
+          sortOrder: 'asc',
+        }
+      : {
+          page: 1,
+          limit: LEADS_MAX_LIMIT,
+          search: search || undefined,
+          unassigned: unassignedOnly || undefined,
+          sortOrder: unassignedOnly ? 'asc' : undefined,
+        },
+  )
+  const oldestFirst = isSelf || unassignedOnly
   const leads = useMemo(
     () => (leadsQuery.data?.items ?? []).map(mapBackendLeadToUi),
     [leadsQuery.data?.items],
   )
   const total = leadsQuery.data?.pagination.total ?? 0
 
-  const [bulkAssign, assignState] = useBulkAssignLeadsMutation()
+  const [bulkAssign, bulkState] = useBulkAssignLeadsMutation()
+  const [claimLeads, claimState] = useClaimLeadsMutation()
+  const assignState = isSelf ? claimState : bulkState
 
   const visibleIds = leads.map((lead) => lead.id)
   const selectedVisible = visibleIds.filter((id) => selected.has(id)).length
@@ -121,6 +153,23 @@ export function BulkAssignLeadsDialog({ onClose, onAssigned }: BulkAssignLeadsDi
       return
     }
     setError(null)
+    if (isSelf) {
+      if (selected.size > SELF_ASSIGN_MAX) {
+        setError(`You can assign at most ${SELF_ASSIGN_MAX} leads to yourself at a time.`)
+        return
+      }
+      try {
+        const result = await claimLeads({ leadIds: [...selected] }).unwrap()
+        onAssigned?.(
+          `${result.assigned} lead${result.assigned === 1 ? '' : 's'} assigned to you` +
+            (result.skipped > 0 ? ` (${result.skipped} already taken by others)` : ''),
+        )
+        onClose()
+      } catch (cause) {
+        setError(getApiErrorMessage(cause, 'Could not assign the leads.'))
+      }
+      return
+    }
     try {
       const result = await bulkAssign({ leadIds: [...selected], employeeId }).unwrap()
       const employee = employees.find((row) => row.id === employeeId)
@@ -144,12 +193,17 @@ export function BulkAssignLeadsDialog({ onClose, onAssigned }: BulkAssignLeadsDi
         >
           <div className={LEADS_DIALOG_HEADER_BAND}>
             <PayrollDialogHeader
-              title="Assign leads"
-              description="Select the leads, choose an employee and assign them together."
+              title={isSelf ? 'Assign leads to me' : 'Assign leads'}
+              description={
+                isSelf
+                  ? `Pick unassigned leads (up to ${SELF_ASSIGN_MAX}) and assign them to yourself.`
+                  : 'Select the leads, choose an employee and assign them together.'
+              }
             />
           </div>
           <PayrollDialogBody className="flex min-h-0 flex-1 flex-col gap-3">
             {error ? <p className="text-sm text-hrms-danger">{error}</p> : null}
+            {isSelf ? null : (
             <div>
               <Label htmlFor="bulk-assign-employee">Assign to</Label>
               <select
@@ -167,6 +221,7 @@ export function BulkAssignLeadsDialog({ onClose, onAssigned }: BulkAssignLeadsDi
                 ))}
               </select>
             </div>
+            )}
 
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <div className="relative min-w-0 flex-1">
@@ -179,13 +234,53 @@ export function BulkAssignLeadsDialog({ onClose, onAssigned }: BulkAssignLeadsDi
                   aria-label="Search leads"
                 />
               </div>
-              <label className="flex items-center gap-2 text-sm text-hrms-text-secondary">
-                <Checkbox
-                  checked={unassignedOnly}
-                  onCheckedChange={(value) => setUnassignedOnly(value === true)}
-                />
-                Unassigned only
-              </label>
+              {isSelf ? (
+                <label className="flex items-center gap-2 text-sm text-hrms-text-secondary">
+                  <Checkbox
+                    checked={createdByMeOnly}
+                    onCheckedChange={(value) => setCreatedByMeOnly(value === true)}
+                  />
+                  Created by me only
+                </label>
+              ) : (
+                <label className="flex items-center gap-2 text-sm text-hrms-text-secondary">
+                  <Checkbox
+                    checked={unassignedOnly}
+                    onCheckedChange={(value) => setUnassignedOnly(value === true)}
+                  />
+                  Unassigned only
+                </label>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs font-medium text-hrms-text-secondary">
+                Quick select{oldestFirst ? ' (oldest first)' : ''}
+              </span>
+              {LEADS_QUICK_SELECT_COUNTS.map((count) => (
+                <Button
+                  key={count}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 rounded-lg px-3"
+                  disabled={visibleIds.length === 0}
+                  onClick={() => setSelected(new Set(visibleIds.slice(0, count)))}
+                >
+                  {count}
+                </Button>
+              ))}
+              {selected.size > 0 ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 px-2 text-hrms-text-secondary"
+                  onClick={() => setSelected(new Set())}
+                >
+                  Clear
+                </Button>
+              ) : null}
             </div>
 
             <div className="min-h-[220px] flex-1 overflow-y-auto rounded-xl border border-hrms-border">
@@ -202,7 +297,7 @@ export function BulkAssignLeadsDialog({ onClose, onAssigned }: BulkAssignLeadsDi
                     </th>
                     <th className="px-3 py-2 font-medium">Company</th>
                     <th className="px-3 py-2 font-medium">Position</th>
-                    <th className="px-3 py-2 font-medium">Owner</th>
+                    <th className="px-3 py-2 font-medium">{isSelf ? 'Created by' : 'Owner'}</th>
                     <th className="px-3 py-2 font-medium">Status</th>
                   </tr>
                 </thead>
@@ -225,7 +320,9 @@ export function BulkAssignLeadsDialog({ onClose, onAssigned }: BulkAssignLeadsDi
                       </td>
                       <td className="px-3 py-2 text-hrms-text-secondary">{lead.position || '—'}</td>
                       <td className="px-3 py-2 text-hrms-text-secondary">
-                        {lead.assignedEmployeeName ?? 'Unassigned'}
+                        {isSelf
+                          ? (lead.createdByEmployeeName ?? '—')
+                          : (lead.assignedEmployeeName ?? 'Unassigned')}
                       </td>
                       <td className="px-3 py-2">
                         <LeadCallStatusPill name={lead.callStatusName} />
@@ -267,7 +364,7 @@ export function BulkAssignLeadsDialog({ onClose, onAssigned }: BulkAssignLeadsDi
                 >
                   {assignState.isLoading
                     ? 'Assigning…'
-                    : `Assign ${selected.size} lead${selected.size === 1 ? '' : 's'}`}
+                    : `Assign ${selected.size} lead${selected.size === 1 ? '' : 's'}${isSelf ? ' to me' : ''}`}
                 </Button>
               </div>
             </div>
@@ -279,8 +376,8 @@ export function BulkAssignLeadsDialog({ onClose, onAssigned }: BulkAssignLeadsDi
   )
 }
 
-/** Toolbar button that opens the bulk assign dialog. */
-export function BulkAssignLeadsButton() {
+/** Toolbar button that opens the bulk assign dialog (self-assign only when `selfEmployeeId`). */
+export function BulkAssignLeadsButton({ selfEmployeeId }: { selfEmployeeId?: string } = {}) {
   const [open, setOpen] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
@@ -305,7 +402,11 @@ export function BulkAssignLeadsButton() {
         <span className="text-sm whitespace-nowrap text-emerald-700">{message}</span>
       ) : null}
       {open ? (
-        <BulkAssignLeadsDialog onClose={() => setOpen(false)} onAssigned={setMessage} />
+        <BulkAssignLeadsDialog
+          onClose={() => setOpen(false)}
+          onAssigned={setMessage}
+          selfEmployeeId={selfEmployeeId}
+        />
       ) : null}
     </>
   )

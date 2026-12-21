@@ -47,9 +47,6 @@ export const LEADS_SECTION_ICON_WRAP =
 export const LEADS_KPI_TILE =
   'rounded-xl border border-hrms-border bg-white p-4 text-left shadow-sm'
 
-export const LEADS_ACTIVE_SECTION_PILL =
-  'rounded-lg border border-hrms-border bg-white px-3 py-1.5 text-xs font-semibold text-hrms-navy shadow-sm'
-
 export const LEADS_OVERVIEW_HERO =
   'overflow-hidden rounded-xl border border-hrms-border bg-white shadow-sm'
 

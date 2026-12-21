@@ -14,6 +14,8 @@ const SLUG_BY_TAB: Record<LeadsPageTabId, string> = {
   'Team Performance': 'performance',
   'My Leads': 'my',
   'Team Leads': 'team',
+  'Unassigned pool': 'pool',
+  'Lead activity': 'activity',
   Pipeline: 'pipeline',
   Duplicates: 'duplicates',
 }

@@ -112,14 +112,14 @@ export function LeadFormDialog({
           ? leadToInput(initial)
           : {
               ...emptyLeadInput(),
-              assignedEmployeeId: defaultAssigneeId ?? user?.employeeId ?? null,
+              assignedEmployeeId: defaultAssigneeId ?? null,
             },
       )
       setDupWarning(null)
       setDupBlocked(false)
       setError(null)
     }
-  }, [open, initial, defaultAssigneeId, user?.employeeId])
+  }, [open, initial, defaultAssigneeId])
 
   useEffect(() => {
     if (!open) return
@@ -198,26 +198,16 @@ export function LeadFormDialog({
     setSaving(true)
     setError(null)
     try {
-      const ownerEmployeeId =
-        draft.assignedEmployeeId ??
-        defaultAssigneeId ??
-        user?.employeeId ??
-        null
       const draftForSave: LeadInput = {
         ...draft,
         leadName: draft.companyName.trim() || draft.leadName.trim(),
         remarks: draft.remarks || draft.description,
         description: draft.remarks || draft.description,
       }
+      // Without assign rights the lead stays unassigned (pool) on create and keeps its owner on edit.
       const payload: LeadInput = canAssign
-        ? { ...draftForSave, assignedEmployeeId: ownerEmployeeId }
-        : {
-            ...draftForSave,
-            assignedEmployeeId:
-              mode === 'create'
-                ? user?.employeeId ?? null
-                : (initial?.assignedEmployeeId ?? null),
-          }
+        ? { ...draftForSave, assignedEmployeeId: draft.assignedEmployeeId ?? null }
+        : { ...draftForSave, assignedEmployeeId: null }
       const saved =
         mode === 'edit' && initial
           ? await updateLead(initial.id, payload)
@@ -399,7 +389,7 @@ export function LeadFormDialog({
                   onChange={(e) => patch('assignedEmployeeId', e.target.value || null)}
                 >
                   <option value="">
-                    {mode === 'create' ? 'Assign to me (default)' : 'Keep current owner'}
+                    {mode === 'create' ? 'Unassigned (pool)' : 'Keep current owner'}
                   </option>
                   {assignees.map((item) => (
                     <option key={item.id} value={item.id}>
@@ -408,6 +398,10 @@ export function LeadFormDialog({
                   ))}
                 </select>
               </Field>
+            ) : mode === 'create' ? (
+              <p className="rounded-lg bg-hrms-muted-bg/60 px-3 py-2 text-xs text-hrms-text-secondary">
+                New leads go to the unassigned pool and stay in My Leads as created by you.
+              </p>
             ) : null}
             <Field label="Remarks" id="remarks">
               <textarea

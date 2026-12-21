@@ -44,6 +44,8 @@ export type AttendanceReportDayPunch = {
   rawPunchType?: string | null
   verifyMode?: string | null
   sourceRowId?: string | null
+  /** Camera photo taken with a web check-in / check-out. */
+  photoUrl?: string | null
 }
 
 export type AttendanceDayRecord = {
@@ -73,8 +75,8 @@ export type AttendanceDayRecord = {
   otherBreakMinutes?: number
   punches?: AttendanceReportDayPunch[]
   source?: string
-  /** WFH: punches are the HRMS web check-in / check-out (biometric ignored). */
-  workMode?: 'OFFICE' | 'WFH'
+  /** WFH / CLIENT_LOCATION: punches are the HRMS web check-in / check-out (with photos). */
+  workMode?: 'OFFICE' | 'WFH' | 'CLIENT_LOCATION'
   wfh?: { source: 'DAY' | 'REQUEST'; reason: string } | null
 }
 

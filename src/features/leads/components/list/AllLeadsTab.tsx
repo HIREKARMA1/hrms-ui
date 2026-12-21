@@ -1,5 +1,8 @@
+import { ListChecks } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { TablePagination } from '@/components/ui/table-pagination'
 import { cn } from '@/lib/utils'
 
@@ -9,6 +12,8 @@ import { useAuthenticatedUser } from '@/features/auth/hooks/useAuthenticatedUser
 import { useListLeadCallStatusesQuery } from '../../api/leadCallStatusesApi'
 import { LEADS_MAX_LIMIT, LEADS_PAGE_SIZE } from '../../api/leadsApi'
 import { LEAD_PRIORITIES } from '../../constants/leadOptions'
+import type { LeadAssignmentFilter } from '../../context/leadsContext'
+import { useLeadSelection } from '../../hooks/useLeadSelection'
 import { useLeads } from '../../hooks/useLeads'
 import type { Lead, LeadPriority } from '../../types/lead'
 import { leadCompanyLabel } from '../../utils/leadDisplay'
@@ -26,8 +31,11 @@ import {
   LEADS_TABLE_SHELL,
   LEADS_TABLE_THEAD,
 } from '../shared/leadsUi'
+import { BulkCallStatusDialog } from './BulkCallStatusDialog'
 import { LeadRowMenu } from './LeadRowMenu'
+import { LeadsDrillFilterChips } from './LeadsDrillFilterChips'
 import { LeadsListToolbar } from './LeadsListToolbar'
+import { LeadsSelectionBar } from './LeadsSelectionBar'
 
 type AllLeadsTabProps = {
   onOpenCreate?: () => void
@@ -58,6 +66,8 @@ export function AllLeadsTab({
   const [callStatusFilter, setCallStatusFilter] = useState('All')
   const [deleteTarget, setDeleteTarget] = useState<Lead | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [statusDialogOpen, setStatusDialogOpen] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
   const { user } = useAuthenticatedUser()
   const canListEmployees = Boolean(user?.permissions?.includes('employees:read'))
   const { data: callStatusesPage } = useListLeadCallStatusesQuery({ isActive: true })
@@ -75,11 +85,14 @@ export function AllLeadsTab({
         return {
           value: item.server.id,
           label: `${item.server.employeeCode} — ${name}`,
+          name,
           code: item.server.employeeCode,
         }
       })
       .sort((a, b) => a.code.localeCompare(b.code))
   }, [employeesPage?.items])
+  const employeeName = (id: string) =>
+    ownerOptions.find((item) => item.value === id)?.name ?? 'employee'
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
@@ -90,10 +103,22 @@ export function AllLeadsTab({
     return () => window.clearTimeout(handle)
   }, [search, listQuery.search, setListQuery])
 
+  useEffect(() => {
+    if (!message) return
+    const handle = window.setTimeout(() => setMessage(null), 5000)
+    return () => window.clearTimeout(handle)
+  }, [message])
+
   const filtered = useMemo(() => {
     if (callStatusFilter === 'All') return leads
     return leads.filter((lead) => lead.callStatusId === callStatusFilter)
   }, [leads, callStatusFilter])
+
+  const selectableIds = useMemo(
+    () => (canEditLead ? filtered.map((lead) => lead.id) : []),
+    [filtered, canEditLead],
+  )
+  const selection = useLeadSelection(JSON.stringify([listQuery, callStatusFilter]), selectableIds)
 
   return (
     <div className="space-y-4">
@@ -127,6 +152,12 @@ export function AllLeadsTab({
         }
         ownerOptions={ownerOptions}
         ownerLabel="All employees (owner)"
+        assignmentValue={listQuery.assignment ?? 'All'}
+        onAssignmentChange={(value) =>
+          setListQuery({
+            assignment: value === 'All' ? undefined : (value as LeadAssignmentFilter),
+          })
+        }
         actions={
           <>
             {canAssignLeads ? <BulkAssignLeadsButton /> : null}
@@ -136,10 +167,38 @@ export function AllLeadsTab({
         meta={<LeadSheetsSyncMeta />}
         onOpenCreate={onOpenCreate}
       />
+      <LeadsDrillFilterChips
+        query={listQuery}
+        onChange={setListQuery}
+        employeeName={employeeName}
+      />
+      <LeadsSelectionBar
+        count={selection.selected.size}
+        onClear={selection.clear}
+        message={message}
+      >
+        <Button
+          type="button"
+          size="sm"
+          className="h-8 gap-1.5"
+          onClick={() => setStatusDialogOpen(true)}
+        >
+          <ListChecks className="size-3.5" aria-hidden />
+          Change status
+        </Button>
+      </LeadsSelectionBar>
       <div className={LEADS_TABLE_SHELL}>
         <table className="w-full min-w-[1100px] text-left text-sm">
           <thead className={LEADS_TABLE_THEAD}>
             <tr>
+              <th className="w-10 px-4 py-3">
+                <Checkbox
+                  checked={selection.allChecked}
+                  disabled={selectableIds.length === 0}
+                  onCheckedChange={(value) => selection.setAll(value === true)}
+                  aria-label="Select all leads on this page"
+                />
+              </th>
               <th className="px-4 py-3 font-medium">Company</th>
               <th className="px-4 py-3 font-medium">Mail id</th>
               <th className="px-4 py-3 font-medium">Contact Number</th>
@@ -158,6 +217,14 @@ export function AllLeadsTab({
                 className={cn(LEADS_TABLE_ROW, index % 2 === 1 && LEADS_TABLE_ROW_ODD)}
                 onClick={() => setSelectedLeadId(lead.id)}
               >
+                <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                  <Checkbox
+                    checked={selection.selected.has(lead.id)}
+                    disabled={!canEditLead}
+                    onCheckedChange={(value) => selection.toggle(lead.id, value === true)}
+                    aria-label={`Select ${leadCompanyLabel(lead)}`}
+                  />
+                </td>
                 <td className="px-4 py-3">
                   <p className="font-medium text-hrms-navy">{leadCompanyLabel(lead)}</p>
                 </td>
@@ -171,7 +238,7 @@ export function AllLeadsTab({
                   <LeadPriorityPill priority={lead.priority} />
                 </td>
                 <td className="px-4 py-3 text-hrms-text-secondary">
-                  {lead.assignedEmployeeName ?? '—'}
+                  {lead.assignedEmployeeName ?? 'Unassigned'}
                 </td>
                 <td className="px-4 py-3 text-hrms-text-secondary">
                   {lead.assignedByEmployeeName ?? '—'}
@@ -225,6 +292,16 @@ export function AllLeadsTab({
           />
         ) : null}
       </div>
+      {statusDialogOpen ? (
+        <BulkCallStatusDialog
+          leadIds={selection.selectedIds}
+          onClose={() => setStatusDialogOpen(false)}
+          onDone={(text) => {
+            setMessage(text)
+            selection.clear()
+          }}
+        />
+      ) : null}
       <LeadDeleteConfirmDialog
         lead={deleteTarget}
         open={Boolean(deleteTarget)}

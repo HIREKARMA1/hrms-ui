@@ -29,6 +29,9 @@ type LeadsListToolbarProps = {
   onOwnerChange?: (employeeId: string) => void
   ownerOptions?: SelectOption[]
   ownerLabel?: string
+  /** Assigned / unassigned / needs call filter. Omit to hide. */
+  assignmentValue?: string
+  onAssignmentChange?: (value: string) => void
   actions?: ReactNode
   meta?: ReactNode
   onOpenCreate?: () => void
@@ -51,12 +54,16 @@ export function LeadsListToolbar({
   onOwnerChange,
   ownerOptions,
   ownerLabel = 'All employees',
+  assignmentValue,
+  onAssignmentChange,
   actions,
   meta,
   onOpenCreate,
   createLabel = 'Create lead',
 }: LeadsListToolbarProps) {
   const showOwner = Boolean(onOwnerChange && ownerOptions)
+  const showAssignment = Boolean(onAssignmentChange)
+  const filterCount = 2 + Number(showOwner) + Number(showAssignment)
   const showActionRow = Boolean(actions || onOpenCreate)
 
   return (
@@ -75,7 +82,7 @@ export function LeadsListToolbar({
         <div
           className={cn(
             'grid grid-cols-2 gap-2',
-            showOwner ? 'sm:grid-cols-3' : 'sm:grid-cols-2',
+            filterCount === 4 ? 'sm:grid-cols-4' : filterCount === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2',
             'lg:flex lg:flex-nowrap lg:items-center',
           )}
         >
@@ -106,6 +113,20 @@ export function LeadsListToolbar({
               </option>
             ))}
           </select>
+
+          {showAssignment ? (
+            <select
+              className={filterSelectClass}
+              value={assignmentValue ?? 'All'}
+              onChange={(e) => onAssignmentChange!(e.target.value)}
+              aria-label="Filter by assignment"
+            >
+              <option value="All">Assigned &amp; unassigned</option>
+              <option value="assigned">Assigned</option>
+              <option value="unassigned">Unassigned</option>
+              <option value="needsCall">Needs call (left to call)</option>
+            </select>
+          ) : null}
 
           {showOwner ? (
             <select
