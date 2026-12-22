@@ -98,6 +98,7 @@ export function mapBackendLeadToUi(row: BackendLead): Lead {
     callStatusId: row.callStatus?.id ?? null,
     callStatusName: row.callStatus?.name ?? null,
     callStatusCode: row.callStatus?.code ?? null,
+    callbackDate: row.callbackDate ?? null,
     jdCount: row.jdCount ?? 0,
     sheetSource: row.sheetSource ?? null,
     source: row.source.name,
@@ -167,6 +168,7 @@ export function buildCreateLeadBody(input: LeadInput): CreateLeadBody {
   if (remarks) body.remarks = remarks
   if (input.leadDate?.trim()) body.leadDate = input.leadDate.trim()
   if (input.callStatusId?.trim()) body.callStatusId = input.callStatusId.trim()
+  if (input.callbackDate?.trim()) body.callbackDate = input.callbackDate.trim()
   if (input.categoryId?.trim()) body.categoryId = input.categoryId.trim()
   if (input.estimatedValue?.trim()) {
     const value = Number.parseInt(input.estimatedValue.replace(/\D/g, ''), 10)
@@ -187,6 +189,7 @@ export function buildUpdateLeadBody(input: LeadInput): UpdateLeadBody {
     remarks: (input.remarks.trim() || input.description.trim()) || null,
     leadDate: input.leadDate?.trim() || null,
     callStatusId: input.callStatusId?.trim() ? input.callStatusId.trim() : null,
+    callbackDate: input.callbackDate?.trim() || undefined,
     sourceId: (input.sourceId ?? '').trim() || undefined,
     categoryId: input.categoryId?.trim() ? input.categoryId.trim() : null,
     attachmentUrl: input.attachmentUrl?.trim() ? input.attachmentUrl.trim() : null,

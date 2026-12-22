@@ -90,7 +90,7 @@ export function LeadBulkUploadDialog({
           <div className={LEADS_DIALOG_HEADER_BAND}>
             <PayrollDialogHeader
               title="Bulk upload leads"
-              description="Upload CSV or XLSX with email, phone, company, position, vacancy, remarks, call status."
+              description="Upload CSV or XLSX. Company Name and Phone Number are required; other columns are optional."
             />
           </div>
           <PayrollDialogBody className="space-y-3">

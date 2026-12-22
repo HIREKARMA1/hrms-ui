@@ -1,6 +1,6 @@
 /**
  * Preview payroll numbers for a structure without payment-run fields.
- * Used by StructureLivePreview in the Structures detail panel.
+ * Used by the Structures list for structures without component lines (offline mock data).
  */
 
 import type { PayrollSettings } from '../types/payrollSettings'

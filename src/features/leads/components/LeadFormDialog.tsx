@@ -19,8 +19,10 @@ import { useListLeadSourcesQuery } from '../api/leadSourcesApi'
 import { LEAD_PRIORITIES } from '../constants/leadOptions'
 import { useLeads } from '../hooks/useLeads'
 import type { Lead, LeadInput } from '../types/lead'
+import { CALLBACK_DATE_REQUIRED, FUTURE_HIRING_CODE } from '../utils/leadCallback'
 import { emptyLeadInput, leadToInput } from '../utils/leadForm'
 import { JD_RECEIVED_CODE } from './jd/leadJdUtils'
+import { CallbackDateField } from './shared/CallbackDateField'
 import {
   LEADS_DIALOG_HEADER_BAND,
   LEADS_DIALOG_SHELL,
@@ -100,6 +102,7 @@ export function LeadFormDialog({
     selectedCallStatus?.code === JD_RECEIVED_CODE &&
     draft.callStatusId !== (initial?.callStatusId ?? null) &&
     (initial?.jdCount ?? 0) === 0
+  const needsCallback = selectedCallStatus?.code === FUTURE_HIRING_CODE
   const [dupWarning, setDupWarning] = useState<string | null>(null)
   const [dupBlocked, setDupBlocked] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -193,6 +196,10 @@ export function LeadFormDialog({
     }
     if (jdMissing) {
       setError(JD_MISSING_MESSAGE)
+      return
+    }
+    if (needsCallback && !draft.callbackDate) {
+      setError(CALLBACK_DATE_REQUIRED)
       return
     }
     setSaving(true)
@@ -341,6 +348,16 @@ export function LeadFormDialog({
                   </option>
                 ))}
               </SelectField>
+              {needsCallback ? (
+                <div className="sm:col-span-2">
+                  <CallbackDateField
+                    id="form-callback-date"
+                    value={draft.callbackDate ?? ''}
+                    onChange={(value) => patch('callbackDate', value || null)}
+                    disabled={saving}
+                  />
+                </div>
+              ) : null}
               {jdMissing ? (
                 <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 sm:col-span-2">
                   {JD_MISSING_MESSAGE}

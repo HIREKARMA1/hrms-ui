@@ -27,7 +27,7 @@ export const HR_LEADS_TABS = [
   'Pipeline',
 ] as const
 
-export const EMPLOYEE_LEADS_TABS = ['My Leads', 'Unassigned pool', 'Pipeline'] as const
+export const EMPLOYEE_LEADS_TABS = ['Overview', 'My Leads', 'Unassigned pool', 'Pipeline'] as const
 
 export type AdminLeadsTabId = (typeof ADMIN_LEADS_TABS)[number]
 export type HrLeadsTabId = (typeof HR_LEADS_TABS)[number]

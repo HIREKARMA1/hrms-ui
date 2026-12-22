@@ -19,8 +19,10 @@ import { useListLeadCallStatusesQuery } from '../api/leadCallStatusesApi'
 import { useChangeLeadCallStatusMutation } from '../api/leadsApi'
 import type { LeadJdDraft } from '../api/leadsApi.types'
 import type { Lead } from '../types/lead'
+import { CALLBACK_DATE_REQUIRED, FUTURE_HIRING_CODE } from '../utils/leadCallback'
 import { leadCompanyLabel } from '../utils/leadDisplay'
 import { LeadJdFields } from './jd/LeadJdFields'
+import { CallbackDateField } from './shared/CallbackDateField'
 import { EMPTY_JD_DRAFT, JD_RECEIVED_CODE, jdDraftHasContent } from './jd/leadJdUtils'
 import { LEADS_DIALOG_HEADER_BAND, LEADS_DIALOG_SHELL } from './shared/leadsUi'
 
@@ -41,14 +43,24 @@ export function LeadChangeStatusDialog({ lead, onClose }: LeadChangeStatusDialog
   const [error, setError] = useState<string | null>(null)
   const [changeStatus, changeState] = useChangeLeadCallStatusMutation()
 
+  const [callbackDate, setCallbackDate] = useState(lead.callbackDate ?? '')
+
   const target = statuses.find((status) => status.id === callStatusId)
   const needsJd = target?.code === JD_RECEIVED_CODE
+  const needsCallback = target?.code === FUTURE_HIRING_CODE
   const jdRequired = needsJd && (lead.jdCount ?? 0) === 0
-  const unchanged = callStatusId === (lead.callStatusId ?? '') && !jdDraftHasContent(draft)
+  const unchanged =
+    callStatusId === (lead.callStatusId ?? '') &&
+    !jdDraftHasContent(draft) &&
+    (!needsCallback || callbackDate === (lead.callbackDate ?? ''))
 
   async function handleSave() {
     if (!callStatusId) {
       setError('Select a status.')
+      return
+    }
+    if (needsCallback && !callbackDate) {
+      setError(CALLBACK_DATE_REQUIRED)
       return
     }
     if (jdRequired && !jdDraftHasContent(draft)) {
@@ -60,6 +72,7 @@ export function LeadChangeStatusDialog({ lead, onClose }: LeadChangeStatusDialog
       await changeStatus({
         id: lead.id,
         callStatusId,
+        callbackDate: needsCallback ? callbackDate : undefined,
         jd: needsJd && jdDraftHasContent(draft) ? draft : undefined,
       }).unwrap()
       onClose()
@@ -104,6 +117,17 @@ export function LeadChangeStatusDialog({ lead, onClose }: LeadChangeStatusDialog
                 ))}
               </select>
             </div>
+            {needsCallback ? (
+              <CallbackDateField
+                id="status-callback-date"
+                value={callbackDate}
+                onChange={(value) => {
+                  setError(null)
+                  setCallbackDate(value)
+                }}
+                disabled={changeState.isLoading}
+              />
+            ) : null}
             {needsJd ? (
               <div className="space-y-2 rounded-xl border border-[#A7F3D0] bg-[#F0FDF9] p-3">
                 <p className="text-sm text-[#047857]">
@@ -137,6 +161,7 @@ export function LeadChangeStatusDialog({ lead, onClose }: LeadChangeStatusDialog
                   changeState.isLoading ||
                   !callStatusId ||
                   unchanged ||
+                  (needsCallback && !callbackDate) ||
                   (jdRequired && !jdDraftHasContent(draft))
                 }
                 onClick={() => void handleSave()}

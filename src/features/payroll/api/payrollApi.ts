@@ -6,6 +6,14 @@ import { env } from '@/config/env'
 import { baseApi } from '@/services/api/baseApi'
 import { unwrapData, type ApiResponse } from '@/services/api/types'
 
+import type {
+  SalaryCalcRule,
+  SalaryLineType,
+  SalarySlab,
+  SalaryVersionStatus,
+  StructureTotals,
+} from '../types/salaryStructure'
+
 const PAYROLL_TAG = { type: 'Payroll' as const, id: 'LIST' }
 const STRUCTURES_TAG = { type: 'Payroll' as const, id: 'STRUCTURES' }
 const RUNS_TAG = { type: 'Payroll' as const, id: 'RUNS' }
@@ -16,15 +24,95 @@ export type SalaryComponentDto = {
   id: string
   code: string
   name: string
-  type: 'EARNING' | 'DEDUCTION' | 'EMPLOYER'
-  calcMode: 'FIXED' | 'PERCENT_OF'
+  type: SalaryLineType
+  calcMode: SalaryCalcRule
   percentOfCode: string | null
   defaultPercent: string | number | null
+  slabs: SalarySlab[] | null
   isTaxable: boolean
   isPfWage: boolean
   isEsiWage: boolean
   sortOrder: number
   isActive: boolean
+  isSystem?: boolean
+}
+
+export type SalaryComponentBody = {
+  code: string
+  name: string
+  type: SalaryLineType
+  calcMode: SalaryCalcRule
+  percentOfCode?: string | null
+  defaultPercent?: number | null
+  slabs?: SalarySlab[] | null
+  isTaxable?: boolean
+  isPfWage?: boolean
+  isEsiWage?: boolean
+  sortOrder?: number
+  isActive?: boolean
+}
+
+export type StructureLineDto = {
+  id: string
+  componentId: string
+  code: string
+  name: string
+  type: SalaryLineType
+  calcMode: SalaryCalcRule
+  percentOfCode: string | null
+  percent: number | null
+  amount: number
+  monthly: number
+  slabs: SalarySlab[] | null
+}
+
+/** One salary version (GET /payroll/structures, /structures/:id, /versions). */
+export type StructureVersionDto = {
+  id: string
+  employeeId: string
+  employee?: { id: string; employeeCode: string; firstName: string; lastName: string } | null
+  effectiveFrom: string
+  monthlyCtc: number
+  reason: string | null
+  notes: string | null
+  createdByName: string | null
+  createdAt: string
+  pfApplicable: boolean
+  esiApplicable: boolean
+  ptApplicable: boolean
+  defaultPayCycleDay: number | null
+  isActive: boolean
+  status: SalaryVersionStatus
+  lines: StructureLineDto[]
+  totals: StructureTotals
+  versionCount?: number
+  nextRevision?: { id: string; effectiveFrom: string; monthlyCtc: number } | null
+  change?: { amount: number; percent: number | null } | null
+}
+
+export type StructureSaveBody = {
+  effectiveFrom: string
+  monthlyCtc?: number | null
+  pfApplicable: boolean
+  esiApplicable: boolean
+  ptApplicable: boolean
+  defaultPayCycleDay?: 10 | 20 | null
+  notes?: string | null
+  reason?: string | null
+  lines: Array<{
+    componentId: string
+    calcMode?: SalaryCalcRule | null
+    amount: number
+    percent?: number | null
+  }>
+}
+
+export type BulkReviseBody = {
+  employeeIds: string[]
+  incrementPercent: number
+  effectiveFrom: string
+  reason: string
+  note?: string | null
 }
 
 export type PayrollDashboardDto = {
@@ -76,6 +164,59 @@ export const payrollApi = baseApi.injectEndpoints({
       query: (body) => ({ url: '/payroll/structures', method: 'POST', body }),
       transformResponse: (response: ApiResponse<unknown>) => unwrapData(response),
       invalidatesTags: [STRUCTURES_TAG, DASHBOARD_TAG],
+    }),
+    /** POST /payroll/structures — saves a new version; older versions are kept. */
+    createSalaryVersion: build.mutation<StructureVersionDto, StructureSaveBody & { employeeId: string }>({
+      query: (body) => ({ url: '/payroll/structures', method: 'POST', body }),
+      transformResponse: (response: ApiResponse<StructureVersionDto>) => unwrapData(response),
+      invalidatesTags: [STRUCTURES_TAG, DASHBOARD_TAG],
+    }),
+    /** PATCH /payroll/structures/:id — correct a version payroll has not used yet. */
+    updateSalaryVersion: build.mutation<StructureVersionDto, { id: string; body: StructureSaveBody }>({
+      query: ({ id, body }) => ({
+        url: `/payroll/structures/${encodeURIComponent(id)}`,
+        method: 'PATCH',
+        body,
+      }),
+      transformResponse: (response: ApiResponse<StructureVersionDto>) => unwrapData(response),
+      invalidatesTags: [STRUCTURES_TAG, DASHBOARD_TAG],
+    }),
+    listSalaryVersions: build.query<{ items: StructureVersionDto[] }, string>({
+      query: (employeeId) =>
+        `/payroll/structures/employee/${encodeURIComponent(employeeId)}/versions`,
+      transformResponse: (response: ApiResponse<{ items: StructureVersionDto[] }>) =>
+        unwrapData(response),
+      providesTags: [STRUCTURES_TAG],
+    }),
+    bulkReviseSalaries: build.mutation<
+      { revised: string[]; skipped: Array<{ employeeId: string; reason: string }> },
+      BulkReviseBody
+    >({
+      query: (body) => ({ url: '/payroll/structures/bulk-revise', method: 'POST', body }),
+      transformResponse: (
+        response: ApiResponse<{
+          revised: string[]
+          skipped: Array<{ employeeId: string; reason: string }>
+        }>,
+      ) => unwrapData(response),
+      invalidatesTags: [STRUCTURES_TAG, DASHBOARD_TAG],
+    }),
+    createSalaryComponent: build.mutation<SalaryComponentDto, SalaryComponentBody>({
+      query: (body) => ({ url: '/payroll/components', method: 'POST', body }),
+      transformResponse: (response: ApiResponse<SalaryComponentDto>) => unwrapData(response),
+      invalidatesTags: [STRUCTURES_TAG],
+    }),
+    updateSalaryComponent: build.mutation<
+      SalaryComponentDto,
+      { id: string; body: Partial<Omit<SalaryComponentBody, 'code'>> }
+    >({
+      query: ({ id, body }) => ({
+        url: `/payroll/components/${encodeURIComponent(id)}`,
+        method: 'PATCH',
+        body,
+      }),
+      transformResponse: (response: ApiResponse<SalaryComponentDto>) => unwrapData(response),
+      invalidatesTags: [STRUCTURES_TAG],
     }),
     listPayrollVariable: build.query<{ items: unknown[] }, Record<string, string | number> | void>({
       query: (arg) => ({ url: '/payroll/variable', params: arg ?? undefined }),
@@ -261,6 +402,12 @@ export const {
   useGetSalaryStructureQuery,
   useLazyGetSalaryStructureQuery,
   useUpsertSalaryStructureMutation,
+  useCreateSalaryVersionMutation,
+  useUpdateSalaryVersionMutation,
+  useListSalaryVersionsQuery,
+  useBulkReviseSalariesMutation,
+  useCreateSalaryComponentMutation,
+  useUpdateSalaryComponentMutation,
   useListPayrollVariableQuery,
   useCreatePayrollVariableMutation,
   useReviewPayrollVariableMutation,

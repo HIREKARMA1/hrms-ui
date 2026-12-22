@@ -9,7 +9,7 @@ const FE_TO_API: Record<SalaryComponentId, string[]> = {
   hra: ['HRA'],
   conveyance: ['CONVEYANCE'],
   special: ['SPECIAL_ALLOWANCE', 'SPECIAL'],
-  other: ['OTHER'],
+  other: ['OTHER_ALLOWANCE', 'OTHER'],
 }
 
 export function mapApiComponentCode(code: string | undefined): SalaryComponentId | null {

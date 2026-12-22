@@ -12,7 +12,8 @@ import type { FinalSettlement } from '../types/finalSettlement'
 import type { Department, PayrollEmployee } from '../types/payroll'
 import type { SalaryStructure } from '../types/salaryStructure'
 import type { BonusRun, IncentiveEntry, OvertimeEntry } from '../types/variablePay'
-import { mapApiComponentCode } from '../utils/salaryComponentCodeMap'
+import type { StructureVersionDto } from '../api/payrollApi'
+import { mapVersionToStructure } from '../utils/mapSalaryVersion'
 import { PAYROLL_API_SWAGGER_BLOCKED } from '../constants/payrollSwaggerPending'
 import { payrollCompanySettingsWritable } from '../utils/payrollWorkspacePolicy'
 import { loadAuthenticatedPayrollSettings } from './loadAuthenticatedPayrollSettings'
@@ -77,46 +78,8 @@ async function loadStructuresFromApi(): Promise<SalaryStructure[] | null> {
   try {
     const result = await awaitPayrollInitiate('listSalaryStructures')
     if (!result.data?.items) return null
-    const items = result.data.items as Array<Record<string, unknown>>
-    return items.map((row) => {
-      const employee = row.employee as
-        | { id?: string; firstName?: string; lastName?: string; employeeCode?: string }
-        | undefined
-      const lines = (row.lines as Array<Record<string, unknown>> | undefined) ?? []
-      const componentValues: SalaryStructure['componentValues'] = {
-        basic: 0,
-        hra: 0,
-        conveyance: 0,
-        special: 0,
-        other: 0,
-      }
-      for (const line of lines) {
-        const component = line.component as { code?: string } | undefined
-        const key = mapApiComponentCode(component?.code)
-        if (key) componentValues[key] = Number(line.amount ?? 0)
-      }
-      return {
-        id: String(row.id),
-        employeeId: String(row.employeeId ?? employee?.id ?? ''),
-        employeeCode: String(employee?.employeeCode ?? ''),
-        employeeName:
-          `${employee?.firstName ?? ''} ${employee?.lastName ?? ''}`.trim() ||
-          String(employee?.employeeCode ?? ''),
-        department: 'Engineering' as Department,
-        componentValues,
-        flags: {
-          pfApplicable: Boolean(row.pfApplicable ?? true),
-          esiApplicable: Boolean(row.esiApplicable ?? true),
-          professionalTaxApplicable: Boolean(row.ptApplicable ?? true),
-        },
-        defaultPayCycleDay:
-          row.defaultPayCycleDay === 10 || row.defaultPayCycleDay === 20
-            ? (row.defaultPayCycleDay as 10 | 20)
-            : 20,
-        effectiveFrom: String(row.effectiveFrom ?? '').slice(0, 10),
-        revisionCount: Number(row.revisionCount ?? 1) || 1,
-      } satisfies SalaryStructure
-    })
+    const items = result.data.items as StructureVersionDto[]
+    return items.map((row) => mapVersionToStructure(row))
   } catch {
     return null
   }
@@ -248,9 +211,14 @@ export async function loadPayrollBundle(pathname = '/') {
     if (apiEmployees == null) errors.push('employees')
     if (apiStructures == null) errors.push('structures')
 
-    const structures = apiStructures ?? []
+    const apiEmployeeList = apiEmployees ?? []
+    const departmentById = new Map(apiEmployeeList.map((e) => [e.id, e.department]))
+    const structures = (apiStructures ?? []).map((s) => ({
+      ...s,
+      department: departmentById.get(s.employeeId) ?? s.department,
+    }))
     const structureByEmployee = new Map(structures.map((s) => [s.employeeId, s.id]))
-    const employees = (apiEmployees ?? []).map((employee) => ({
+    const employees = apiEmployeeList.map((employee) => ({
       ...employee,
       structureId: structureByEmployee.get(employee.id) ?? '',
     }))
