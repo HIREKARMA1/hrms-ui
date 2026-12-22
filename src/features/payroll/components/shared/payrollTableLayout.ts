@@ -23,9 +23,9 @@ export const payrollTrClass = PAYROLL_TABLE_ROW
 /** Percent widths per table; each array must sum to 100. */
 export const PAYROLL_TABLE_WIDTHS = {
   finalSettlement: ['24%', '16%', '18%', '16%', '14%', '12%'],
-  overtime: ['19%', '9%', '11%', '13%', '14%', '17%', '20%'],
-  bonusRuns: ['18%', '22%', '16%', '14%', '14%', '16%'],
-  incentives: ['15%', '12%', '11%', '12%', '12%', '17%', '21%'],
+  overtime: ['19%', '8%', '10%', '9%', '10%', '13%', '13%', '18%'],
+  bonusRuns: ['24%', '13%', '11%', '14%', '16%', '22%'],
+  incentives: ['19%', '13%', '9%', '10%', '20%', '12%', '17%'],
   salaryStructures: ['8%', '14%', '12%', '10%', '10%', '10%', '10%', '11%', '15%'],
   salaryComponents: ['24%', '12%', '16%', '11%', '10%', '14%', '13%'],
 } as const

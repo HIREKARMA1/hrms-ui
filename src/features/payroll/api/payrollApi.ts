@@ -13,8 +13,33 @@ import type {
   SalaryVersionStatus,
   StructureTotals,
 } from '../types/salaryStructure'
+import type {
+  EmployeeMonthDto,
+  GeneratePayslipBody,
+  LopSuggestionDto,
+  MyPayslipsDto,
+  PayrollActivityDto,
+  PayslipDetailDto,
+  RecordPaymentBody,
+  SalaryTimelineDto,
+} from '../types/payslipRecords'
+import type {
+  BonusPreviewBody,
+  BonusPreviewRow,
+  BonusRunListDto,
+  CreateVariableBody,
+  LeadBasisDto,
+  MyVariableDto,
+  OvertimeRateDto,
+  RequestOvertimeBody,
+  SaveBonusRunBody,
+  VariableEntryDto,
+  VariableListArgs,
+  VariableListDto,
+} from '../types/variablePay'
 
 const PAYROLL_TAG = { type: 'Payroll' as const, id: 'LIST' }
+const VARIABLE_TAG = { type: 'Payroll' as const, id: 'VARIABLE' }
 const STRUCTURES_TAG = { type: 'Payroll' as const, id: 'STRUCTURES' }
 const RUNS_TAG = { type: 'Payroll' as const, id: 'RUNS' }
 const PAYSLIPS_TAG = { type: 'Payroll' as const, id: 'PAYSLIPS' }
@@ -218,24 +243,95 @@ export const payrollApi = baseApi.injectEndpoints({
       transformResponse: (response: ApiResponse<SalaryComponentDto>) => unwrapData(response),
       invalidatesTags: [STRUCTURES_TAG],
     }),
-    listPayrollVariable: build.query<{ items: unknown[] }, Record<string, string | number> | void>({
-      query: (arg) => ({ url: '/payroll/variable', params: arg ?? undefined }),
-      transformResponse: (response: ApiResponse<{ items: unknown[] }>) => unwrapData(response),
-      providesTags: [PAYROLL_TAG],
+    listPayrollVariable: build.query<VariableListDto, VariableListArgs>({
+      query: (params) => ({ url: '/payroll/variable', params }),
+      transformResponse: (response: ApiResponse<VariableListDto>) => unwrapData(response),
+      providesTags: [VARIABLE_TAG],
     }),
-    createPayrollVariable: build.mutation<unknown, Record<string, unknown>>({
+    createPayrollVariable: build.mutation<VariableEntryDto, CreateVariableBody>({
       query: (body) => ({ url: '/payroll/variable', method: 'POST', body }),
-      transformResponse: (response: ApiResponse<unknown>) => unwrapData(response),
-      invalidatesTags: [PAYROLL_TAG, DASHBOARD_TAG],
+      transformResponse: (response: ApiResponse<VariableEntryDto>) => unwrapData(response),
+      invalidatesTags: [VARIABLE_TAG, PAYSLIPS_TAG, DASHBOARD_TAG],
     }),
-    reviewPayrollVariable: build.mutation<unknown, { id: string; status: 'APPROVED' | 'REJECTED' }>({
-      query: ({ id, status }) => ({
+    reviewPayrollVariable: build.mutation<
+      VariableEntryDto,
+      { id: string; status: 'APPROVED' | 'REJECTED'; reason?: string }
+    >({
+      query: ({ id, ...body }) => ({
         url: `/payroll/variable/${encodeURIComponent(id)}/review`,
         method: 'POST',
-        body: { status },
+        body,
       }),
-      transformResponse: (response: ApiResponse<unknown>) => unwrapData(response),
-      invalidatesTags: [PAYROLL_TAG, DASHBOARD_TAG],
+      transformResponse: (response: ApiResponse<VariableEntryDto>) => unwrapData(response),
+      invalidatesTags: [VARIABLE_TAG, PAYSLIPS_TAG, DASHBOARD_TAG],
+    }),
+    getOvertimeRate: build.query<OvertimeRateDto, { employeeId: string; year: number; month: number }>({
+      query: (params) => ({ url: '/payroll/variable/overtime-rate', params }),
+      transformResponse: (response: ApiResponse<OvertimeRateDto>) => unwrapData(response),
+    }),
+    getLeadBasis: build.query<LeadBasisDto, { employeeId: string; year: number; month: number }>({
+      query: (params) => ({ url: '/payroll/variable/lead-basis', params }),
+      transformResponse: (response: ApiResponse<LeadBasisDto>) => unwrapData(response),
+    }),
+    importOvertimeFromAttendance: build.mutation<
+      { created: number; skippedNoSalary: number; failed: number },
+      { year: number; month: number }
+    >({
+      query: (body) => ({ url: '/payroll/variable/overtime/import-attendance', method: 'POST', body }),
+      transformResponse: (
+        response: ApiResponse<{ created: number; skippedNoSalary: number; failed: number }>,
+      ) => unwrapData(response),
+      invalidatesTags: [VARIABLE_TAG],
+    }),
+    listBonusRuns: build.query<BonusRunListDto, { year: number; month: number; search?: string }>({
+      query: (params) => ({ url: '/payroll/bonus-runs', params }),
+      transformResponse: (response: ApiResponse<BonusRunListDto>) => unwrapData(response),
+      providesTags: [VARIABLE_TAG],
+    }),
+    previewBonusRun: build.query<{ items: BonusPreviewRow[] }, BonusPreviewBody>({
+      query: (body) => ({ url: '/payroll/bonus-runs/preview', method: 'POST', body }),
+      transformResponse: (response: ApiResponse<{ items: BonusPreviewRow[] }>) => unwrapData(response),
+    }),
+    saveBonusRun: build.mutation<
+      { id: string; employees: number; total: number },
+      SaveBonusRunBody & { id?: string }
+    >({
+      query: ({ id, ...body }) => ({
+        url: id ? `/payroll/bonus-runs/${encodeURIComponent(id)}` : '/payroll/bonus-runs',
+        method: id ? 'PATCH' : 'POST',
+        body,
+      }),
+      transformResponse: (
+        response: ApiResponse<{ id: string; employees: number; total: number }>,
+      ) => unwrapData(response),
+      invalidatesTags: [VARIABLE_TAG],
+    }),
+    moveBonusRun: build.mutation<
+      { id: string; status: string },
+      { id: string; action: 'submit' | 'approve' | 'reject'; reason?: string }
+    >({
+      query: ({ id, action, reason }) => ({
+        url: `/payroll/bonus-runs/${encodeURIComponent(id)}/${action}`,
+        method: 'POST',
+        body: action === 'reject' ? { reason } : {},
+      }),
+      transformResponse: (response: ApiResponse<{ id: string; status: string }>) => unwrapData(response),
+      invalidatesTags: [VARIABLE_TAG, PAYSLIPS_TAG, DASHBOARD_TAG],
+    }),
+    deleteBonusRun: build.mutation<{ id: string }, string>({
+      query: (id) => ({ url: `/payroll/bonus-runs/${encodeURIComponent(id)}`, method: 'DELETE' }),
+      transformResponse: (response: ApiResponse<{ id: string }>) => unwrapData(response),
+      invalidatesTags: [VARIABLE_TAG],
+    }),
+    getMyVariablePay: build.query<MyVariableDto, { year: number; month: number }>({
+      query: (params) => ({ url: '/payroll/variable/me', params }),
+      transformResponse: (response: ApiResponse<MyVariableDto>) => unwrapData(response),
+      providesTags: [VARIABLE_TAG],
+    }),
+    requestOvertime: build.mutation<VariableEntryDto, RequestOvertimeBody>({
+      query: (body) => ({ url: '/payroll/variable/me/overtime', method: 'POST', body }),
+      transformResponse: (response: ApiResponse<VariableEntryDto>) => unwrapData(response),
+      invalidatesTags: [VARIABLE_TAG],
     }),
     listPayrollRuns: build.query<{ items: unknown[] }, void>({
       query: () => '/payroll/runs',
@@ -286,37 +382,80 @@ export const payrollApi = baseApi.injectEndpoints({
         unwrapData(response),
       providesTags: [PAYSLIPS_TAG],
     }),
-    listMyPayslips: build.query<{ items: unknown[] }, void>({
+    listMyPayslips: build.query<MyPayslipsDto, void>({
       query: () => '/payroll/payslips/me',
-      transformResponse: (response: ApiResponse<{ items: unknown[] }>) => unwrapData(response),
+      transformResponse: (response: ApiResponse<MyPayslipsDto>) => unwrapData(response),
       providesTags: [PAYSLIPS_TAG],
     }),
-    getPayslip: build.query<Record<string, unknown>, string>({
+    getPayslip: build.query<PayslipDetailDto, string>({
       query: (id) => `/payroll/payslips/${encodeURIComponent(id)}`,
-      transformResponse: (response: ApiResponse<Record<string, unknown>>) => unwrapData(response),
-      providesTags: (_r, _e, id) => [{ type: 'Payroll', id: `PAYSLIP_${id}` }],
+      transformResponse: (response: ApiResponse<PayslipDetailDto>) => unwrapData(response),
+      providesTags: [PAYSLIPS_TAG],
+    }),
+    getEmployeePayrollMonth: build.query<EmployeeMonthDto, { year: number; month: number }>({
+      query: (params) => ({ url: '/payroll/employee-month', params }),
+      transformResponse: (response: ApiResponse<EmployeeMonthDto>) => unwrapData(response),
+      providesTags: [PAYSLIPS_TAG],
+    }),
+    getLopSuggestion: build.query<
+      LopSuggestionDto,
+      { employeeId: string; year: number; month: number }
+    >({
+      query: (params) => ({ url: '/payroll/lop-suggestion', params }),
+      transformResponse: (response: ApiResponse<LopSuggestionDto>) => unwrapData(response),
+    }),
+    getSalaryTimeline: build.query<SalaryTimelineDto, string>({
+      query: (employeeId) =>
+        `/payroll/employees/${encodeURIComponent(employeeId)}/timeline`,
+      transformResponse: (response: ApiResponse<SalaryTimelineDto>) => unwrapData(response),
+      providesTags: [PAYSLIPS_TAG],
+    }),
+    getPayslipActivity: build.query<{ items: PayrollActivityDto[] }, string>({
+      query: (id) => `/payroll/payslips/${encodeURIComponent(id)}/activity`,
+      transformResponse: (response: ApiResponse<{ items: PayrollActivityDto[] }>) =>
+        unwrapData(response),
+      providesTags: [PAYSLIPS_TAG],
     }),
     generateEmployeePayslip: build.mutation<
-      Record<string, unknown>,
-      {
-        employeeId: string
-        year: number
-        month: number
-        cycleDay?: 10 | 20
-        lopDays?: number
-        workingDays?: number
-        overtimeAmount?: number
-        otherEarning?: number
-        otherDeduction?: number
-        markSalarySent?: boolean
-        markEpfSent?: boolean
-        markEsiSent?: boolean
-        notes?: string | null
-      }
+      PayslipDetailDto & { resultMessage: string },
+      GeneratePayslipBody
     >({
       query: (body) => ({ url: '/payroll/payslips/generate', method: 'POST', body }),
-      transformResponse: (response: ApiResponse<Record<string, unknown>>) => unwrapData(response),
-      invalidatesTags: [PAYSLIPS_TAG, RUNS_TAG, DASHBOARD_TAG, STRUCTURES_TAG],
+      transformResponse: (response: ApiResponse<PayslipDetailDto>) => ({
+        ...unwrapData(response),
+        resultMessage: response.message,
+      }),
+      invalidatesTags: [PAYSLIPS_TAG, RUNS_TAG, DASHBOARD_TAG],
+    }),
+    publishPayslipRevision: build.mutation<PayslipDetailDto, string>({
+      query: (id) => ({ url: `/payroll/payslips/${encodeURIComponent(id)}/publish`, method: 'POST' }),
+      transformResponse: (response: ApiResponse<PayslipDetailDto>) => unwrapData(response),
+      invalidatesTags: [PAYSLIPS_TAG, DASHBOARD_TAG],
+    }),
+    discardPayslipDraft: build.mutation<unknown, string>({
+      query: (id) => ({
+        url: `/payroll/payslips/${encodeURIComponent(id)}/discard-draft`,
+        method: 'POST',
+      }),
+      transformResponse: (response: ApiResponse<unknown>) => unwrapData(response),
+      invalidatesTags: [PAYSLIPS_TAG],
+    }),
+    recordPayrollPayment: build.mutation<PayslipDetailDto, RecordPaymentBody>({
+      query: ({ id, ...body }) => ({
+        url: `/payroll/payslips/${encodeURIComponent(id)}/payments`,
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (response: ApiResponse<PayslipDetailDto>) => unwrapData(response),
+      invalidatesTags: [PAYSLIPS_TAG, DASHBOARD_TAG],
+    }),
+    sendPayslipToEmployee: build.mutation<{ emailed: boolean; message: string }, string>({
+      query: (id) => ({ url: `/payroll/payslips/${encodeURIComponent(id)}/send`, method: 'POST' }),
+      transformResponse: (response: ApiResponse<{ emailed: boolean }>) => ({
+        ...unwrapData(response),
+        message: response.message,
+      }),
+      invalidatesTags: [PAYSLIPS_TAG],
     }),
     updatePayslipStatus: build.mutation<
       unknown,
@@ -362,13 +501,19 @@ export const payrollApi = baseApi.injectEndpoints({
       transformResponse: (response: ApiResponse<unknown>) => unwrapData(response),
       invalidatesTags: [PAYROLL_TAG],
     }),
-    downloadPayslipPdf: build.mutation<{ blob: Blob; fileName: string }, string>({
-      queryFn: async (id, { getState }) => {
+    downloadPayslipPdf: build.mutation<
+      { blob: Blob; fileName: string },
+      string | { id: string; revision?: number }
+    >({
+      queryFn: async (arg, { getState }) => {
         const token = (getState() as RootState).auth.accessToken
         if (!token) return { error: { status: 401, data: 'Not signed in' } }
+        const id = typeof arg === 'string' ? arg : arg.id
+        const revision = typeof arg === 'string' ? undefined : arg.revision
+        const query = revision ? `?revision=${revision}` : ''
         try {
           const response = await fetch(
-            `${env.apiBaseUrl}/payroll/payslips/${encodeURIComponent(id)}/pdf`,
+            `${env.apiBaseUrl}/payroll/payslips/${encodeURIComponent(id)}/pdf${query}`,
             { headers: { Authorization: `Bearer ${token}` } },
           )
           if (!response.ok) {
@@ -387,6 +532,7 @@ export const payrollApi = baseApi.injectEndpoints({
           return { error: { status: 'FETCH_ERROR', error: String(cause) } }
         }
       },
+      invalidatesTags: (result) => (result ? [PAYSLIPS_TAG] : []),
     }),
     getPayrollDashboard: build.query<PayrollDashboardDto, { year?: number; month?: number; cycleDay?: number } | void>({
       query: (arg) => ({ url: '/payroll/dashboard', params: arg ?? undefined }),
@@ -411,6 +557,16 @@ export const {
   useListPayrollVariableQuery,
   useCreatePayrollVariableMutation,
   useReviewPayrollVariableMutation,
+  useGetOvertimeRateQuery,
+  useGetLeadBasisQuery,
+  useImportOvertimeFromAttendanceMutation,
+  useListBonusRunsQuery,
+  usePreviewBonusRunQuery,
+  useSaveBonusRunMutation,
+  useMoveBonusRunMutation,
+  useDeleteBonusRunMutation,
+  useGetMyVariablePayQuery,
+  useRequestOvertimeMutation,
   useListPayrollRunsQuery,
   useCreatePayrollRunMutation,
   useLazyPreviewPayrollEligibleQuery,
@@ -422,6 +578,15 @@ export const {
   useListMyPayslipsQuery,
   useGetPayslipQuery,
   useGenerateEmployeePayslipMutation,
+  useGetEmployeePayrollMonthQuery,
+  useLazyGetEmployeePayrollMonthQuery,
+  useGetLopSuggestionQuery,
+  useGetSalaryTimelineQuery,
+  useGetPayslipActivityQuery,
+  usePublishPayslipRevisionMutation,
+  useDiscardPayslipDraftMutation,
+  useRecordPayrollPaymentMutation,
+  useSendPayslipToEmployeeMutation,
   useUpdatePayslipStatusMutation,
   useBulkUpdatePayslipStatusMutation,
   useListFinalSettlementsQuery,

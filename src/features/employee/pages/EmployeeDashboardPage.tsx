@@ -47,6 +47,8 @@ import { useLeave } from '@/features/leave/hooks/useLeave'
 import { useLeavePermissions } from '@/features/leave/hooks/useLeavePermissions'
 import { JOBS_PAGE_SIZE, useListJobsQuery } from '@/features/recruitment/api/jobsApi'
 import { useListMyPayslipsQuery } from '@/features/payroll/api/payrollApi'
+import { MY_SALARY_LABEL, paidLine } from '@/features/payroll/utils/myPayslips'
+import { monthLabel } from '@/features/payroll/utils/payrollRecordState'
 import { Feature } from '@/features/rbac/components/Feature'
 import { getApiErrorMessage } from '@/services/api/errors'
  import {Table,
@@ -591,18 +593,8 @@ function EmployeeDashboardPageContent() {
 
 function MyPayslipsDashboardCard() {
   const slips = useListMyPayslipsQuery()
-  const items = (slips.data?.items ?? []) as Array<{
-    id: string
-    year: number
-    month: number
-    cycleDay: number
-    net: string | number
-    salaryPaymentStatus: string
-  }>
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = now.getMonth() + 1
-  const currentMonth = items.filter((slip) => slip.year === year && slip.month === month)
+  const items = slips.data?.items ?? []
+  const latest = items[0] ?? null
 
   return (
     <DashboardChartCard
@@ -613,28 +605,46 @@ function MyPayslipsDashboardCard() {
         <DashboardEmptyState title="Could not load payslips" />
       ) : slips.isLoading ? (
         <DashboardEmptyState title="Loading payslips…" />
-      ) : (
+      ) : latest ? (
         <div className="space-y-3">
-          {currentMonth.length === 0 ? (
-            <DashboardEmptyState
-              title="Salary slip not generated this month"
-              description="When HR generates your salary slip, it will show here for download."
-            />
-          ) : null}
-          {items.length === 0 ? null : (
+          <div className="rounded-lg border border-emerald-100 bg-emerald-50/60 px-4 py-3">
+            <div className="flex items-center gap-2">
+              {latest.isNew ? (
+                <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-[11px] font-semibold text-white">
+                  New
+                </span>
+              ) : null}
+              <p className="text-sm font-medium text-navy">
+                {monthLabel(latest.year, latest.month)} payslip
+              </p>
+            </div>
+            <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-800">
+              ₹{latest.net.toLocaleString('en-IN')}
+            </p>
+            <p className="text-xs text-text-secondary">{paidLine(latest)}</p>
+          </div>
+          {items.length > 1 ? (
             <ul className="space-y-2">
-              {items.slice(0, 5).map((slip) => (
+              {items.slice(1, 4).map((slip) => (
                 <li key={slip.id} className="flex items-center justify-between text-sm">
-                  <span className="font-medium text-navy">
-                    {slip.month}/{slip.year} · cycle {slip.cycleDay}
-                  </span>
+                  <span className="font-medium text-navy">{monthLabel(slip.year, slip.month)}</span>
                   <span className="text-text-secondary">
-                    ₹{Number(slip.net).toLocaleString('en-IN')} · {slip.salaryPaymentStatus}
+                    ₹{slip.net.toLocaleString('en-IN')} · {MY_SALARY_LABEL[slip.salaryState]}
                   </span>
                 </li>
               ))}
             </ul>
-          )}
+          ) : null}
+          <Button asChild variant="outline" size="sm">
+            <Link to="/employee/payslips">View payslip</Link>
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <DashboardEmptyState
+            title="Salary slip not generated yet"
+            description="When HR processes your salary, the slip will show here for download."
+          />
           <Button asChild variant="outline" size="sm">
             <Link to="/employee/payslips">Open My Payslips</Link>
           </Button>

@@ -19,6 +19,7 @@ const SLUG_BY_TAB: Record<PayrollPageTabId, string> = {
   'Invoice History': 'invoice-history',
   Settings: 'settings',
   'My Payslips': 'my-payslips',
+  'My Variable Pay': 'my-variable-pay',
 }
 
 const TAB_BY_SLUG: Record<string, PayrollPageTabId> = Object.fromEntries(

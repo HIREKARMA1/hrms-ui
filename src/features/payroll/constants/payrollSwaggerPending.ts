@@ -25,12 +25,6 @@ export const PAYROLL_SETTINGS_SWAGGER_PENDING =
 
 
 
-export const PAYROLL_GENERATE_SWAGGER_PENDING =
-
-  'POST /payroll/payslips/generate is not in .tmp-swagger-live.js. Payslip generate is disabled until Swagger documents the route.'
-
-
-
 /** Paths used by payrollApi when re-enabled — none matched live Swagger at audit time. */
 
 export const PAYROLL_SWAGGER_AUDIT_PATHS = [

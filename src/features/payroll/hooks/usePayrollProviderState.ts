@@ -36,7 +36,7 @@ import {
 import { payrollCompanySettingsWritable } from '../utils/payrollWorkspacePolicy'
 import { loadPayrollBundle } from './loadPayrollBundle'
 import { fetchRevisionsLive, saveSalaryStructureLive } from './saveSalaryStructureLive'
-import { usePayrollVariablePayActions } from './usePayrollVariablePayActions'
+import { usePayrollSettlementActions } from './usePayrollSettlementActions'
 
 function hasToken() {
   return Boolean(store.getState().auth.accessToken)
@@ -62,12 +62,7 @@ export function usePayrollProviderState() {
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null)
   const [runDialogOpen, setRunDialogOpen] = useState(false)
 
-  const variablePayActions = usePayrollVariablePayActions({
-    setOvertime,
-    setIncentives,
-    setBonusRuns,
-    setSettlements,
-  })
+  const settlementActions = usePayrollSettlementActions(setSettlements)
 
   const load = useCallback(() => {
     setLoading(true)
@@ -264,6 +259,6 @@ export function usePayrollProviderState() {
     releaseSalary: (id: string) => updateStatus(id, 'Pending'),
     runDialogOpen,
     setRunDialogOpen,
-    ...variablePayActions,
+    ...settlementActions,
   }
 }

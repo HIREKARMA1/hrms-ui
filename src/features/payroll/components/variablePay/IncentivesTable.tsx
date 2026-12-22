@@ -1,15 +1,10 @@
 /**
- * Incentive entries table with formatted month column.
- * Used inside IncentivesTab.
+ * Incentive entries table (Employee, Type, Month, Amount, Basis, Status).
  */
 
-import { Button } from '@/components/ui/button'
-
-import type { IncentiveEntry, ItemApprovalStatus } from '../../types/variablePay'
+import type { VariableEntryDto } from '../../types/variablePay'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { formatMonth } from '../../utils/formatMonth'
-import { ApprovalStatusPill } from '../ApprovalStatusPill'
-import { PayrollEmptyState } from '../shared/PayrollEmptyState'
 import { ApproveRowButton, RejectRowButton } from '../shared/PayrollRowActions'
 import { PayrollTableColGroup } from '../shared/PayrollTableColGroup'
 import {
@@ -20,28 +15,16 @@ import {
   payrollTheadClass,
   payrollTrClass,
 } from '../shared/payrollTableLayout'
-import { cn } from '@/lib/utils'
+import { VariableStatusPill } from './VariableStatusPill'
 
-type IncentivesTableProps = {
-  rows: IncentiveEntry[]
-  nameFor: (id: string) => string
-  onApprove: (id: string) => void
-  onReject: (id: string) => void
-  onAdd: () => void
+type Props = {
+  rows: VariableEntryDto[]
+  busyId: string | null
+  onApprove: (row: VariableEntryDto) => void
+  onReject: (row: VariableEntryDto) => void
 }
 
-export function IncentivesTable({ rows, nameFor, onApprove, onReject, onAdd }: IncentivesTableProps) {
-  if (rows.length === 0) {
-    return (
-      <PayrollEmptyState
-        message="No incentives recorded for this month."
-        action={<Button type="button" onClick={onAdd}>Add incentive</Button>}
-      />
-    )
-  }
-
-  const pending: ItemApprovalStatus = 'Pending approval'
-
+export function IncentivesTable({ rows, busyId, onApprove, onReject }: Props) {
   return (
     <table className={PAYROLL_TABLE_CLASS_WIDE}>
       <PayrollTableColGroup widths={PAYROLL_TABLE_WIDTHS.incentives} />
@@ -51,7 +34,7 @@ export function IncentivesTable({ rows, nameFor, onApprove, onReject, onAdd }: I
           <th className={payrollThClass('text')}>Type</th>
           <th className={payrollThClass('text')}>Month</th>
           <th className={payrollThClass('money')}>Amount</th>
-          <th className={payrollThClass('text')}>Note</th>
+          <th className={payrollThClass('text')}>Basis</th>
           <th className={payrollThClass('text')}>Status</th>
           <th className={payrollThClass('actions')}>Actions</th>
         </tr>
@@ -59,25 +42,29 @@ export function IncentivesTable({ rows, nameFor, onApprove, onReject, onAdd }: I
       <tbody>
         {rows.map((row) => (
           <tr key={row.id} className={payrollTrClass}>
-            <td className={payrollTdClass('text', true, 'name')} title={nameFor(row.employeeId)}>
-              {nameFor(row.employeeId)}
+            <td className={payrollTdClass('text', true)} title={row.employeeName}>
+              <p className="truncate font-medium text-hrms-navy">{row.employeeName}</p>
+              <p className="truncate text-xs text-hrms-text-muted">{row.employeeCode}</p>
             </td>
-            <td className={payrollTdClass('text', true)} title={row.incentiveType}>
-              {row.incentiveType}
+            <td className={payrollTdClass('text', true, 'secondary')} title={row.subType ?? ''}>
+              {row.subType ?? 'Incentive'}
             </td>
-            <td className={payrollTdClass('text', false, 'secondary')}>{formatMonth(row.payrollMonth)}</td>
+            <td className={payrollTdClass('text', false, 'secondary')}>{formatMonth(row.periodMonth)}</td>
             <td className={payrollTdClass('money', false, 'keyMoney')}>{formatCurrency(row.amount)}</td>
-            <td className={cn(payrollTdClass('text', true, 'secondary'), 'text-hrms-text-secondary')} title={row.note ?? '—'}>
-              {row.note ?? '—'}
+            <td
+              className={payrollTdClass('text', true, 'secondary')}
+              title={[row.basis, row.description].filter(Boolean).join(' — ')}
+            >
+              {row.basis || row.description || '—'}
             </td>
             <td className={payrollTdClass('text')}>
-              <ApprovalStatusPill status={row.status} />
+              <VariableStatusPill status={row.status} title={row.rejectionReason} />
             </td>
             <td className={payrollTdClass('actions')}>
-              {row.status === pending ? (
-                <div className="flex flex-wrap justify-end gap-1">
-                  <ApproveRowButton onClick={() => onApprove(row.id)} />
-                  <RejectRowButton onClick={() => void onReject(row.id)} />
+              {row.status === 'PENDING' ? (
+                <div className="flex justify-end gap-1">
+                  <RejectRowButton disabled={busyId === row.id} onClick={() => onReject(row)} />
+                  <ApproveRowButton disabled={busyId === row.id} onClick={() => onApprove(row)} />
                 </div>
               ) : (
                 <span className="text-hrms-text-muted">—</span>
