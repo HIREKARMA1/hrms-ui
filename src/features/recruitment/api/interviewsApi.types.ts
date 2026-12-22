@@ -86,6 +86,8 @@ export type InterviewFeedbackItem = {
   technicalRating: number | null
   communicationRating: number | null
   createdAt: string | null
+  /** Envelope `message` from POST /recruitment/interviews/:id/feedback. */
+  responseMessage?: string
 }
 
 export type CreateInterviewFeedbackBody = {

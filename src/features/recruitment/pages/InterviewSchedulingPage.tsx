@@ -1,5 +1,5 @@
 import { ChevronsUpDown, Pencil, Plus } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { Feature } from '@/features/rbac/components/Feature'
@@ -249,6 +249,8 @@ export function InterviewSchedulingPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  /** Synchronous guard: `saving` state lags a fast double click (duplicate interview + emails). */
+  const submittingRef = useRef(false)
 
   useEffect(() => {
     if (jobFromUrl) setJobFilter(jobFromUrl)
@@ -370,6 +372,8 @@ export function InterviewSchedulingPage() {
       setFormError('Enter a location for an onsite interview.')
       return
     }
+    if (submittingRef.current) return
+    submittingRef.current = true
     setSaving(true)
     setFormError(null)
     try {
@@ -400,7 +404,7 @@ export function InterviewSchedulingPage() {
         setNotice(
           interviewerNotice ??
             updated.responseMessage ??
-            'Interview updated. Candidate notification email was attempted.',
+            'Interview updated.',
         )
       } else {
         if (!form.candidateId || !form.jobPostingId) {
@@ -442,6 +446,7 @@ export function InterviewSchedulingPage() {
     } catch (error) {
       setFormError(getInterviewErrorMessage(error, 'Could not save interview.'))
     } finally {
+      submittingRef.current = false
       setSaving(false)
     }
   }

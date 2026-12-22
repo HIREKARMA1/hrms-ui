@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 
 import { Feature } from '@/features/rbac/components/Feature'
 import { Button } from '@/components/ui/button'
@@ -43,6 +43,7 @@ import {
 } from '../api/interviewsApi'
 import type { InterviewRecommendation } from '../api/interviewsApi.types'
 import { RecruitmentPageShell } from '../components'
+import { RECRUITMENT_INFO_NOTE } from '../components/shared/recruitmentUi'
 import { getInterviewErrorMessage } from '../api/interviewsApi'
 
 const RECOMMENDATIONS: { value: InterviewRecommendation; label: string }[] = [
@@ -85,6 +86,9 @@ export function InterviewFeedbackPage() {
   const [form, setForm] = useState<FeedbackForm>(emptyForm)
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  /** Synchronous guard: `saving` state lags a fast double click. */
+  const submittingRef = useRef(false)
 
   const interviewsQuery = useListInterviewsQuery({ page: 1, limit: INTERVIEWS_PAGE_SIZE })
   const [submitFeedback] = useSubmitInterviewFeedbackMutation()
@@ -100,6 +104,7 @@ export function InterviewFeedbackPage() {
       interviewId: rows[0]?.id ?? '',
     })
     setFormError(null)
+    setNotice(null)
     setFormOpen(true)
   }
 
@@ -117,10 +122,12 @@ export function InterviewFeedbackPage() {
       setFormError('Enter both strengths and areas for improvement.')
       return
     }
+    if (submittingRef.current) return
+    submittingRef.current = true
     setSaving(true)
     setFormError(null)
     try {
-      await submitFeedback({
+      const submitted = await submitFeedback({
         id: form.interviewId,
         body: {
           recommendation: form.recommendation,
@@ -130,11 +137,13 @@ export function InterviewFeedbackPage() {
           ...(form.comments.trim() ? { comments: form.comments.trim() } : {}),
         },
       }).unwrap()
+      setNotice(submitted.responseMessage ?? 'Feedback submitted.')
       setFormOpen(false)
       void interviewsQuery.refetch()
     } catch (error) {
       setFormError(getInterviewErrorMessage(error, 'Could not submit feedback.'))
     } finally {
+      submittingRef.current = false
       setSaving(false)
     }
   }
@@ -158,6 +167,11 @@ export function InterviewFeedbackPage() {
         </div>
       }
     >
+      {notice ? (
+        <div role="status" className={RECRUITMENT_INFO_NOTE}>
+          {notice}
+        </div>
+      ) : null}
       <SmoothRefreshFrame
         refreshing={refresh.isRefreshing}
         className="overflow-hidden rounded-2xl border border-border-soft bg-white shadow-sm"

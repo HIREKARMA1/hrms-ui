@@ -254,7 +254,10 @@ export const interviewsApi = baseApi.injectEndpoints({
       transformResponse: (response: unknown) => {
         const item = normalizeFeedbackItem(unwrapRecruitmentData(response))
         if (!item) throw new Error('Invalid feedback response from server.')
-        return item
+        return {
+          ...item,
+          responseMessage: readString(asRecord(response)?.message) ?? undefined,
+        }
       },
       invalidatesTags: (_result, _error, { id }) => [
         { type: 'RecruitmentInterview', id: `${id}-feedback` },
