@@ -10,6 +10,22 @@ import {
 import { calendarNavChildrenForRbac, employeeCalendarNavChildren } from './calendarNavChildren'
 import { employeeLeadsNavChildren, leadsNavChildrenForRbac } from './leadsNavChildren'
 
+function salesLeadsNavItem(prefix: string): RoleNavItem {
+  return {
+    title: 'Sales Leads',
+    path: `${prefix}/sales-leads`,
+    iconName: 'Handshake',
+    feature: 'salesLeads.view',
+    children: [
+      { title: 'Overview', path: `${prefix}/sales-leads/dashboard`, feature: 'salesLeads.dashboard' },
+      { title: 'Team Performance', path: `${prefix}/sales-leads/team`, feature: 'salesLeads.dashboard' },
+      { title: 'All Leads', path: `${prefix}/sales-leads/all`, feature: 'salesLeads.manage' },
+      { title: 'My Assigned Leads', path: `${prefix}/sales-leads/my`, feature: 'salesLeads.my' },
+      { title: 'Bulk Uploads', path: `${prefix}/sales-leads/uploads`, feature: 'salesLeads.upload' },
+    ],
+  }
+}
+
 function recruitmentChildren(prefix: string): RoleNavItem['children'] {
   return [
     { title: 'Setup', path: `${prefix}/recruitment`, isSectionLabel: true },
@@ -270,6 +286,7 @@ const superAdminNav: RoleNavItem[] = [
     feature: 'leads.overview',
     children: leadsNavChildrenForRbac('SUPER_ADMIN', '/superadmin'),
   },
+  salesLeadsNavItem('/superadmin'),
   {
     title: 'Office Calendar',
     path: '/superadmin/calendar',
@@ -405,6 +422,7 @@ const hrAdminNav: RoleNavItem[] = [
     feature: 'leads.overview',
     children: leadsNavChildrenForRbac('HR_ADMIN', '/hradmin'),
   },
+  salesLeadsNavItem('/hradmin'),
   {
     title: 'Office Calendar',
     path: '/hradmin/calendar',
@@ -531,6 +549,7 @@ const managerNav: RoleNavItem[] = [
     feature: 'leads.my',
     children: leadsNavChildrenForRbac('MANAGER', '/manager'),
   },
+  salesLeadsNavItem('/manager'),
   {
     title: 'Employee Reports',
     path: '/manager/reports',
@@ -607,6 +626,12 @@ const employeeNav: RoleNavItem[] = [
     iconName: 'Megaphone',
     feature: 'leads.my',
     children: employeeLeadsNavChildren(),
+  },
+  {
+    title: 'My Sales Leads',
+    path: '/employee/sales-leads',
+    iconName: 'Handshake',
+    feature: 'salesLeads.view',
   },
   {
     title: 'Internal Jobs',

@@ -33,6 +33,7 @@ import { WorkspaceModuleRedirect } from '@/features/rbac/components/WorkspaceMod
 import { createEmployeeCalendarModuleRoutes } from '@/features/rbac/routes/calendarModuleRoutes'
 import { createEmployeeLeadsModuleRoutes } from '@/features/rbac/routes/leadsModuleRoutes'
 import { createEmployeeLeavePayrollRoutes } from '@/features/rbac/routes/leavePayrollModuleRoutes'
+import { createSalesLeadsModuleRoutes } from '@/features/rbac/routes/salesLeadsModuleRoutes'
 import { createEmployeeRecruitmentRoutes } from '@/features/rbac/routes/recruitmentModuleRoutes'
 import { createOrgRoleModuleRoutes } from '@/features/rbac/routes/roleModuleRoutes'
 import { createEmployeeWorksheetRoutes } from '@/features/rbac/routes/worksheetModuleRoutes'
@@ -338,6 +339,7 @@ function App() {
           />
           {createEmployeeLeavePayrollRoutes()}
           {createEmployeeLeadsModuleRoutes()}
+          {createSalesLeadsModuleRoutes('employee')}
           {createEmployeeCalendarModuleRoutes()}
           {createEmployeeRecruitmentRoutes()}
           {createEmployeeWorksheetRoutes()}

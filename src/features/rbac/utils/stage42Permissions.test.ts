@@ -91,6 +91,9 @@ const SEEDED_CODES = new Set([
   'biometric:read_attendance',
   'biometric:read_all_attendance',
   'attendance:regularize',
+  'sales_leads:read_assigned',
+  'sales_leads:reports',
+  'sales_leads:bulk_upload',
 ])
 
 const ALL_ROLES: BackendRoleCode[] = ['SUPER_ADMIN', 'HR_ADMIN', 'MANAGER', 'EMPLOYEE']

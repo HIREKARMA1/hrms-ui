@@ -19,6 +19,7 @@ export const API_TAGS = [
   'LeadCategory',
   'LeadCallStatus',
   'LeadSheetSync',
+  'SalesLead',
   'Dashboard',
   'RecruitmentJob',
   'RecruitmentCandidate',

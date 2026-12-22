@@ -11,6 +11,7 @@ import {
   Clock,
   FilePlus2,
   FileText,
+  Handshake,
   Headphones,
   KeyRound,
   LayoutDashboard,
@@ -59,6 +60,7 @@ const iconMap: Record<string, LucideIcon> = {
   Headphones,
   Palmtree,
   Megaphone,
+  Handshake,
 }
 
 export function resolveNavIcon(iconName: string): LucideIcon {

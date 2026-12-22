@@ -10,7 +10,12 @@ import { createEmployeeCalendarModuleRoutes } from '../routes/calendarModuleRout
 import { createEmployeeLeadsModuleRoutes } from '../routes/leadsModuleRoutes'
 import { createEmployeeLeavePayrollRoutes } from '../routes/leavePayrollModuleRoutes'
 import { createOrgRoleModuleRoutes } from '../routes/roleModuleRoutes'
-import { FEATURE_PERMISSION_MAP, canAccessFeature } from '../services/permissionAdapter'
+import { createSalesLeadsModuleRoutes } from '../routes/salesLeadsModuleRoutes'
+import {
+  FEATURE_PERMISSION_ANY_OF,
+  FEATURE_PERMISSION_MAP,
+  canAccessFeature,
+} from '../services/permissionAdapter'
 import type { FeatureAccessKey } from '../types/features'
 import type { BackendRoleCode, RoleNavItem } from '../types/roles'
 import { filterNavigation } from './filterNavigation'
@@ -57,6 +62,7 @@ const ORG_ROUTES: RouteGuard[] = ORG_PREFIXES.flatMap((prefix) => collectRoutes(
 const EMPLOYEE_ROUTES: RouteGuard[] = collectRoutes([
   ...createEmployeeLeavePayrollRoutes(),
   ...createEmployeeLeadsModuleRoutes(),
+  ...createSalesLeadsModuleRoutes('employee'),
   ...createEmployeeCalendarModuleRoutes(),
 ])
 const ALL_ROUTES = [...ORG_ROUTES, ...EMPLOYEE_ROUTES]
@@ -100,6 +106,7 @@ describe('route-level protection coverage', () => {
     for (const feature of features) {
       const reachable =
         feature in FEATURE_PERMISSION_MAP ||
+        feature in FEATURE_PERMISSION_ANY_OF ||
         ALL_ROLES.some((role) => canAccessFeature(feature, role, []))
       expect(reachable, feature).toBe(true)
     }

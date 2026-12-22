@@ -26,6 +26,7 @@ import { RequireAccess } from '../components/RequireAccess'
 
 import { createLeavePayrollRoutes } from './leavePayrollModuleRoutes'
 import { createLeadsModuleRoutes } from './leadsModuleRoutes'
+import { createSalesLeadsModuleRoutes } from './salesLeadsModuleRoutes'
 import { createOfficeCalendarModuleRoutes } from './calendarModuleRoutes'
 import { createRecruitmentModuleRoutes } from './recruitmentModuleRoutes'
 import { createSupportModuleRoutes } from './supportModuleRoutes'
@@ -295,6 +296,9 @@ export function createOrgRoleModuleRoutes(prefix: RolePrefix): ReactElement[] {
     ...createLeavePayrollRoutes(prefix),
     ...(prefix === 'hradmin' || prefix === 'superadmin' || prefix === 'manager'
       ? createLeadsModuleRoutes(prefix)
+      : []),
+    ...(prefix === 'hradmin' || prefix === 'superadmin' || prefix === 'manager'
+      ? createSalesLeadsModuleRoutes(prefix)
       : []),
     ...(prefix === 'hradmin' || prefix === 'superadmin' || prefix === 'manager'
       ? createOfficeCalendarModuleRoutes(prefix)

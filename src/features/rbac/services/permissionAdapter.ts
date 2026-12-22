@@ -135,6 +135,10 @@ export const FEATURE_PERMISSION_MAP: Partial<
   'leads.statuses.manage': 'lead_statuses:manage',
   'leads.import': 'leads:import',
   'leads.bulk': 'leads:bulk',
+  // /sales-leads (Sales Lead Management)
+  'salesLeads.my': 'sales_leads:read_assigned',
+  'salesLeads.dashboard': 'sales_leads:reports',
+  'salesLeads.upload': 'sales_leads:bulk_upload',
   'worksheet.own': 'worksheets:write',
   'worksheet.team': 'worksheets:read_team',
   'worksheet.readAll': 'worksheets:read_all',
@@ -198,6 +202,12 @@ export const FEATURE_PERMISSION_ANY_OF: Partial<
   Record<FeatureAccessKey, readonly PermissionCode[]>
 > = {
   'users.activate': ['users:activate', 'users:deactivate'],
+  'salesLeads.view': [
+    'sales_leads:read_all',
+    'sales_leads:read_department',
+    'sales_leads:read_assigned',
+  ],
+  'salesLeads.manage': ['sales_leads:read_all', 'sales_leads:read_department'],
 }
 
 /** Extra workspace-role gate after permission checks (HR / Super Admin only). */
