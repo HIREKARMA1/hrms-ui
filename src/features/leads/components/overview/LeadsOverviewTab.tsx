@@ -10,12 +10,16 @@ import {
   isSuperAdminExperience,
 } from '@/features/leave/constants/userRoles'
 
-import { useGetLeadEmployeeAnalyticsQuery } from '../../api/leadsApi'
+import {
+  useGetLeadEmployeeAnalyticsQuery,
+  useGetLeadsAdminOverviewQuery,
+} from '../../api/leadsApi'
 import { useListLeadCallStatusesQuery } from '../../api/leadCallStatusesApi'
 import type { LeadsListScope } from '../../constants/leadsDemoActor'
 import type { LeadsPageTabId } from '../../hooks/useLeadsPageTabs'
 import { useLeadsScope } from '../../hooks/useLeadsScope'
-import { summarizeLeads } from '../../services/leadsService'
+import { adminActivityRows, adminAttentionLeads } from '../../utils/leadsAdminOverview'
+import { summarizeLeads } from '../../utils/summarizeLeads'
 import {
   buildLeadCallStatusFunnel,
   buildLeadSourceBreakdown,
@@ -69,6 +73,9 @@ export function LeadsOverviewTab({
   const { data: employeeAnalytics } = useGetLeadEmployeeAnalyticsQuery(undefined, {
     skip: !canViewAnalytics,
   })
+  const { data: adminOverview } = useGetLeadsAdminOverviewQuery(undefined, {
+    skip: !canViewAnalytics,
+  })
 
   const callStatusNames = (callStatusesPage?.items ?? []).map((item) => item.name)
   const localSummary = summarizeLeads(scopedLeads)
@@ -104,10 +111,15 @@ export function LeadsOverviewTab({
     }, {})
   }, [liveStatusRows, localCallStatusCounts])
 
-  const sources = buildLeadSourceBreakdown(scopedLeads)
-  const attention = leadsNeedingAttention(scopedLeads)
-  const activity = recentLeadActivities(scopedLeads, 10)
-  const duplicateCount = countDuplicatePairs(scopedLeads)
+  // Org-wide numbers from the server; the loaded list page is only a fallback while it loads.
+  const sources = adminOverview?.sources ?? buildLeadSourceBreakdown(scopedLeads)
+  const attention = adminOverview
+    ? adminAttentionLeads(adminOverview)
+    : leadsNeedingAttention(scopedLeads)
+  const activity = adminOverview
+    ? adminActivityRows(adminOverview)
+    : recentLeadActivities(scopedLeads, 10)
+  const duplicateCount = adminOverview?.duplicatePairs ?? countDuplicatePairs(scopedLeads)
   const recentLeads = [...scopedLeads].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   const withResponse = liveStatusRows
     ? liveStatusRows

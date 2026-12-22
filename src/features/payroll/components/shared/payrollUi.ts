@@ -33,6 +33,7 @@ export const PAYROLL_DIALOG_CONTENT_BASE =
 
 export const PAYROLL_DIALOG_SIZE_SM = 'max-w-lg'
 export const PAYROLL_DIALOG_SIZE_MD = 'max-w-2xl'
+export const PAYROLL_DIALOG_SIZE_LG = 'max-w-5xl'
 
 export const PAYROLL_DIALOG_FIELD_LABEL = 'text-sm font-medium text-hrms-navy'
 

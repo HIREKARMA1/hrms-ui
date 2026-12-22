@@ -14,6 +14,7 @@ import {
 } from '@/features/leave/constants/userRoles'
 import { useRbacSession } from '@/features/rbac/hooks/useRbacSession'
 
+import { useGetLeadQuery } from '../api/leadsApi'
 import { LeadsActivityTab } from '../components/activity/LeadsActivityTab'
 import { LeadsDuplicatesTab } from '../components/duplicates/LeadsDuplicatesTab'
 import { LeadDeleteConfirmDialog } from '../components/LeadDeleteConfirmDialog'
@@ -26,6 +27,7 @@ import {
   LeadsMobileSectionToggle,
   type LeadsMobileSection,
 } from '../components/mobile/LeadsMobileSectionToggle'
+import { EmployeeLeadsOverviewTab } from '../components/overview/employee/EmployeeLeadsOverviewTab'
 import { LeadsOverviewTab } from '../components/overview/LeadsOverviewTab'
 import { LeadsTeamPerformanceTab } from '../components/performance/LeadsTeamPerformanceTab'
 import { LeadsDateRangeFilter } from '../components/LeadsDateRangeFilter'
@@ -38,6 +40,7 @@ import { useLeadsRoute } from '../hooks/useLeadsRoute'
 import { useLeadsScope } from '../hooks/useLeadsScope'
 import type { Lead } from '../types/lead'
 import { LEADS_DATE_RANGE_TABS, listQueryForTab } from '../utils/leadsTabListQuery'
+import { mapBackendLeadToUi } from '../utils/mapLeadFromApi'
 import { visibleLeadsForRole } from '../utils/visibleLeadsForRole'
 
 function LeadsPagePanels() {
@@ -75,7 +78,13 @@ function LeadsPagePanels() {
     [leads, role, user?.employeeId, actorId],
   )
 
-  const selectedLead = visibleLeads.find((item) => item.id === selectedLeadId) ?? null
+  const listedLead = visibleLeads.find((item) => item.id === selectedLeadId) ?? null
+  const { data: fetchedLead } = useGetLeadQuery(selectedLeadId ?? '', {
+    skip: !selectedLeadId || Boolean(listedLead),
+  })
+  const selectedLead =
+    listedLead ??
+    (fetchedLead && fetchedLead.id === selectedLeadId ? mapBackendLeadToUi(fetchedLead) : null)
 
   useEffect(() => {
     const patch = listQueryForTab(activeTab, role)
@@ -151,7 +160,9 @@ function LeadsPagePanels() {
                 ? 'My leads'
                 : activeTab === 'Unassigned pool'
                   ? 'Unassigned pool'
-                  : 'Leads'}
+                  : activeTab === 'Overview' && isEmployee
+                    ? 'Leads overview'
+                    : 'Leads'}
           </h1>
           <p className="mt-1 text-[13px] text-[#667085]">
             {activeTab === 'Pipeline'
@@ -197,6 +208,9 @@ function LeadsPagePanels() {
             onOpenCreate={openCreate}
             onOpenLead={setSelectedLeadId}
           />
+        ) : null}
+        {activeTab === 'Overview' && isEmployee ? (
+          <EmployeeLeadsOverviewTab onNavigate={goToTab} onOpenLead={setSelectedLeadId} />
         ) : null}
         {activeTab === 'All Leads' && showAdminPanels ? (
           <AllLeadsTab

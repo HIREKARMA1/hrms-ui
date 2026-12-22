@@ -1,5 +1,5 @@
 /**
- * Derived metrics for Leads Overview (mock-friendly, no API).
+ * Derived metrics for Leads Overview from a list of leads (fallback while server totals load).
  */
 
 import type { Lead, LeadActivity } from '../types/lead'

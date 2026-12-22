@@ -28,6 +28,9 @@ import type {
   ImportSheetsResult,
   LeadActivityArgs,
   LeadActivityResult,
+  LeadsAdminOverviewResult,
+  MyLeadOverviewArgs,
+  MyLeadOverviewResult,
   LeadAnalyticsArgs,
   LeadAnalyticsResult,
   LeadEmployeeAnalyticsArgs,
@@ -280,6 +283,23 @@ export const leadsApi = baseApi.injectEndpoints({
       providesTags: [ANALYTICS_TAG],
     }),
 
+    /** GET /leads/analytics/overview — org-wide Overview cards (assigners) */
+    getLeadsAdminOverview: build.query<LeadsAdminOverviewResult, void>({
+      query: () => '/leads/analytics/overview',
+      transformResponse: (response: ApiResponse<LeadsAdminOverviewResult>) => unwrapData(response),
+      providesTags: [ANALYTICS_TAG],
+    }),
+
+    /** GET /leads/analytics/me — the caller's own lead work */
+    getMyLeadOverview: build.query<MyLeadOverviewResult, MyLeadOverviewArgs>({
+      query: ({ fromDate, toDate }) => ({
+        url: '/leads/analytics/me',
+        params: { fromDate, toDate },
+      }),
+      transformResponse: (response: ApiResponse<MyLeadOverviewResult>) => unwrapData(response),
+      providesTags: [ANALYTICS_TAG],
+    }),
+
     /** GET /leads/bulk/template (XLSX) */
     downloadLeadBulkTemplate: build.mutation<Blob, void>({
       query: (): FetchArgs => ({
@@ -292,11 +312,12 @@ export const leadsApi = baseApi.injectEndpoints({
     /** PATCH /leads/:id/call-status (multipart; JD Received needs a JD) */
     changeLeadCallStatus: build.mutation<
       BackendLead,
-      { id: string; callStatusId: string; jd?: LeadJdDraft }
+      { id: string; callStatusId: string; callbackDate?: string; jd?: LeadJdDraft }
     >({
-      query: ({ id, callStatusId, jd }) => {
+      query: ({ id, callStatusId, callbackDate, jd }) => {
         const form = jdFormData(jd)
         form.append('callStatusId', callStatusId)
+        if (callbackDate) form.append('callbackDate', callbackDate)
         return {
           url: `/leads/${encodeURIComponent(id)}/call-status`,
           method: 'PATCH',
@@ -443,6 +464,8 @@ export const {
   useClaimLeadsMutation,
   useBulkChangeLeadCallStatusMutation,
   useGetLeadActivityQuery,
+  useGetMyLeadOverviewQuery,
+  useGetLeadsAdminOverviewQuery,
   useDownloadLeadBulkTemplateMutation,
   useListLeadJdsQuery,
   useAddLeadJdMutation,

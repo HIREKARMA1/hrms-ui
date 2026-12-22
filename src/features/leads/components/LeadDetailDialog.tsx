@@ -12,6 +12,7 @@ import { useOptionalFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess
 
 import { useLeads } from '../hooks/useLeads'
 import type { Lead } from '../types/lead'
+import { formatCallbackDate } from '../utils/leadCallback'
 import { formatLeadDate } from '../utils/formatLeadDate'
 import { LeadJdList } from './jd/LeadJdList'
 import { LeadJdUploadDialog } from './jd/LeadJdUploadDialog'
@@ -119,6 +120,9 @@ export function LeadDetailDialog({
                 <DetailField label="Category" value={lead.category} />
                 <DetailField label="Owner" value={lead.assignedEmployeeName ?? 'Unassigned'} />
                 <DetailField label="Updated" value={formatLeadDate(lead.updatedAt)} />
+                {lead.callbackDate ? (
+                  <DetailField label="Call back on" value={formatCallbackDate(lead.callbackDate)} />
+                ) : null}
                 <div className="sm:col-span-2">
                   <DetailField label="Description" value={lead.description || '—'} />
                 </div>

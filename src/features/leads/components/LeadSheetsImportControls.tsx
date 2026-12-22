@@ -1,17 +1,20 @@
-import { CloudDownload, Upload } from 'lucide-react'
+import { Upload } from 'lucide-react'
 import { useState } from 'react'
 
-import { ToastBanner, useToast } from '@/hooks/useToast'
 import { useOptionalFeatureAccess } from '@/features/rbac/hooks/useFeatureAccess'
-import { getApiErrorMessage } from '@/services/api/errors'
 import { cn } from '@/lib/utils'
 
-import {
-  useImportLeadsFromSheetsMutation,
-  useListLeadSheetSyncLogsQuery,
-} from '../api/leadsApi'
 import { LEADS_TOOLBAR_BTN } from './shared/leadsUi'
 import { LeadBulkUploadDialog } from './LeadBulkUploadDialog'
+
+// Google Sheets import is retired; leads now come in through bulk upload only.
+// import { CloudDownload } from 'lucide-react'
+// import { ToastBanner, useToast } from '@/hooks/useToast'
+// import { getApiErrorMessage } from '@/services/api/errors'
+// import {
+//   useImportLeadsFromSheetsMutation,
+//   useListLeadSheetSyncLogsQuery,
+// } from '../api/leadsApi'
 
 const OVERVIEW_BTN =
   'inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-[10px] border border-[#E2E6EF] bg-white px-3 text-sm font-semibold text-[#17213A] transition-colors duration-150 hover:bg-[#F3F4F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:ring-offset-2 disabled:opacity-60 sm:w-auto sm:px-4'
@@ -29,116 +32,52 @@ export function LeadSheetsImportControls({
   className,
   onDone,
   variant = 'overview',
-  hideSyncMeta = false,
 }: LeadSheetsImportControlsProps) {
   const { canAccess } = useOptionalFeatureAccess()
-  const canImport = canAccess('leads.import')
   const canBulk = canAccess('leads.bulk')
-  const { message, toast } = useToast()
   const [bulkOpen, setBulkOpen] = useState(false)
 
-  const [importSheets, { isLoading: importing }] = useImportLeadsFromSheetsMutation()
-  const { data: logs } = useListLeadSheetSyncLogsQuery(
-    { limit: 2 },
-    { skip: !canImport },
-  )
+  // const canImport = canAccess('leads.import')
+  // const { message, toast } = useToast()
+  // const [importSheets, { isLoading: importing }] = useImportLeadsFromSheetsMutation()
+  // const { data: logs } = useListLeadSheetSyncLogsQuery({ limit: 2 }, { skip: !canImport })
 
-  if (!canImport && !canBulk) return null
+  if (!canBulk) return null
 
-  const latest = logs?.items?.[0]
   const btnClass = variant === 'toolbar' ? LEADS_TOOLBAR_BTN : OVERVIEW_BTN
 
-  const syncMeta =
-    canImport && latest
-      ? `Last sync ${latest.sheetKind}: +${latest.imported}/~${latest.updated} (${new Date(latest.createdAt).toLocaleString()})`
-      : null
-
   return (
-    <>
-      <ToastBanner message={message} />
-      <span
-        className={cn(
-          'grid w-full min-w-0 grid-cols-2 gap-2 sm:inline-flex sm:w-auto sm:flex-wrap sm:items-center',
-          className,
-        )}
-      >
-        {canBulk ? (
-          <>
-            <button
-              type="button"
-              className={cn(btnClass, 'min-w-0')}
-              onClick={() => setBulkOpen(true)}
-            >
-              <Upload className="h-4 w-4 shrink-0" aria-hidden />
-              <span className="truncate">Bulk upload</span>
-            </button>
-            <LeadBulkUploadDialog
-              open={bulkOpen}
-              onOpenChange={setBulkOpen}
-              onDone={onDone}
-            />
-          </>
-        ) : null}
-        {canImport ? (
-          <button
-            type="button"
-            className={cn(btnClass, 'min-w-0')}
-            disabled={importing}
-            onClick={() => {
-              void (async () => {
-                try {
-                  const result = await importSheets({
-                    dryRun: false,
-                    sheetKinds: ['LEADS', 'PS'],
-                  }).unwrap()
-                  const summary = result.results
-                    .map(
-                      (r) =>
-                        `${r.sheetKind}: +${r.imported}/~${r.updated}/skip${r.skipped}/err${r.errors}`,
-                    )
-                    .join('; ')
-                  toast(`Sheets import done — ${summary}`)
-                  onDone?.()
-                } catch (cause) {
-                  toast(getApiErrorMessage(cause, 'Sheets import failed'))
-                }
-              })()
-            }}
-          >
-            <CloudDownload className="h-4 w-4 shrink-0" aria-hidden />
-            <span className="truncate">
-              {importing ? 'Importing…' : (
-                <>
-                  <span className="sm:hidden">Import sheets</span>
-                  <span className="hidden sm:inline">Import Google Sheets</span>
-                </>
-              )}
-            </span>
-          </button>
-        ) : null}
-        {!hideSyncMeta && syncMeta ? (
-          <span className="basis-full text-[11px] leading-snug text-[#667085] sm:basis-auto sm:text-xs">
-            {syncMeta}
-          </span>
-        ) : null}
-      </span>
-    </>
+    <span
+      className={cn(
+        'grid w-full min-w-0 grid-cols-2 gap-2 sm:inline-flex sm:w-auto sm:flex-wrap sm:items-center',
+        className,
+      )}
+    >
+      <button type="button" className={cn(btnClass, 'min-w-0')} onClick={() => setBulkOpen(true)}>
+        <Upload className="h-4 w-4 shrink-0" aria-hidden />
+        <span className="truncate">Bulk upload</span>
+      </button>
+      <LeadBulkUploadDialog open={bulkOpen} onOpenChange={setBulkOpen} onDone={onDone} />
+      {/*
+        Import Google Sheets button (retired):
+        <button
+          type="button"
+          className={cn(btnClass, 'min-w-0')}
+          disabled={importing}
+          onClick={async () => {
+            const result = await importSheets({ dryRun: false, sheetKinds: ['LEADS', 'PS'] }).unwrap()
+            toast(`Sheets import done — ${summary}`)
+          }}
+        >
+          <CloudDownload className="h-4 w-4 shrink-0" aria-hidden />
+          Import Google Sheets
+        </button>
+      */}
+    </span>
   )
 }
 
-export function LeadSheetsSyncMeta({ className }: { className?: string }) {
-  const { canAccess } = useOptionalFeatureAccess()
-  const canImport = canAccess('leads.import')
-  const { data: logs } = useListLeadSheetSyncLogsQuery(
-    { limit: 2 },
-    { skip: !canImport },
-  )
-  const latest = logs?.items?.[0]
-  if (!canImport || !latest) return null
-  return (
-    <span className={className}>
-      Last sync {latest.sheetKind}: +{latest.imported}/~{latest.updated} (
-      {new Date(latest.createdAt).toLocaleString()})
-    </span>
-  )
+/** Last Google Sheets sync text; hidden now that the Sheets import is retired. */
+export function LeadSheetsSyncMeta() {
+  return null
 }

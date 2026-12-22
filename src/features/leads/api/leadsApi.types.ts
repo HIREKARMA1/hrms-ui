@@ -67,6 +67,7 @@ export type BackendLead = {
   vacancy: string | null
   remarks: string | null
   leadDate: string | null
+  callbackDate?: string | null
   status: BackendLeadStatus
   priority: BackendLeadPriority
   estimatedValue: string | null
@@ -179,6 +180,8 @@ export type ClaimLeadsResult = {
 export type BulkCallStatusBody = {
   leadIds: string[]
   callStatusId: string
+  /** YYYY-MM-DD; required for Future Hiring. */
+  callbackDate?: string
 }
 
 export type BulkCallStatusResult = {
@@ -225,6 +228,84 @@ export type LeadActivityResult = {
   days: LeadActivityDay[]
 }
 
+/** GET /leads/analytics/me */
+export type MyLeadOverviewArgs = {
+  fromDate: string
+  toDate: string
+}
+
+export type MyLeadOverviewMetrics = {
+  calls: number
+  leadsCreated: number
+  jdsReceived: number
+  followUpsDone: number
+  notInterested: number
+  notHiring: number
+  futureHiring: number
+}
+
+export type MyLeadOverviewDay = MyLeadOverviewMetrics & {
+  date: string
+  /** Weekly off or holiday name, null on working days. */
+  offDay: string | null
+}
+
+export type MyLeadOverviewEvent = {
+  id: string
+  type: 'call' | 'lead' | 'jd'
+  at: string
+  leadId: string
+  leadName: string
+  detail: string | null
+}
+
+export type MyLeadOverviewResult = {
+  fromDate: string
+  toDate: string
+  todayDate: string
+  yesterdayDate: string
+  days: MyLeadOverviewDay[]
+  totals: MyLeadOverviewMetrics
+  today: MyLeadOverviewMetrics
+  yesterday: MyLeadOverviewMetrics
+  callsByHour: Array<{ hour: number; calls: number }>
+  outcomesToday: Array<{
+    key: 'followUp' | 'notInterested' | 'notHiring' | 'futureHiring' | 'other'
+    label: string
+    count: number
+  }>
+  activityToday: MyLeadOverviewEvent[]
+  /** Future Hiring leads to call back today or earlier (oldest first, max 20). */
+  callbacksDue: MyLeadCallback[]
+  callbacksDueCount: number
+  callbacksUpcoming7d: number
+}
+
+/** GET /leads/analytics/overview (assigners) */
+export type LeadsAdminOverviewResult = {
+  needsAttention: BackendLead[]
+  needsAttentionCount: number
+  recentActivity: Array<{
+    id: string
+    type: 'created' | 'status' | 'assignment' | 'note'
+    summary: string
+    leadId: string
+    leadName: string
+    createdBy: string
+    createdAt: string
+  }>
+  sources: Array<{ name: string; value: number }>
+  duplicatePairs: number
+}
+
+export type MyLeadCallback = {
+  leadId: string
+  leadName: string
+  phone: string
+  callbackDate: string
+  overdue: boolean
+}
+
 /** POST /leads */
 export type CreateLeadBody = {
   fullName?: string
@@ -236,6 +317,7 @@ export type CreateLeadBody = {
   remarks?: string
   leadDate?: string
   callStatusId?: string
+  callbackDate?: string
   sourceId: string
   categoryId?: string
   priority?: BackendLeadPriority
@@ -254,6 +336,7 @@ export type UpdateLeadBody = {
   remarks?: string | null
   leadDate?: string | null
   callStatusId?: string | null
+  callbackDate?: string
   sourceId?: string
   categoryId?: string | null
   estimatedValue?: number | null

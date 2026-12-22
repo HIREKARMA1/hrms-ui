@@ -26,7 +26,8 @@ export const PAYROLL_TABLE_WIDTHS = {
   overtime: ['19%', '9%', '11%', '13%', '14%', '17%', '20%'],
   bonusRuns: ['18%', '22%', '16%', '14%', '14%', '16%'],
   incentives: ['15%', '12%', '11%', '12%', '12%', '17%', '21%'],
-  salaryStructures: ['12%', '24%', '16%', '14%', '16%', '18%'],
+  salaryStructures: ['8%', '14%', '12%', '10%', '10%', '10%', '10%', '11%', '15%'],
+  salaryComponents: ['24%', '12%', '16%', '11%', '10%', '14%', '13%'],
 } as const
 
 export function payrollThClass(align: PayrollColumnAlign): string {

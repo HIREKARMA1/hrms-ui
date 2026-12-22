@@ -62,6 +62,8 @@ export type Lead = {
   callStatusId: string | null
   callStatusName: string | null
   callStatusCode?: string | null
+  /** YYYY-MM-DD to call back; set with the Future Hiring status. */
+  callbackDate?: string | null
   /** Number of JDs received for this lead. */
   jdCount?: number
   sheetSource: string | null

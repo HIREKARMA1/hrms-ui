@@ -1,36 +1,51 @@
 /**
- * Employee list for salary structure configuration.
- * Click a row to open StructureDetailPanel (existing or new draft).
+ * Employee list with CTC, Gross, In-hand and effective date.
+ * Employees without a salary get Set salary; configured ones get Edit and Revise.
  */
 
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
 import { PAYROLL_DEPARTMENTS } from '../../constants/departments'
+import type {
+  SalaryStructureStatusFilter,
+  useSalaryStructuresFilters,
+} from '../../hooks/useSalaryStructuresFilters'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { formatDate } from '../../utils/formatDate'
-import type { useSalaryStructuresFilters } from '../../hooks/useSalaryStructuresFilters'
-import { PayrollTableFilters } from '../shared/PayrollTableFilters'
 import { PayrollTableColGroup } from '../shared/PayrollTableColGroup'
+import { PayrollTableFilters } from '../shared/PayrollTableFilters'
 import {
-  PAYROLL_TABLE_CLASS,
+  PAYROLL_TABLE_CLASS_WIDE,
   PAYROLL_TABLE_WIDTHS,
   payrollTdClass,
   payrollThClass,
   payrollTheadClass,
   payrollTrClass,
 } from '../shared/payrollTableLayout'
+import { PAYROLL_SECONDARY_BUTTON } from '../shared/payrollUi'
 
 type SalaryStructuresTableProps = {
   filters: ReturnType<typeof useSalaryStructuresFilters>
   selectedEmployeeId: string | null
-  onSelect: (employeeId: string) => void
+  onSetSalary: (employeeId: string) => void
+  onEdit: (employeeId: string) => void
+  onRevise: (employeeId: string) => void
 }
+
+const STATUS_OPTIONS: Array<{ value: SalaryStructureStatusFilter; label: string }> = [
+  { value: 'all', label: 'All statuses' },
+  { value: 'configured', label: 'Configured' },
+  { value: 'not_set', label: 'Not set' },
+]
 
 export function SalaryStructuresTable({
   filters,
   selectedEmployeeId,
-  onSelect,
+  onSetSalary,
+  onEdit,
+  onRevise,
 }: SalaryStructuresTableProps) {
   return (
     <Card>
@@ -38,7 +53,7 @@ export function SalaryStructuresTable({
         <div>
           <CardTitle className="text-base font-semibold text-hrms-navy">Employees</CardTitle>
           <CardDescription>
-            Select an employee to configure their salary structure, PF, ESI, and statutory settings.
+            Pick an employee to configure their salary components, or revise it for an increment.
           </CardDescription>
         </div>
         <PayrollTableFilters
@@ -55,77 +70,105 @@ export function SalaryStructuresTable({
             ...PAYROLL_DEPARTMENTS.map((dept) => ({ value: dept, label: dept })),
           ]}
           onExtraSelectChange={filters.setDepartment}
+          statusId="structure-status"
+          statusValue={filters.status}
+          statusOptions={STATUS_OPTIONS}
+          onStatusChange={(value) => filters.setStatus(value as SalaryStructureStatusFilter)}
           showing={filters.filteredRows.length}
           total={filters.allRows.length}
         />
       </CardHeader>
       <CardContent className="overflow-x-auto p-0">
-        <table className={PAYROLL_TABLE_CLASS}>
+        <table className={PAYROLL_TABLE_CLASS_WIDE}>
           <PayrollTableColGroup widths={PAYROLL_TABLE_WIDTHS.salaryStructures} />
           <thead className={payrollTheadClass}>
-            <tr>
+            <tr className="text-xs uppercase tracking-wide">
               <th className={payrollThClass('text')}>Code</th>
               <th className={payrollThClass('text')}>Name</th>
               <th className={payrollThClass('text')}>Department</th>
               <th className={payrollThClass('text')}>Status</th>
+              <th className={payrollThClass('money')}>CTC</th>
               <th className={payrollThClass('money')}>Gross</th>
-              <th className={payrollThClass('text')}>Effective from</th>
+              <th className={payrollThClass('money')}>In-hand</th>
+              <th className={payrollThClass('text')}>Effective</th>
+              <th className={payrollThClass('actions')}>Action</th>
             </tr>
           </thead>
           <tbody>
             {filters.filteredRows.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-8 text-center text-hrms-text-secondary">
+                <td colSpan={9} className="py-8 text-center text-hrms-text-secondary">
                   No employees match your filters.
                 </td>
               </tr>
             ) : (
-              filters.filteredRows.map(({ employee, structure, configured, gross }) => (
+              filters.filteredRows.map(({ employee, structure, configured, ctc, gross, inHand }) => (
                 <tr
                   key={employee.id}
-                  tabIndex={0}
                   className={cn(
-                    'cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-hrms-focus',
                     payrollTrClass,
-                    selectedEmployeeId === employee.id && 'bg-hrms-lavender/50',
+                    selectedEmployeeId === employee.id && 'bg-emerald-50/60',
                   )}
-                  onClick={() => onSelect(employee.id)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault()
-                      onSelect(employee.id)
-                    }
-                  }}
                 >
                   <td className={payrollTdClass('text', false, 'secondary')}>
                     {employee.employeeCode}
                   </td>
-                  <td className={payrollTdClass('text', true, 'name')} title={employee.name}>
+                  <td className={cn(payrollTdClass('text', false, 'name'), 'whitespace-normal')}>
                     {employee.name}
                   </td>
-                  <td
-                    className={payrollTdClass('text', true, 'secondary')}
-                    title={employee.department}
-                  >
+                  <td className={payrollTdClass('text', true, 'secondary')} title={employee.department}>
                     {employee.department}
                   </td>
-                  <td className={payrollTdClass('text', false, 'secondary')}>
+                  <td className={payrollTdClass('text')}>
                     <span
                       className={cn(
                         'inline-flex rounded-full px-2 py-0.5 text-xs font-semibold',
-                        configured
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-amber-50 text-amber-800',
+                        configured ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800',
                       )}
                     >
                       {configured ? 'Configured' : 'Not set'}
                     </span>
                   </td>
                   <td className={payrollTdClass('money', false, 'keyMoney')}>
-                    {configured ? formatCurrency(gross) : '—'}
+                    {configured ? formatCurrency(ctc) : '—'}
                   </td>
-                  <td className={payrollTdClass('text', false, 'secondary')}>
+                  <td className={payrollTdClass('money')}>{configured ? formatCurrency(gross) : '—'}</td>
+                  <td className={payrollTdClass('money')}>{configured ? formatCurrency(inHand) : '—'}</td>
+                  <td className={cn(payrollTdClass('text', false, 'secondary'), 'whitespace-normal')}>
                     {structure ? formatDate(structure.effectiveFrom) : '—'}
+                    {structure?.nextRevision ? (
+                      <span className="mt-0.5 block text-[11px] font-medium text-sky-700">
+                        {formatCurrency(structure.nextRevision.monthlyCtc)} from{' '}
+                        {formatDate(structure.nextRevision.effectiveFrom)}
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className={payrollTdClass('actions')}>
+                    {configured ? (
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => onEdit(employee.id)}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className={PAYROLL_SECONDARY_BUTTON}
+                          onClick={() => onRevise(employee.id)}
+                        >
+                          Revise
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button type="button" size="sm" onClick={() => onSetSalary(employee.id)}>
+                        Set salary
+                      </Button>
+                    )}
                   </td>
                 </tr>
               ))

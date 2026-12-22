@@ -2,7 +2,7 @@ import { AlertTriangle, Kanban, MessageSquareText, Users } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
-import type { summarizeLeads } from '../../services/leadsService'
+import type { summarizeLeads } from '../../utils/summarizeLeads'
 import { OVERVIEW_FOCUS, OVERVIEW_KPI_GRID, OVERVIEW_KPI_TILE, OVERVIEW_MOTION } from './leadsOverviewUi'
 
 type Summary = ReturnType<typeof summarizeLeads> & {
