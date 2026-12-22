@@ -1,79 +1,96 @@
 /**
- * Bonus runs data table with payout month formatting and row actions.
- * Used inside BonusTab card content.
+ * Bonus runs table: run, payout month, employees, total, status.
+ * Draft rows: Edit / Submit / Delete. Pending rows: Reject / Approve.
  */
 
-import { Button } from '@/components/ui/button'
-
-import type { BonusRun } from '../../types/variablePay'
+import type { BonusRunDto } from '../../types/variablePay'
 import { formatCurrency } from '../../utils/formatCurrency'
 import { formatMonth } from '../../utils/formatMonth'
-import { ApprovalStatusPill } from '../ApprovalStatusPill'
-import { PayrollEmptyState } from '../shared/PayrollEmptyState'
-import { ApproveRowButton } from '../shared/PayrollRowActions'
+import { BONUS_CALC_LABEL } from '../../utils/variablePayView'
+import { ApproveRowButton, RejectRowButton } from '../shared/PayrollRowActions'
 import { PayrollTableColGroup } from '../shared/PayrollTableColGroup'
 import {
-  PAYROLL_TABLE_CLASS,
+  PAYROLL_TABLE_CLASS_WIDE,
   PAYROLL_TABLE_WIDTHS,
   payrollTdClass,
   payrollThClass,
   payrollTheadClass,
   payrollTrClass,
 } from '../shared/payrollTableLayout'
+import { VariableStatusPill } from './VariableStatusPill'
 
-type BonusRunsTableProps = {
-  rows: BonusRun[]
-  onApprove: (id: string) => void
-  onMarkPaid: (id: string) => void
-  onNew: () => void
+type Props = {
+  rows: BonusRunDto[]
+  busyId: string | null
+  onEdit: (run: BonusRunDto) => void
+  onSubmit: (run: BonusRunDto) => void
+  onDelete: (run: BonusRunDto) => void
+  onApprove: (run: BonusRunDto) => void
+  onReject: (run: BonusRunDto) => void
 }
 
-export function BonusRunsTable({ rows, onApprove, onMarkPaid, onNew }: BonusRunsTableProps) {
-  if (rows.length === 0) {
-    return (
-      <PayrollEmptyState
-        message="No bonus runs for this payout month."
-        action={<Button type="button" onClick={onNew}>New bonus run</Button>}
-      />
-    )
-  }
+function calcText(run: BonusRunDto): string {
+  return run.calcMode === 'FIXED'
+    ? `${BONUS_CALC_LABEL.FIXED} · ${formatCurrency(run.value)}`
+    : `${run.value}${BONUS_CALC_LABEL[run.calcMode]}`
+}
 
+const LINK =
+  'inline-flex h-8 items-center rounded-lg px-3 text-sm font-medium text-hrms-primary hover:bg-hrms-lavender disabled:opacity-50'
+
+export function BonusRunsTable({ rows, busyId, onEdit, onSubmit, onDelete, onApprove, onReject }: Props) {
   return (
-    <table className={PAYROLL_TABLE_CLASS}>
+    <table className={PAYROLL_TABLE_CLASS_WIDE}>
       <PayrollTableColGroup widths={PAYROLL_TABLE_WIDTHS.bonusRuns} />
       <thead className={payrollTheadClass}>
         <tr>
-          <th className={payrollThClass('text')}>Type</th>
-          <th className={payrollThClass('text')}>Period</th>
+          <th className={payrollThClass('text')}>Run</th>
           <th className={payrollThClass('text')}>Payout month</th>
-          <th className={payrollThClass('money')}>Amount</th>
+          <th className={payrollThClass('money')}>Employees</th>
+          <th className={payrollThClass('money')}>Total</th>
           <th className={payrollThClass('text')}>Status</th>
           <th className={payrollThClass('actions')}>Actions</th>
         </tr>
       </thead>
       <tbody>
         {rows.map((run) => {
-          const amount = run.lines.filter((line) => line.included).reduce((sum, line) => sum + line.amount, 0)
+          const busy = busyId === run.id
           return (
             <tr key={run.id} className={payrollTrClass}>
-              <td className={payrollTdClass('text', true, 'name')} title={run.bonusType}>
-                {run.bonusType}
-              </td>
-              <td className={payrollTdClass('text', true, 'secondary')} title={run.periodLabel}>
-                {run.periodLabel}
+              <td className={payrollTdClass('text', true)} title={run.name}>
+                <p className="truncate font-medium text-hrms-navy">{run.name}</p>
+                <p className="truncate text-xs text-hrms-text-muted">
+                  {run.bonusType} · {calcText(run)}
+                </p>
               </td>
               <td className={payrollTdClass('text', false, 'secondary')}>{formatMonth(run.payoutMonth)}</td>
-              <td className={payrollTdClass('money', false, 'keyMoney')}>{formatCurrency(amount)}</td>
+              <td className={payrollTdClass('money', false, 'secondary')}>{run.employees}</td>
+              <td className={payrollTdClass('money', false, 'keyMoney')}>{formatCurrency(run.total)}</td>
               <td className={payrollTdClass('text')}>
-                <ApprovalStatusPill status={run.status} />
+                <VariableStatusPill status={run.status} title={run.rejectionReason} />
               </td>
               <td className={payrollTdClass('actions')}>
-                {run.status === 'Draft' ? (
-                  <ApproveRowButton onClick={() => onApprove(run.id)} />
-                ) : run.status === 'Approved' ? (
-                  <ApproveRowButton onClick={() => onMarkPaid(run.id)}>Mark paid</ApproveRowButton>
+                {run.status === 'DRAFT' ? (
+                  <div className="flex justify-end gap-1">
+                    <button type="button" className={LINK} disabled={busy} onClick={() => onEdit(run)}>
+                      Edit
+                    </button>
+                    <RejectRowButton disabled={busy} onClick={() => onDelete(run)}>
+                      Delete
+                    </RejectRowButton>
+                    <ApproveRowButton disabled={busy} onClick={() => onSubmit(run)}>
+                      Submit
+                    </ApproveRowButton>
+                  </div>
+                ) : run.status === 'PENDING' ? (
+                  <div className="flex justify-end gap-1">
+                    <RejectRowButton disabled={busy} onClick={() => onReject(run)} />
+                    <ApproveRowButton disabled={busy} onClick={() => onApprove(run)} />
+                  </div>
                 ) : (
-                  <span className="text-hrms-text-muted">—</span>
+                  <span className="text-xs text-hrms-text-muted">
+                    {run.reviewedByName ? `by ${run.reviewedByName}` : '—'}
+                  </span>
                 )}
               </td>
             </tr>

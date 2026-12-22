@@ -1,14 +1,11 @@
 /**
- * Overtime entries table with empty state for the Overtime sub-tab.
- * Used inside OvertimeTab card content area.
+ * Overtime entries table (Employee, Date, Hours, Rate, Amount, Source, Status).
+ * Pending rows carry Reject / Approve on the row.
  */
 
-import { Button } from '@/components/ui/button'
-
-import type { ItemApprovalStatus, OvertimeEntry } from '../../types/variablePay'
+import type { VariableEntryDto } from '../../types/variablePay'
 import { formatCurrency } from '../../utils/formatCurrency'
-import { ApprovalStatusPill } from '../ApprovalStatusPill'
-import { PayrollEmptyState } from '../shared/PayrollEmptyState'
+import { formatDay, formatHours } from '../../utils/variablePayView'
 import { ApproveRowButton, RejectRowButton } from '../shared/PayrollRowActions'
 import { PayrollTableColGroup } from '../shared/PayrollTableColGroup'
 import {
@@ -19,33 +16,23 @@ import {
   payrollTheadClass,
   payrollTrClass,
 } from '../shared/payrollTableLayout'
+import { VariableSourcePill, VariableStatusPill } from './VariableStatusPill'
 
-type OvertimeTableProps = {
-  rows: OvertimeEntry[]
-  nameFor: (id: string) => string
-  onApprove: (id: string) => void
-  onReject: (id: string) => void
-  onAdd: () => void
+type Props = {
+  rows: VariableEntryDto[]
+  busyId: string | null
+  onApprove: (row: VariableEntryDto) => void
+  onReject: (row: VariableEntryDto) => void
 }
 
-export function OvertimeTable({ rows, nameFor, onApprove, onReject, onAdd }: OvertimeTableProps) {
-  if (rows.length === 0) {
-    return (
-      <PayrollEmptyState
-        message="No overtime entries for this month."
-        action={<Button type="button" onClick={onAdd}>Add overtime</Button>}
-      />
-    )
-  }
-
-  const pending: ItemApprovalStatus = 'Pending approval'
-
+export function OvertimeTable({ rows, busyId, onApprove, onReject }: Props) {
   return (
     <table className={PAYROLL_TABLE_CLASS_WIDE}>
       <PayrollTableColGroup widths={PAYROLL_TABLE_WIDTHS.overtime} />
       <thead className={payrollTheadClass}>
         <tr>
           <th className={payrollThClass('text')}>Employee</th>
+          <th className={payrollThClass('text')}>Date</th>
           <th className={payrollThClass('money')}>Hours</th>
           <th className={payrollThClass('money')}>Rate / hr</th>
           <th className={payrollThClass('money')}>Amount</th>
@@ -56,57 +43,46 @@ export function OvertimeTable({ rows, nameFor, onApprove, onReject, onAdd }: Ove
       </thead>
       <tbody>
         {rows.map((row) => (
-          <OvertimeRow
-            key={row.id}
-            row={row}
-            name={nameFor(row.employeeId)}
-            pending={pending}
-            onApprove={onApprove}
-            onReject={onReject}
-          />
+          <tr key={row.id} className={payrollTrClass}>
+            <td className={payrollTdClass('text', true)} title={row.employeeName}>
+              <p className="truncate font-medium text-hrms-navy">{row.employeeName}</p>
+              <p className="truncate text-xs text-hrms-text-muted">
+                {row.employeeCode}
+                {row.department ? ` · ${row.department}` : ''}
+              </p>
+            </td>
+            <td className={payrollTdClass('text', false, 'secondary')}>{formatDay(row.workDate)}</td>
+            <td className={payrollTdClass('money', false, 'secondary')}>
+              <p>{formatHours(row.hours)}</p>
+              {row.fromTime && row.toTime ? (
+                <p className="text-xs text-hrms-text-muted">
+                  {row.fromTime}–{row.toTime}
+                </p>
+              ) : null}
+            </td>
+            <td className={payrollTdClass('money', false, 'secondary')}>
+              {row.rate != null ? formatCurrency(row.rate) : '—'}
+            </td>
+            <td className={payrollTdClass('money', false, 'keyMoney')}>{formatCurrency(row.amount)}</td>
+            <td className={payrollTdClass('text')}>
+              <VariableSourcePill source={row.source} />
+            </td>
+            <td className={payrollTdClass('text')}>
+              <VariableStatusPill status={row.status} title={row.rejectionReason ?? row.description} />
+            </td>
+            <td className={payrollTdClass('actions')}>
+              {row.status === 'PENDING' ? (
+                <div className="flex justify-end gap-1">
+                  <RejectRowButton disabled={busyId === row.id} onClick={() => onReject(row)} />
+                  <ApproveRowButton disabled={busyId === row.id} onClick={() => onApprove(row)} />
+                </div>
+              ) : (
+                <span className="text-hrms-text-muted">—</span>
+              )}
+            </td>
+          </tr>
         ))}
       </tbody>
     </table>
-  )
-}
-
-function OvertimeRow({
-  row,
-  name,
-  pending,
-  onApprove,
-  onReject,
-}: {
-  row: OvertimeEntry
-  name: string
-  pending: ItemApprovalStatus
-  onApprove: (id: string) => void
-  onReject: (id: string) => void
-}) {
-  return (
-    <tr className={payrollTrClass}>
-      <td className={payrollTdClass('text', true, 'name')} title={name}>
-        {name}
-      </td>
-      <td className={payrollTdClass('money', false, 'secondary')}>{row.hours}</td>
-      <td className={payrollTdClass('money', false, 'secondary')}>{formatCurrency(row.ratePerHour)}</td>
-      <td className={payrollTdClass('money', false, 'keyMoney')}>{formatCurrency(row.amount)}</td>
-      <td className={payrollTdClass('text', true, 'secondary')} title={row.source}>
-        {row.source}
-      </td>
-      <td className={payrollTdClass('text')}>
-        <ApprovalStatusPill status={row.status} />
-      </td>
-      <td className={payrollTdClass('actions')}>
-        {row.status === pending ? (
-          <div className="flex flex-wrap justify-end gap-1">
-            <ApproveRowButton onClick={() => onApprove(row.id)} />
-            <RejectRowButton onClick={() => void onReject(row.id)} />
-          </div>
-        ) : (
-          <span className="text-hrms-text-muted">—</span>
-        )}
-      </td>
-    </tr>
   )
 }

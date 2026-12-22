@@ -12,6 +12,8 @@ import { leaveTodayIso } from '@/features/leave/utils/leaveToday'
 import { useGetLeaveBalanceQuery, useGetLeaveHistoryQuery } from '@/features/leave/api/leaveApi'
 import { useGetHolidaysQuery } from '@/features/leave/api/holidaysApi'
 import { useListMyPayslipsQuery } from '@/features/payroll/api/payrollApi'
+import { paidLine } from '@/features/payroll/utils/myPayslips'
+import { monthLabel } from '@/features/payroll/utils/payrollRecordState'
 import { JOBS_PAGE_SIZE, useListJobsQuery } from '@/features/recruitment/api/jobsApi'
 import { cn } from '@/lib/utils'
 
@@ -132,17 +134,7 @@ export function EmployeeMobileHome({ onApplyLeave }: EmployeeMobileHomeProps) {
   const ctaLabel = !checkedIn ? 'Check in' : checkedOut ? 'Attendance' : 'Check out'
   const ctaTo = checkedOut || !checkedIn ? '/employee/check-in' : '/employee/check-in'
 
-  const slipItems = (payslips.data?.items ?? []) as Array<{
-    id: string
-    year: number
-    month: number
-    cycleDay: number
-  }>
-  const now = new Date()
-  const currentMonthSlip = slipItems.find(
-    (slip) => slip.year === now.getFullYear() && slip.month === now.getMonth() + 1,
-  )
-  const latestPayslip = currentMonthSlip ?? slipItems[0]
+  const latestPayslip = payslips.data?.items[0] ?? null
 
   return (
     <div className="pb-2">
@@ -328,30 +320,23 @@ export function EmployeeMobileHome({ onApplyLeave }: EmployeeMobileHomeProps) {
           <div className={cn(EMP_MOBILE_CARD_FLAT, 'px-4 py-4')}>
             {payslips.isLoading ? (
               <p className={EMP_MOBILE_MUTED}>Loading payslips…</p>
-            ) : currentMonthSlip ? (
-              <div>
-                <p className="text-[14px] font-semibold text-[#17213A]">
-                  {currentMonthSlip.month}/{currentMonthSlip.year} · cycle{' '}
-                  {currentMonthSlip.cycleDay}
-                </p>
-                <p className={cn(EMP_MOBILE_MUTED, 'mt-1')}>
-                  Tap Payslips to open details
-                </p>
-              </div>
             ) : latestPayslip ? (
-              <div>
-                <p className="text-[14px] font-semibold text-[#17213A]">
-                  Latest · {latestPayslip.month}/{latestPayslip.year}
-                </p>
-                <p className={cn(EMP_MOBILE_MUTED, 'mt-1')}>
-                  Salary slip not generated this month. It will appear here when HR
-                  generates it.
-                </p>
-              </div>
+              <Link to="/employee/payslips" className="block no-underline">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[14px] font-semibold text-[#17213A]">
+                    {latestPayslip.isNew ? 'New · ' : ''}
+                    {monthLabel(latestPayslip.year, latestPayslip.month)} payslip
+                  </p>
+                  <p className="text-[16px] font-bold tabular-nums text-emerald-800">
+                    ₹{latestPayslip.net.toLocaleString('en-IN')}
+                  </p>
+                </div>
+                <p className={cn(EMP_MOBILE_MUTED, 'mt-1')}>{paidLine(latestPayslip)} · View</p>
+              </Link>
             ) : (
               <p className="text-[13px] leading-relaxed text-[#667085]">
-                Salary slip not generated this month. It will appear here when HR
-                generates it.
+                Salary slip not generated yet. It will appear here when HR processes your
+                salary.
               </p>
             )}
           </div>

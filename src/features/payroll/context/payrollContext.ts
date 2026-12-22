@@ -9,12 +9,7 @@ import type { FinalSettlement } from '../types/finalSettlement'
 import type { PayrollEmployee, PayrollStage } from '../types/payroll'
 import type { PayrollSettings } from '../types/payrollSettings'
 import type { SalaryRevision, SalaryStructure } from '../types/salaryStructure'
-import type {
-  BonusRun,
-  IncentiveEntry,
-  ItemApprovalStatus,
-  OvertimeEntry,
-} from '../types/variablePay'
+import type { BonusRun, IncentiveEntry, OvertimeEntry } from '../types/variablePay'
 import type { SettlementStatus } from '../types/finalSettlement'
 import type { EmployeeMonthlyInputsPatch } from '../services/payrollService'
 import { buildAlerts } from '../utils/buildAlerts'
@@ -59,20 +54,6 @@ export type PayrollContextValue = {
   releaseSalary: (id: string) => void
   runDialogOpen: boolean
   setRunDialogOpen: (open: boolean) => void
-  upsertOvertime: (entry: OvertimeEntry) => Promise<OvertimeEntry>
-  updateOvertimeStatus: (
-    id: string,
-    status: ItemApprovalStatus,
-    reason?: string,
-  ) => Promise<OvertimeEntry>
-  upsertIncentive: (entry: IncentiveEntry) => Promise<IncentiveEntry>
-  updateIncentiveStatus: (
-    id: string,
-    status: ItemApprovalStatus,
-    reason?: string,
-  ) => Promise<IncentiveEntry>
-  upsertBonusRun: (run: BonusRun) => Promise<BonusRun>
-  updateBonusRunStatus: (id: string, status: BonusRun['status']) => Promise<BonusRun>
   upsertSettlement: (settlement: FinalSettlement) => Promise<FinalSettlement>
   updateSettlementStatus: (
     id: string,

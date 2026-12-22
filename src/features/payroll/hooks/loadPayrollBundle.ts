@@ -1,5 +1,5 @@
 /**
- * Fetches employees, settings, structures, and variable pay for the provider.
+ * Fetches employees, settings, structures, and settlements for the provider.
  * When authenticated, uses live APIs only (empty on failure — no silent mock roster).
  */
 
@@ -40,16 +40,6 @@ function asDepartment(value: string | undefined): Department {
   return 'Engineering'
 }
 
-function mapVariableStatus(status: string): OvertimeEntry['status'] {
-  if (status === 'APPROVED') return 'Approved'
-  if (status === 'REJECTED') return 'Rejected'
-  return 'Pending approval'
-}
-
-function periodToMonth(value: unknown): string {
-  return String(value ?? '').slice(0, 7)
-}
-
 async function loadEmployeesFromApi(): Promise<PayrollEmployee[] | null> {
   try {
     const result = await store.dispatch(
@@ -80,68 +70,6 @@ async function loadStructuresFromApi(): Promise<SalaryStructure[] | null> {
     if (!result.data?.items) return null
     const items = result.data.items as StructureVersionDto[]
     return items.map((row) => mapVersionToStructure(row))
-  } catch {
-    return null
-  }
-}
-
-async function loadVariableFromApi(): Promise<{
-  overtime: OvertimeEntry[]
-  incentives: IncentiveEntry[]
-  bonusRuns: BonusRun[]
-} | null> {
-  if (PAYROLL_API_SWAGGER_BLOCKED) {
-    return { overtime: [], incentives: [], bonusRuns: [] }
-  }
-  try {
-    const result = await awaitPayrollInitiate('listPayrollVariable', { limit: 200 })
-    if (!result.data?.items) return null
-    const items = result.data.items as Array<Record<string, unknown>>
-    const overtime: OvertimeEntry[] = []
-    const incentives: IncentiveEntry[] = []
-    const bonusRuns: BonusRun[] = []
-    for (const row of items) {
-      const type = String(row.type ?? '')
-      const id = String(row.id)
-      const employeeId = String(row.employeeId ?? '')
-      const amount = Number(row.amount ?? 0)
-      const status = mapVariableStatus(String(row.status ?? 'DRAFT'))
-      const payrollMonth = periodToMonth(row.periodMonth)
-      if (type === 'OVERTIME') {
-        overtime.push({
-          id,
-          employeeId,
-          payrollMonth,
-          hours: Number(row.hours ?? 0),
-          ratePerHour: Number(row.rate ?? 0),
-          amount,
-          source: 'Manual',
-          note: row.description ? String(row.description) : undefined,
-          status,
-        })
-      } else if (type === 'INCENTIVE') {
-        incentives.push({
-          id,
-          employeeId,
-          payrollMonth,
-          incentiveType: 'Other',
-          amount,
-          note: row.description ? String(row.description) : undefined,
-          status,
-        })
-      } else if (type === 'BONUS') {
-        bonusRuns.push({
-          id,
-          bonusType: 'Other',
-          periodLabel: payrollMonth,
-          payoutMonth: payrollMonth,
-          status: status === 'Approved' ? 'Approved' : status === 'Rejected' ? 'Draft' : 'Draft',
-          lines: [{ employeeId, included: true, amount }],
-          createdAt: String(row.createdAt ?? new Date().toISOString()).slice(0, 10),
-        })
-      }
-    }
-    return { overtime, incentives, bonusRuns }
   } catch {
     return null
   }
@@ -198,14 +126,12 @@ export async function loadPayrollBundle(pathname = '/') {
 
   // Authenticated sessions never fall back to the in-browser payroll mock roster.
   if (token) {
-    const [settingsResult, apiEmployees, apiStructures, apiVariable, apiSettlements] =
-      await Promise.all([
-        loadAuthenticatedPayrollSettings({ allowCompanySettingsWrite }),
-        loadEmployeesFromApi(),
-        loadStructuresFromApi(),
-        loadVariableFromApi(),
-        loadSettlementsFromApi(),
-      ])
+    const [settingsResult, apiEmployees, apiStructures, apiSettlements] = await Promise.all([
+      loadAuthenticatedPayrollSettings({ allowCompanySettingsWrite }),
+      loadEmployeesFromApi(),
+      loadStructuresFromApi(),
+      loadSettlementsFromApi(),
+    ])
 
     const errors: string[] = []
     if (apiEmployees == null) errors.push('employees')
@@ -230,9 +156,10 @@ export async function loadPayrollBundle(pathname = '/') {
       settingsNotice: settingsResult.settingsNotice,
       settingsFromApi: settingsResult.settingsFromApi,
       structures,
-      overtime: apiVariable?.overtime ?? [],
-      incentives: apiVariable?.incentives ?? [],
-      bonusRuns: apiVariable?.bonusRuns ?? [],
+      // Variable pay is served by RTK Query (/payroll/variable, /payroll/bonus-runs).
+      overtime: [] as OvertimeEntry[],
+      incentives: [] as IncentiveEntry[],
+      bonusRuns: [] as BonusRun[],
       settlements: apiSettlements ?? [],
       apiError:
         errors.length > 0

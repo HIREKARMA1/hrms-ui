@@ -25,7 +25,7 @@ export const SUPER_ADMIN_ONLY_PAYROLL_TABS = [] as const
 
 export type SuperAdminOnlyPayrollTabId = 'Settings'
 
-export const EMPLOYEE_PAYROLL_TABS = ['My Payslips'] as const
+export const EMPLOYEE_PAYROLL_TABS = ['My Payslips', 'My Variable Pay'] as const
 
 export type HrPayrollTabId = (typeof HR_PAYROLL_TABS)[number]
 export type EmployeePayrollTabId = (typeof EMPLOYEE_PAYROLL_TABS)[number]
