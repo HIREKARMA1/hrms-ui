@@ -22,7 +22,9 @@ import { getApiErrorMessage } from '@/services/api/errors'
 
 import { useListLeadCallStatusesQuery } from '../../api/leadCallStatusesApi'
 import { useBulkChangeLeadCallStatusMutation } from '../../api/leadsApi'
+import { CALLBACK_DATE_REQUIRED, FUTURE_HIRING_CODE } from '../../utils/leadCallback'
 import { JD_RECEIVED_CODE } from '../jd/leadJdUtils'
+import { CallbackDateField } from '../shared/CallbackDateField'
 import { LEADS_DIALOG_HEADER_BAND, LEADS_DIALOG_SHELL } from '../shared/leadsUi'
 
 const selectClass =
@@ -43,16 +45,27 @@ export function BulkCallStatusDialog({ leadIds, onClose, onDone }: BulkCallStatu
   })
   const statuses = (statusesPage?.items ?? []).filter((item) => item.code !== JD_RECEIVED_CODE)
   const [bulkChange, state] = useBulkChangeLeadCallStatusMutation()
+  const [callbackDate, setCallbackDate] = useState('')
   const count = leadIds.length
+  const needsCallback =
+    statuses.find((item) => item.id === callStatusId)?.code === FUTURE_HIRING_CODE
 
   async function handleSave() {
     if (!callStatusId) {
       setError('Choose the new status.')
       return
     }
+    if (needsCallback && !callbackDate) {
+      setError(CALLBACK_DATE_REQUIRED)
+      return
+    }
     setError(null)
     try {
-      const result = await bulkChange({ leadIds, callStatusId }).unwrap()
+      const result = await bulkChange({
+        leadIds,
+        callStatusId,
+        callbackDate: needsCallback ? callbackDate : undefined,
+      }).unwrap()
       const name = statuses.find((item) => item.id === callStatusId)?.name ?? 'the new status'
       onDone?.(
         `${result.updated} lead${result.updated === 1 ? '' : 's'} set to ${name}` +
@@ -94,6 +107,14 @@ export function BulkCallStatusDialog({ leadIds, onClose, onDone }: BulkCallStatu
                 ))}
               </select>
             </div>
+            {needsCallback ? (
+              <CallbackDateField
+                id="bulk-callback-date"
+                value={callbackDate}
+                onChange={setCallbackDate}
+                disabled={state.isLoading}
+              />
+            ) : null}
             <p className="text-xs text-hrms-text-secondary">
               JD Received is set one lead at a time so the JD can be attached.
             </p>
@@ -105,7 +126,9 @@ export function BulkCallStatusDialog({ leadIds, onClose, onDone }: BulkCallStatu
               </Button>
               <Button
                 type="button"
-                disabled={state.isLoading || !callStatusId || count === 0}
+                disabled={
+                  state.isLoading || !callStatusId || count === 0 || (needsCallback && !callbackDate)
+                }
                 onClick={() => void handleSave()}
               >
                 {state.isLoading ? 'Saving…' : `Update ${count} lead${count === 1 ? '' : 's'}`}

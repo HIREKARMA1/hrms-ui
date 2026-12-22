@@ -44,7 +44,44 @@ export type StructureStatutoryOverrides = {
 
 
 
+export type SalaryCalcRule = 'FIXED' | 'PERCENT_OF' | 'BALANCING' | 'SLAB'
+
+export type SalaryLineType = 'EARNING' | 'DEDUCTION' | 'EMPLOYER'
+
+export type SalarySlab = { upTo: number | null; amount: number }
+
+/** One component on an employee's salary; `amount` is the value for Fixed lines. */
+export type StructureLine = {
+  componentId: string
+  code: string
+  name: string
+  type: SalaryLineType
+  calcMode: SalaryCalcRule
+  percentOfCode: string | null
+  percent: number | null
+  amount: number
+  slabs: SalarySlab[] | null
+}
+
+export type StructureTotals = {
+  gross: number
+  employerContributions: number
+  deductions: number
+  ctc: number
+  inHand: number
+}
+
+export type SalaryVersionStatus = 'CURRENT' | 'SCHEDULED' | 'PAST' | 'REPLACED'
+
 export type SalaryStructure = {
+
+  /** Component lines (live API); the fixed `componentValues` below are derived from them. */
+  lines?: StructureLine[]
+  monthlyCtc?: number
+  totals?: StructureTotals
+  status?: SalaryVersionStatus
+  reason?: string | null
+  nextRevision?: { id: string; effectiveFrom: string; monthlyCtc: number } | null
 
   id: string
 

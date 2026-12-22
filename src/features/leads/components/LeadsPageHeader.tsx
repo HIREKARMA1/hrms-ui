@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react'
 
-import { LeadsOverviewDemoPill } from './overview/LeadsOverviewDemoPill'
-
 type LeadsPageHeaderProps = {
   activeSection?: string
   /** Right-side controls (e.g. the created-date range on list tabs). */
@@ -15,7 +13,7 @@ export function LeadsPageHeader({ activeSection, actions }: LeadsPageHeaderProps
     return (
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[28px] font-bold tracking-tight text-[#17213A]">Leads Management</h1>
-        <LeadsOverviewDemoPill />
+        {actions}
       </div>
     )
   }

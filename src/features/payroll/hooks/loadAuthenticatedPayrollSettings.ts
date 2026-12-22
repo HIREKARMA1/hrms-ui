@@ -23,17 +23,12 @@ export type PayrollSettingsLoadResult = {
 function mapCatalogRow(dto: SalaryComponentDto): SalaryComponentSetting | null {
   const id = mapApiComponentCode(dto.code)
   if (!id) return null
-  const calc =
-    dto.calcMode === 'PERCENT_OF' ? ('percent_of_basic' as const) : ('fixed' as const)
-  const defaultValue =
-    calc === 'percent_of_basic'
-      ? Number(dto.defaultPercent ?? 0)
-      : Number(dto.defaultPercent ?? 0)
   return {
     id,
     label: dto.name || dto.code,
-    calculationType: calc,
-    defaultValue: Number.isFinite(defaultValue) ? defaultValue : 0,
+    // Live structures already carry resolved monthly amounts for these keys.
+    calculationType: 'fixed',
+    defaultValue: 0,
     includedInPfWages: Boolean(dto.isPfWage),
     includedInEsiWages: Boolean(dto.isEsiWage),
     lockedFixed: id === 'basic',

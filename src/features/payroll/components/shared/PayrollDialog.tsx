@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import {
   PAYROLL_DIALOG_CONTENT_BASE,
   PAYROLL_DIALOG_OVERLAY,
+  PAYROLL_DIALOG_SIZE_LG,
   PAYROLL_DIALOG_SIZE_MD,
   PAYROLL_DIALOG_SIZE_SM,
   PAYROLL_MOTION,
@@ -22,7 +23,7 @@ import {
 export const PayrollDialogRoot = Dialog.Root
 
 type PayrollDialogContentProps = {
-  size?: 'sm' | 'md'
+  size?: 'sm' | 'md' | 'lg'
   className?: string
   children: ReactNode
   'aria-describedby'?: string
@@ -47,7 +48,11 @@ export function PayrollDialogContent({
       aria-describedby={describedBy}
       className={cn(
         PAYROLL_DIALOG_CONTENT_BASE,
-        size === 'md' ? PAYROLL_DIALOG_SIZE_MD : PAYROLL_DIALOG_SIZE_SM,
+        size === 'lg'
+          ? PAYROLL_DIALOG_SIZE_LG
+          : size === 'md'
+            ? PAYROLL_DIALOG_SIZE_MD
+            : PAYROLL_DIALOG_SIZE_SM,
         className,
       )}
     >
