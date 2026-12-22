@@ -30,6 +30,7 @@ import { EmployeePayrollTab } from '../components/employeePayroll/EmployeePayrol
 import { SalaryStructuresTab } from '../components/structures/SalaryStructuresTab'
 import { VariablePayTab } from '../components/variablePay/VariablePayTab'
 import { MyPayslipsTab } from '../components/myPayslips/MyPayslipsTab'
+import { MyVariablePayTab } from '../components/myVariablePay/MyVariablePayTab'
 import { PayrollPageChrome } from '../components/shared/PayrollPageChrome'
 import { PayrollToastProvider } from '../components/PayrollToastProvider'
 import { PayrollProvider } from '../context/PayrollProvider'
@@ -79,6 +80,7 @@ function PayrollPagePanels() {
       ) : null}
       <section aria-label={activeTab} className="min-h-0 w-full overflow-visible" id={`payroll-page-panel-${activeTab}`}>
         {isEmployeeExperience(role) && activeTab === 'My Payslips' ? <MyPayslipsTab /> : null}
+        {isEmployeeExperience(role) && activeTab === 'My Variable Pay' ? <MyVariablePayTab /> : null}
         {isHrAdminExperience(role) ? (
           <>
             {activeTab === 'Overview' ? <PayrollOverviewTab /> : null}

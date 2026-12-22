@@ -5,13 +5,29 @@
 import { CalendarRange, FileSpreadsheet, Play } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { getApiErrorMessage } from '@/services/api/errors'
 
+import { useLazyGetEmployeePayrollMonthQuery } from '../api/payrollApi'
 import { usePayroll } from '../hooks/usePayroll'
 import { usePayrollToast } from '../hooks/usePayrollToast'
+import { downloadBlob } from '../utils/downloadBlob'
+import { employeePayrollCsv } from '../utils/payrollRecordState'
 
 export function PayrollHrToolbar() {
   const { payrollMonth, setPayrollMonth, setRunDialogOpen } = usePayroll()
   const { showToast } = usePayrollToast()
+  const [loadMonth, monthState] = useLazyGetEmployeePayrollMonthQuery()
+
+  async function exportMonth() {
+    const [year, month] = payrollMonth.split('-').map(Number)
+    try {
+      const data = await loadMonth({ year, month }, true).unwrap()
+      const blob = new Blob([employeePayrollCsv(data.items)], { type: 'text/csv;charset=utf-8' })
+      downloadBlob(blob, `employee-payroll-${payrollMonth}.csv`)
+    } catch (error) {
+      showToast(getApiErrorMessage(error, 'Could not export payroll.'))
+    }
+  }
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-nowrap sm:items-center sm:justify-end sm:gap-2">
@@ -30,7 +46,8 @@ export function PayrollHrToolbar() {
         type="button"
         variant="outline"
         className="h-10 shrink-0 gap-2 border-hrms-border bg-hrms-lavender px-3 text-hrms-primary hover:bg-hrms-lavender/80 sm:px-4"
-        onClick={() => showToast('Excel export will be available with the API.')}
+        disabled={monthState.isFetching}
+        onClick={() => void exportMonth()}
       >
         <FileSpreadsheet className="h-4 w-4 shrink-0" aria-hidden />
         <span className="sm:hidden">Export</span>

@@ -1,310 +1,236 @@
 /**
-
- * Dialog to add manual overtime hours with live amount from settings.
-
- * Uses shared PayrollDialog shell; used from OvertimeTab.
-
+ * Add overtime: employee, date, hours, rate (from the salary structure, editable),
+ * amount, source and reason. Save as approved or submit for approval.
  */
-
-
 
 import { useMemo, useState } from 'react'
 
-
-
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { getApiErrorMessage } from '@/services/api/errors'
 
-
-
+import { useCreatePayrollVariableMutation, useGetOvertimeRateQuery } from '../../api/payrollApi'
 import { usePayrollActiveEmployees } from '../../hooks/usePayrollActiveEmployees'
-
-import { usePayroll } from '../../hooks/usePayroll'
-
-import type { OvertimeEntry } from '../../types/variablePay'
-
-import { resolveComponentAmounts, sumGross } from '../../utils/calculateGrossFromStructure'
-
-import { formatMonth } from '../../utils/formatMonth'
-
+import type { VariableSource } from '../../types/variablePay'
 import { formatCurrency } from '../../utils/formatCurrency'
-
-import {
-
-  calculateOvertimePay,
-
-  hourlyOvertimeRate,
-
-  wageFromBase,
-
-} from '../../utils/variablePayCalculations'
-
-import {
-
-  PayrollDialogBody,
-
-  PayrollDialogCloseButton,
-
-  PayrollDialogContent,
-
-  PayrollDialogFooter,
-
-  PayrollDialogFooterActions,
-
-  PayrollDialogHeader,
-
-  PayrollDialogOverlay,
-
-  PayrollDialogPortal,
-
-  PayrollDialogRoot,
-
-} from '../shared/PayrollDialog'
-
-import { PayrollDialogField } from '../shared/PayrollDialogField'
-
+import { formatMonth } from '../../utils/formatMonth'
+import { monthBounds, monthParts, monthStartDate } from '../../utils/variablePayView'
+import { Notice, RecordDialog } from '../employeePayroll/RecordDialog'
 import { PAYROLL_DIALOG_SELECT } from '../shared/payrollUi'
 
-
-
-type AddOvertimeDialogProps = {
-
-  open: boolean
-
-  onOpenChange: (open: boolean) => void
-
-  onSave: (entry: OvertimeEntry) => void
-
+type Props = {
+  payrollMonth: string
+  onClose: () => void
+  showToast: (message: string) => void
 }
 
+const FIELD_LABEL = 'text-xs font-semibold text-hrms-navy'
 
-
-export function AddOvertimeDialog({ open, onOpenChange, onSave }: AddOvertimeDialogProps) {
-
-  const { settings, structures, payrollMonth, upsertOvertime } = usePayroll()
-
-  const activeEmployees = usePayrollActiveEmployees()
-
-  const [employeeId, setEmployeeId] = useState(activeEmployees[0]?.id ?? '')
-
+export function AddOvertimeDialog({ payrollMonth, onClose, showToast }: Props) {
+  const employees = usePayrollActiveEmployees()
+  const bounds = monthBounds(payrollMonth)
+  const [employeeId, setEmployeeId] = useState('')
+  const [workDate, setWorkDate] = useState(bounds.min)
   const [hours, setHours] = useState('')
+  const [rateText, setRateText] = useState<string | null>(null)
+  const [amountText, setAmountText] = useState<string | null>(null)
+  const [source, setSource] = useState<VariableSource>('MANUAL')
+  const [reason, setReason] = useState('')
+  const [create, createState] = useCreatePayrollVariableMutation()
 
-  const [note, setNote] = useState('')
+  const workMonth = workDate.slice(0, 7) || payrollMonth
+  const { year, month } = monthParts(workMonth)
+  const rateQuery = useGetOvertimeRateQuery(
+    { employeeId, year, month },
+    { skip: !employeeId || !workDate },
+  )
+  const autoRate = rateQuery.data?.rate ?? null
+  const rate = rateText != null ? Number(rateText) || 0 : (autoRate ?? 0)
+  const hoursNum = Number(hours) || 0
+  const autoAmount = Math.round(hoursNum * rate * 100) / 100
+  const amount = amountText != null ? Number(amountText) || 0 : autoAmount
+  const noSalary = Boolean(employeeId) && rateQuery.isSuccess && autoRate == null
 
-  const [error, setError] = useState<string | null>(null)
+  const sortedEmployees = useMemo(
+    () => [...employees].sort((a, b) => a.name.localeCompare(b.name)),
+    [employees],
+  )
 
+  const valid = Boolean(employeeId && workDate) && hoursNum > 0 && hoursNum <= 24 && amount > 0
 
-
-  const structure = structures.find((item) => item.employeeId === employeeId)
-
-  const monthlyBase = useMemo(() => {
-
-    if (!structure) {
-
-      return 0
-
+  async function save(submit: 'approve' | 'pending') {
+    if (!valid) return
+    try {
+      await create({
+        employeeId,
+        type: 'OVERTIME',
+        periodMonth: monthStartDate(workMonth),
+        workDate,
+        hours: hoursNum,
+        rate,
+        amount,
+        source,
+        description: reason.trim() || null,
+        submit,
+      }).unwrap()
+      showToast(submit === 'approve' ? 'Overtime saved as approved.' : 'Overtime sent for approval.')
+      onClose()
+    } catch (error) {
+      showToast(getApiErrorMessage(error, 'Could not save overtime.'))
     }
-
-    const components = resolveComponentAmounts(settings, structure.componentValues)
-
-    return wageFromBase(settings.overtimeRules.rateBase, components, sumGross(components))
-
-  }, [settings, structure])
-
-
-
-  const rate = structure ? hourlyOvertimeRate(settings, monthlyBase) : 0
-
-  const estimated = hours ? calculateOvertimePay(Number(hours), rate) : 0
-
-
-
-  async function handleSubmit() {
-
-    const parsedHours = Number(hours)
-
-    if (!employeeId || parsedHours <= 0) {
-
-      setError('Enter a valid employee and positive hours.')
-
-      return
-
-    }
-
-    const cap = settings.overtimeRules.maxHoursPerMonth
-
-    if (cap !== null && parsedHours > cap) {
-
-      setError(`Hours exceed the monthly cap of ${cap}.`)
-
-      return
-
-    }
-
-    const entry: OvertimeEntry = {
-
-      id: `OT-${employeeId}-${payrollMonth}-${parsedHours}`,
-
-      employeeId,
-
-      payrollMonth,
-
-      hours: parsedHours,
-
-      ratePerHour: rate,
-
-      amount: estimated,
-
-      source: 'Manual',
-
-      note: note || undefined,
-
-      status: 'Pending approval',
-
-    }
-
-    await upsertOvertime(entry)
-
-    onSave(entry)
-
-    onOpenChange(false)
-
-    setHours('')
-
-    setNote('')
-
-    setError(null)
-
   }
 
-
+  const busy = createState.isLoading
 
   return (
-
-    <PayrollDialogRoot open={open} onOpenChange={onOpenChange}>
-
-      <PayrollDialogPortal>
-
-        <PayrollDialogOverlay />
-
-        <PayrollDialogContent size="sm">
-
-          <PayrollDialogHeader
-
-            title="Add overtime"
-
-            description={`Payroll month: ${formatMonth(payrollMonth)}`}
-
+    <RecordDialog
+      title="Add overtime"
+      description={`Paid with ${formatMonth(workMonth)} salary as Overtime amount.`}
+      size="md"
+      onClose={onClose}
+      footer={
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="button" variant="outline" disabled={!valid || busy} onClick={() => void save('pending')}>
+            Submit for approval
+          </Button>
+          <Button type="button" disabled={!valid || busy} onClick={() => void save('approve')}>
+            {busy ? 'Saving…' : 'Save as approved'}
+          </Button>
+        </div>
+      }
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <Label htmlFor="ot-employee" className={FIELD_LABEL}>
+            Employee
+          </Label>
+          <select
+            id="ot-employee"
+            className={`mt-1.5 ${PAYROLL_DIALOG_SELECT}`}
+            value={employeeId}
+            onChange={(e) => {
+              setEmployeeId(e.target.value)
+              setRateText(null)
+              setAmountText(null)
+            }}
+          >
+            <option value="">Select employee</option>
+            {sortedEmployees.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.name} · {e.employeeCode}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <Label htmlFor="ot-date" className={FIELD_LABEL}>
+            Date
+          </Label>
+          <Input
+            id="ot-date"
+            type="date"
+            className="mt-1.5"
+            value={workDate}
+            onChange={(e) => {
+              setWorkDate(e.target.value)
+              setRateText(null)
+              setAmountText(null)
+            }}
           />
+        </div>
+        <div>
+          <Label htmlFor="ot-hours" className={FIELD_LABEL}>
+            Hours
+          </Label>
+          <Input
+            id="ot-hours"
+            className="mt-1.5"
+            inputMode="decimal"
+            placeholder="e.g. 2"
+            value={hours}
+            onChange={(e) => {
+              setHours(e.target.value)
+              setAmountText(null)
+            }}
+          />
+        </div>
+        <div>
+          <Label htmlFor="ot-rate" className={FIELD_LABEL}>
+            Rate / hr
+            <span className="font-normal text-hrms-text-muted"> · from salary structure</span>
+          </Label>
+          <Input
+            id="ot-rate"
+            className="mt-1.5"
+            inputMode="decimal"
+            placeholder={rateQuery.isFetching ? 'Loading…' : '0'}
+            value={rateText ?? (autoRate != null ? String(autoRate) : '')}
+            onChange={(e) => {
+              setRateText(e.target.value)
+              setAmountText(null)
+            }}
+          />
+        </div>
+        <div>
+          <Label htmlFor="ot-amount" className={FIELD_LABEL}>
+            Amount
+          </Label>
+          <Input
+            id="ot-amount"
+            className="mt-1.5"
+            inputMode="decimal"
+            value={amountText ?? (autoAmount ? String(autoAmount) : '')}
+            onChange={(e) => setAmountText(e.target.value)}
+          />
+        </div>
+        <div>
+          <Label htmlFor="ot-source" className={FIELD_LABEL}>
+            Source
+          </Label>
+          <select
+            id="ot-source"
+            className={`mt-1.5 ${PAYROLL_DIALOG_SELECT}`}
+            value={source}
+            onChange={(e) => setSource(e.target.value as VariableSource)}
+          >
+            <option value="MANUAL">Manual</option>
+            <option value="ATTENDANCE">From attendance</option>
+          </select>
+        </div>
+        <div className="sm:col-span-2">
+          <Label htmlFor="ot-reason" className={FIELD_LABEL}>
+            Reason
+          </Label>
+          <Input
+            id="ot-reason"
+            className="mt-1.5"
+            maxLength={500}
+            placeholder="e.g. Release support after hours"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </div>
+      </div>
 
-          <PayrollDialogBody>
-
-            <PayrollDialogField label="Employee" htmlFor="ot-employee">
-
-              <select
-
-                id="ot-employee"
-
-                className={PAYROLL_DIALOG_SELECT}
-
-                value={employeeId}
-
-                onChange={(e) => setEmployeeId(e.target.value)}
-
-              >
-
-                {activeEmployees.map((employee) => (
-
-                  <option key={employee.id} value={employee.id}>
-
-                    {employee.name}
-
-                  </option>
-
-                ))}
-
-              </select>
-
-            </PayrollDialogField>
-
-            <PayrollDialogField label="Hours" htmlFor="ot-hours">
-
-              <Input
-
-                id="ot-hours"
-
-                type="number"
-
-                min={0}
-
-                step="0.5"
-
-                value={hours}
-
-                onChange={(e) => setHours(e.target.value)}
-
-              />
-
-            </PayrollDialogField>
-
-            <div className="grid gap-3 rounded-xl bg-hrms-page p-3 sm:grid-cols-2">
-
-              <SummaryStat label="Hourly rate" value={formatCurrency(rate)} />
-
-              <SummaryStat label="Estimated amount" value={hours ? formatCurrency(estimated) : '—'} />
-
-            </div>
-
-            <PayrollDialogField label="Note" htmlFor="ot-note">
-
-              <Input id="ot-note" value={note} onChange={(e) => setNote(e.target.value)} />
-
-            </PayrollDialogField>
-
-            {error ? (
-
-              <p className="text-sm text-hrms-danger" role="alert">
-
-                {error}
-
-              </p>
-
-            ) : null}
-
-          </PayrollDialogBody>
-
-          <PayrollDialogFooter>
-
-            <PayrollDialogFooterActions primaryLabel="Save" onPrimary={() => void handleSubmit()} />
-
-          </PayrollDialogFooter>
-
-          <PayrollDialogCloseButton />
-
-        </PayrollDialogContent>
-
-      </PayrollDialogPortal>
-
-    </PayrollDialogRoot>
-
+      {noSalary ? (
+        <Notice tone="warning">
+          No salary structure is in effect for this employee in {formatMonth(workMonth)}. Enter the
+          rate manually or set the salary first.
+        </Notice>
+      ) : autoRate != null ? (
+        <Notice tone="info">
+          {formatCurrency(autoRate)}/hr = monthly gross ÷ (30 days × 8 hours).{' '}
+          {hoursNum > 0 ? (
+            <>
+              {hoursNum} h × {formatCurrency(rate)} = <strong>{formatCurrency(autoAmount)}</strong>
+            </>
+          ) : null}
+        </Notice>
+      ) : null}
+    </RecordDialog>
   )
-
 }
-
-
-
-function SummaryStat({ label, value }: { label: string; value: string }) {
-
-  return (
-
-    <div>
-
-      <p className="text-xs font-medium text-hrms-text-secondary">{label}</p>
-
-      <p className="mt-0.5 font-semibold tabular-nums text-hrms-navy">{value}</p>
-
-    </div>
-
-  )
-
-}
-

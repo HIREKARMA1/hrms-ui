@@ -40,6 +40,7 @@ const PAYROLL_TAB_FEATURE: Record<string, RoleNavChild['feature']> = {
   Invoices: 'finance.invoices',
   'Invoice History': 'finance.invoices',
   'My Payslips': 'payroll.payslips.self',
+  'My Variable Pay': 'payroll.payslips.self',
 }
 
 export function payrollNavChildrenForRbac(
