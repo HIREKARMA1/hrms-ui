@@ -10,6 +10,7 @@ import { unwrapData, type ApiResponse } from '@/services/api/types'
 
 import type {
   AssignResult,
+  ClaimSalesLeadsResult,
   DashboardArgs,
   ListSalesLeadsArgs,
   LogInteractionBody,
@@ -17,6 +18,7 @@ import type {
   SalesLeadDashboard,
   SalesLeadDetail,
   SalesLeadDuplicate,
+  SalesLeadEmployeeActivity,
   SalesLeadInput,
   SalesLeadMeta,
   SalesLeadsPage,
@@ -115,6 +117,15 @@ export const salesLeadsApi = baseApi.injectEndpoints({
       providesTags: [DASHBOARD_TAG],
     }),
 
+    getSalesLeadEmployeeActivity: build.query<
+      SalesLeadEmployeeActivity,
+      { employeeId: string; from: string; to: string }
+    >({
+      query: (params) => ({ url: '/sales-leads/employee-activity', params }),
+      transformResponse: (response: ApiResponse<SalesLeadEmployeeActivity>) => unwrapData(response),
+      providesTags: [LIST_TAG, DASHBOARD_TAG],
+    }),
+
     createSalesLead: build.mutation<SalesLeadDetail, SalesLeadInput>({
       query: (body) => ({ url: '/sales-leads', method: 'POST', body }),
       transformResponse: (response: ApiResponse<SalesLeadDetail>) => unwrapData(response),
@@ -174,6 +185,22 @@ export const salesLeadsApi = baseApi.injectEndpoints({
         ASSIGNEES_TAG,
         ...leadIds.map((id) => ({ type: 'SalesLead' as const, id })),
       ],
+    }),
+
+    getSalesLeadClaimPool: build.query<{ available: number }, void>({
+      query: () => '/sales-leads/claim',
+      transformResponse: (response: ApiResponse<{ available: number }>) => unwrapData(response),
+      // Any lead change can grow or shrink the unassigned pool.
+      providesTags: [LIST_TAG],
+    }),
+
+    claimSalesLeads: build.mutation<ClaimSalesLeadsResult, { count: number }>({
+      query: (body) => ({ url: '/sales-leads/claim', method: 'POST', body }),
+      transformResponse: (response: ApiResponse<ClaimSalesLeadsResult>) => ({
+        ...unwrapData(response),
+        message: response.message,
+      }),
+      invalidatesTags: [LIST_TAG, DASHBOARD_TAG, ASSIGNEES_TAG],
     }),
 
     distributeSalesLeads: build.mutation<
@@ -259,12 +286,15 @@ export const {
   useListSalesLeadIdsMutation,
   useGetSalesLeadAssigneesQuery,
   useGetSalesLeadDashboardQuery,
+  useGetSalesLeadEmployeeActivityQuery,
   useCreateSalesLeadMutation,
   useUpdateSalesLeadMutation,
   useDeleteSalesLeadMutation,
   useCheckSalesLeadDuplicatesMutation,
   useLogSalesLeadInteractionMutation,
   useAssignSalesLeadsMutation,
+  useGetSalesLeadClaimPoolQuery,
+  useClaimSalesLeadsMutation,
   useDistributeSalesLeadsMutation,
   usePreviewSalesLeadUploadMutation,
   useCommitSalesLeadUploadMutation,

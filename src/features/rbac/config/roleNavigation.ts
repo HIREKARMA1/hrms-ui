@@ -17,9 +17,10 @@ function salesLeadsNavItem(prefix: string): RoleNavItem {
     iconName: 'Handshake',
     feature: 'salesLeads.view',
     children: [
-      { title: 'Overview', path: `${prefix}/sales-leads/dashboard`, feature: 'salesLeads.dashboard' },
-      { title: 'Team Performance', path: `${prefix}/sales-leads/team`, feature: 'salesLeads.dashboard' },
       { title: 'All Leads', path: `${prefix}/sales-leads/all`, feature: 'salesLeads.manage' },
+      { title: 'Team Performance', path: `${prefix}/sales-leads/team`, feature: 'salesLeads.dashboard' },
+      { title: 'Employee Activity', path: `${prefix}/sales-leads/employee`, feature: 'salesLeads.dashboard' },
+      { title: 'Overview', path: `${prefix}/sales-leads/dashboard`, feature: 'salesLeads.dashboard' },
       { title: 'My Assigned Leads', path: `${prefix}/sales-leads/my`, feature: 'salesLeads.my' },
       { title: 'Bulk Uploads', path: `${prefix}/sales-leads/uploads`, feature: 'salesLeads.upload' },
     ],
@@ -632,6 +633,10 @@ const employeeNav: RoleNavItem[] = [
     path: '/employee/sales-leads',
     iconName: 'Handshake',
     feature: 'salesLeads.view',
+    children: [
+      { title: 'My Leads', path: '/employee/sales-leads/my', feature: 'salesLeads.my' },
+      { title: 'Bulk Uploads', path: '/employee/sales-leads/uploads', feature: 'salesLeads.upload' },
+    ],
   },
   {
     title: 'Internal Jobs',

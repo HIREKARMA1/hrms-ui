@@ -5,6 +5,8 @@ import {
   Download,
   FileSpreadsheet,
   Loader2,
+  MinusCircle,
+  RefreshCw,
   UploadCloud,
   XCircle,
 } from 'lucide-react'
@@ -44,12 +46,13 @@ import type {
   UploadPreview,
   UploadRowResult,
 } from '../api/salesLeadsApi.types'
+import { SALES_LEAD_STATUS_META } from '../constants/salesLeadStatus'
 import { uploadRowsReportCsv } from '../utils/uploadReport'
 
 const MAX_BYTES = 5 * 1024 * 1024
 const PREVIEW_ROW_LIMIT = 300
 
-type RowFilter = 'all' | 'valid' | 'duplicate' | 'error' | 'warning'
+type RowFilter = 'all' | 'valid' | 'update' | 'unchanged' | 'duplicate' | 'error' | 'warning'
 
 type Props = {
   open: boolean
@@ -66,6 +69,16 @@ function duplicateText(row: UploadRowResult): string | null {
   return `Already exists: ${row.duplicate.fullName ?? 'lead'}${
     row.duplicate.assignedEmployeeName ? ` · owner ${row.duplicate.assignedEmployeeName}` : ''
   } (${on})`
+}
+
+function updateText(row: UploadRowResult): string | null {
+  if (!row.update) return null
+  const owner = row.duplicate?.assignedEmployeeName ? ` · owner ${row.duplicate.assignedEmployeeName}` : ''
+  if (row.status === 'unchanged') return `Already up to date${owner}`
+  const status = row.update.toStatus
+    ? ` · status ${SALES_LEAD_STATUS_META[row.update.fromStatus].label} → ${SALES_LEAD_STATUS_META[row.update.toStatus].label}`
+    : ''
+  return `Updates ${row.update.changes.join(', ')}${status}${owner}`
 }
 
 export function SalesLeadUploadDialog({ open, onOpenChange, meta, onImported, onViewBatch }: Props) {
@@ -102,7 +115,7 @@ export function SalesLeadUploadDialog({ open, onOpenChange, meta, onImported, on
     try {
       const data = await runPreview({ file: next }).unwrap()
       setPreview(data)
-      setFilter(data.summary.errors || data.summary.duplicates ? 'all' : 'valid')
+      setFilter(data.summary.errors || data.summary.duplicates || data.summary.updates ? 'all' : 'valid')
     } catch (err) {
       setError(getApiErrorMessage(err, 'Could not read this file.'))
     }
@@ -111,7 +124,7 @@ export function SalesLeadUploadDialog({ open, onOpenChange, meta, onImported, on
   async function handleTemplate() {
     try {
       const blob = await downloadTemplate().unwrap()
-      downloadBlob(blob, 'sales-leads-template.csv')
+      downloadBlob(blob, 'sales-leads-template.xlsx')
     } catch (err) {
       setError(getApiErrorMessage(err, 'Could not download the template.'))
     }
@@ -143,11 +156,26 @@ export function SalesLeadUploadDialog({ open, onOpenChange, meta, onImported, on
   }, [preview, filter])
 
   const issueRows = useMemo(
-    () => preview?.rows.filter((row) => row.status !== 'valid' || row.warnings.length > 0) ?? [],
+    () =>
+      preview?.rows.filter(
+        (row) => row.status === 'duplicate' || row.status === 'error' || row.warnings.length > 0,
+      ) ?? [],
     [preview],
   )
 
   const busy = previewState.isLoading || commitState.isLoading
+  const actionable = preview ? preview.summary.valid + preview.summary.updates : 0
+
+  function commitLabel() {
+    if (!preview) return 'Import'
+    const { valid, updates } = preview.summary
+    const parts = [
+      valid ? `${valid} new` : null,
+      updates ? `update ${updates}` : null,
+    ].filter(Boolean)
+    if (!parts.length) return 'Nothing to import'
+    return valid ? `Import ${parts.join(' & ')}` : `Update ${updates} lead${updates === 1 ? '' : 's'}`
+  }
 
   return (
     <PayrollDialogRoot open={open} onOpenChange={(next) => (!commitState.isLoading ? onOpenChange(next) : null)}>
@@ -167,10 +195,11 @@ export function SalesLeadUploadDialog({ open, onOpenChange, meta, onImported, on
                 <div className={APP_BANNER_SUCCESS}>
                   <p className="flex items-center gap-2 font-semibold">
                     <CheckCircle2 className="size-4" aria-hidden />
-                    Imported {result.created} lead{result.created === 1 ? '' : 's'} from {preview?.fileName}
+                    Imported {result.created} new lead{result.created === 1 ? '' : 's'} and updated {result.updated}{' '}
+                    from {preview?.fileName}
                   </p>
                   <p className="mt-1 text-xs">
-                    {result.summary.duplicates} duplicates skipped · {result.summary.errors} rows with errors ·{' '}
+                    {result.summary.unchanged} already up to date · {result.summary.duplicates} duplicates skipped · {result.summary.errors} rows with errors ·{' '}
                     {result.summary.withWarnings} rows imported with warnings
                   </p>
                 </div>
@@ -243,8 +272,15 @@ export function SalesLeadUploadDialog({ open, onOpenChange, meta, onImported, on
                     <p className="text-xs text-hrms-text-secondary">
                       {previewState.isLoading
                         ? 'Validating rows…'
-                        : 'Columns: NAME, EMAIL, COLLAGE, CONTACT NO, DEGREE, PASSOUT YEAR, ROLES, RESUME, JOB SEARCH SINCE, PREFERRED LOCATION, INTERVIEWS ATTENDED, REMARKS, CALLS MADE BY, ADDITIONAL REMARKS · max 5,000 rows / 5 MB'}
+                        : 'Columns: NAME, EMAIL, COLLAGE, CONTACT NO, DEGREE, PASSOUT YEAR, ROLES, REMARKS, CALLS MADE BY, ADDITIONAL REMARKS, EMPLOYEE CODE · max 5,000 rows / 5 MB'}
                     </p>
+                    {!previewState.isLoading ? (
+                      <p className="mt-0.5 text-xs text-hrms-text-muted">
+                        {meta.scope === 'assigned'
+                          ? 'Every lead you upload is tagged with your name; the EMPLOYEE CODE column can be left empty.'
+                          : 'Put each employee’s code in EMPLOYEE CODE so their name shows against the lead after upload.'}
+                      </p>
+                    ) : null}
                   </div>
                   <div className="flex shrink-0 flex-wrap justify-center gap-2">
                     <Button
@@ -276,9 +312,10 @@ export function SalesLeadUploadDialog({ open, onOpenChange, meta, onImported, on
 
                 {preview ? (
                   <>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                       <SummaryTile label="Rows found" value={preview.summary.totalRows} />
-                      <SummaryTile label="Ready to import" value={preview.summary.valid} tone="success" />
+                      <SummaryTile label="New leads" value={preview.summary.valid} tone="success" />
+                      <SummaryTile label="Will update" value={preview.summary.updates} tone="info" />
                       <SummaryTile label="Duplicates" value={preview.summary.duplicates} tone="warning" />
                       <SummaryTile label="Errors" value={preview.summary.errors} tone="error" />
                     </div>
@@ -295,7 +332,9 @@ export function SalesLeadUploadDialog({ open, onOpenChange, meta, onImported, on
                         {(
                           [
                             ['all', `All (${preview.summary.totalRows})`],
-                            ['valid', `Valid (${preview.summary.valid})`],
+                            ['valid', `New (${preview.summary.valid})`],
+                            ['update', `Updates (${preview.summary.updates})`],
+                            ['unchanged', `Unchanged (${preview.summary.unchanged})`],
                             ['duplicate', `Duplicates (${preview.summary.duplicates})`],
                             ['error', `Errors (${preview.summary.errors})`],
                             ['warning', `Warnings (${preview.summary.withWarnings})`],
@@ -333,13 +372,14 @@ export function SalesLeadUploadDialog({ open, onOpenChange, meta, onImported, on
                     </div>
 
                     <div className="max-h-[38vh] overflow-auto rounded-xl border border-hrms-border">
-                      <table className="w-full min-w-[760px] text-left text-sm">
+                      <table className="w-full min-w-[900px] text-left text-sm">
                         <thead className={cn(LEADS_TABLE_THEAD, 'sticky top-0 z-10')}>
                           <tr>
                             <th className="px-3 py-2 font-medium">Row</th>
                             <th className="px-3 py-2 font-medium">Name</th>
                             <th className="px-3 py-2 font-medium">Contact</th>
                             <th className="px-3 py-2 font-medium">College / Degree</th>
+                            <th className="px-3 py-2 font-medium">Employee</th>
                             <th className="px-3 py-2 font-medium">Result</th>
                             <th className="px-3 py-2 font-medium">Issues</th>
                           </tr>
@@ -359,12 +399,28 @@ export function SalesLeadUploadDialog({ open, onOpenChange, meta, onImported, on
                                   {[row.data.degree, row.data.passoutYear].filter(Boolean).join(' · ')}
                                 </div>
                               </td>
+                              <td className="px-3 py-2 text-xs">
+                                {row.sheetEmployee ? (
+                                  <>
+                                    <div className="font-medium text-hrms-navy">{row.sheetEmployee.name}</div>
+                                    <div className="text-hrms-text-muted">{row.sheetEmployee.employeeCode}</div>
+                                  </>
+                                ) : row.data.employeeCode ? (
+                                  <span className="text-amber-700">{row.data.employeeCode} (not matched)</span>
+                                ) : (
+                                  <span className="text-hrms-text-muted">—</span>
+                                )}
+                              </td>
                               <td className="px-3 py-2">
                                 <RowStatus row={row} />
                               </td>
                               <td className="px-3 py-2 text-xs">
-                                {row.status === 'duplicate' ? (
-                                  <p className="text-amber-800">{duplicateText(row) ?? row.errors.join('; ')}</p>
+                                {row.status === 'update' || row.status === 'unchanged' ? (
+                                  <p className={row.status === 'update' ? 'text-sky-800' : 'text-hrms-text-secondary'}>
+                                    {updateText(row)}
+                                  </p>
+                                ) : row.status === 'duplicate' ? (
+                                  <p className="text-amber-800">{row.errors.join('; ') || duplicateText(row)}</p>
                                 ) : (
                                   row.errors.map((message) => (
                                     <p key={message} className="text-rose-700">{message}</p>
@@ -420,7 +476,7 @@ export function SalesLeadUploadDialog({ open, onOpenChange, meta, onImported, on
                   {preview && meta.scope === 'department'
                     ? 'Leads are added to your department as unassigned.'
                     : preview && meta.scope === 'assigned'
-                      ? 'Imported leads are assigned to you.'
+                      ? 'Leads are added to your list and to your department as unassigned until your manager assigns them.'
                       : ''}
                 </span>
               )}
@@ -437,10 +493,10 @@ export function SalesLeadUploadDialog({ open, onOpenChange, meta, onImported, on
                 <Button
                   type="button"
                   onClick={handleCommit}
-                  disabled={!preview || preview.summary.valid === 0 || busy}
+                  disabled={!preview || actionable === 0 || busy}
                 >
                   {commitState.isLoading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-                  {preview ? `Import ${preview.summary.valid} valid lead${preview.summary.valid === 1 ? '' : 's'}` : 'Import'}
+                  {commitLabel()}
                 </Button>
               </div>
             </PayrollDialogFooter>
@@ -458,7 +514,7 @@ function SummaryTile({
 }: {
   label: string
   value: number
-  tone?: 'success' | 'warning' | 'error'
+  tone?: 'success' | 'info' | 'warning' | 'error'
 }) {
   return (
     <div className="rounded-xl border border-hrms-border bg-white px-3 py-2.5 shadow-sm">
@@ -467,6 +523,7 @@ function SummaryTile({
         className={cn(
           'text-xl font-bold tabular-nums text-hrms-navy',
           tone === 'success' && value > 0 && 'text-emerald-700',
+          tone === 'info' && value > 0 && 'text-sky-700',
           tone === 'warning' && value > 0 && 'text-amber-700',
           tone === 'error' && value > 0 && 'text-rose-700',
         )}
@@ -485,6 +542,20 @@ function RowStatus({ row }: { row: UploadRowResult }) {
       </span>
     )
   }
+  if (row.status === 'update') {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700">
+        <RefreshCw className="size-3.5" aria-hidden /> Update
+      </span>
+    )
+  }
+  if (row.status === 'unchanged') {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-hrms-text-muted">
+        <MinusCircle className="size-3.5" aria-hidden /> Unchanged
+      </span>
+    )
+  }
   if (row.status === 'duplicate') {
     return (
       <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
@@ -499,7 +570,7 @@ function RowStatus({ row }: { row: UploadRowResult }) {
       ) : (
         <CheckCircle2 className="size-3.5" aria-hidden />
       )}
-      Valid
+      New
     </span>
   )
 }

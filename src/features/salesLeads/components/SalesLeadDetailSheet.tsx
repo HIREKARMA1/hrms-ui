@@ -73,6 +73,8 @@ type Props = {
   onNotify: (message: string, tone?: "success" | "error") => void;
   /** Gates assign / edit / delete for leads outside the caller's department. */
   canManageLead?: (lead: SalesLeadDetail) => boolean;
+  /** Gates editing details; defaults to `canManageLead`. */
+  canEditLead?: (lead: SalesLeadDetail) => boolean;
 };
 
 type Tab = "activity" | "details" | "assignments";
@@ -86,6 +88,7 @@ export function SalesLeadDetailSheet({
   onDelete,
   onNotify,
   canManageLead,
+  canEditLead,
 }: Props) {
   const [tab, setTab] = useState<Tab>("activity");
   const {
@@ -97,16 +100,16 @@ export function SalesLeadDetailSheet({
     skip: !leadId,
   });
 
-  const canWork =
-    Boolean(lead) &&
-    meta.capabilities.work &&
-    (meta.scope !== "assigned" ||
-      lead?.assignedEmployee?.id === meta.employeeId);
+  // Employees only ever load leads they can see (assigned to them or added by them).
+  const canWork = Boolean(lead) && meta.capabilities.work;
   const manageable =
     Boolean(lead) &&
     (canManageLead ? canManageLead(lead as SalesLeadDetail) : true);
   const onAssignLead = manageable ? onAssign : undefined;
-  const onEditLead = manageable ? onEdit : undefined;
+  const editable =
+    Boolean(lead) &&
+    (canEditLead ? canEditLead(lead as SalesLeadDetail) : manageable);
+  const onEditLead = editable ? onEdit : undefined;
   const onDeleteLead = manageable ? onDelete : undefined;
 
   return (
@@ -561,6 +564,12 @@ function DetailsGrid({ lead }: { lead: SalesLeadDetail }) {
     ["Interviews attended", lead.interviewsAttended],
     ["Latest call response", lead.callResponse],
     ["Calls made by", lead.callsMadeBy],
+    [
+      "Employee (from sheet)",
+      lead.sheetEmployee
+        ? `${lead.sheetEmployee.name} (${lead.sheetEmployee.employeeCode})`
+        : null,
+    ],
     [
       "Source",
       lead.source === "BULK_UPLOAD"

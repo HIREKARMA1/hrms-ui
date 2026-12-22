@@ -7,7 +7,7 @@ import { RequireAccess } from '../components/RequireAccess'
 
 type SalesLeadsPrefix = 'superadmin' | 'hradmin' | 'manager' | 'employee'
 
-/** `/{prefix}/sales-leads` and `/{prefix}/sales-leads/:section` (dashboard | all | my | uploads). */
+/** `/{prefix}/sales-leads` and `/{prefix}/sales-leads/:section` (dashboard | team | employee | all | my | uploads). */
 export function createSalesLeadsModuleRoutes(prefix: SalesLeadsPrefix): ReactElement[] {
   const element = (
     <RequireAccess feature="salesLeads.view" featureLabel="Sales Leads">

@@ -77,10 +77,14 @@ export type SalesLead = SalesLeadFields & {
   department: DepartmentBrief | null
   assignedEmployee: EmployeeBrief | null
   assignedBy: UserBrief | null
+  /** Employee named by the EMPLOYEE CODE column of a bulk upload (a tag, not the assignee). */
+  sheetEmployee: EmployeeBrief | null
   createdBy: UserBrief
   createdAt: string
   updatedAt: string
 }
+
+export type SheetEmployeeBrief = { id: string; name: string; employeeCode: string }
 
 export type SalesLeadAssignmentEntry = {
   id: string
@@ -128,8 +132,30 @@ export type ListSalesLeadsArgs = {
   source?: SalesLeadSource
   followUp?: SalesLeadFollowUpFilter
   uploadBatchId?: string
+  /** Leads worked (calls, notes, status changes) by this employee within activityFrom..activityTo. */
+  activityEmployeeId?: string
+  activityFrom?: string
+  activityTo?: string
+  /** My Leads for managers / HR / admin: assigned to me, by me, or both when omitted. */
+  myView?: 'toMe' | 'byMe'
+  assignedFrom?: string
+  assignedTo?: string
   openOnly?: boolean
   sort?: SalesLeadSort
+}
+
+export type SalesLeadEmployeeActivity = {
+  employee: { id: string; employeeCode: string; name: string; designation: string }
+  from: string
+  to: string
+  leadsWorked: number
+  activities: {
+    statusChanges: number
+    notes: number
+    followUpsScheduled: number
+    detailUpdates: number
+  }
+  assigned: { total: number; byStatus: Record<SalesLeadStatus, number> }
 }
 
 export type SalesLeadMeta = {
@@ -146,10 +172,13 @@ export type SalesLeadMeta = {
     update: boolean
     delete: boolean
     reports: boolean
+    claim: boolean
     viewAll: boolean
     viewAssigned: boolean
   }
 }
+
+export type ClaimSalesLeadsResult = { claimed: number; requested: number; message?: string }
 
 export type SalesLeadAssignee = {
   id: string
@@ -203,10 +232,11 @@ export type AssignResult = { changed: number; unchanged: number }
 
 export type UploadRowResult = {
   rowNumber: number
-  status: 'valid' | 'duplicate' | 'error'
-  data: Partial<SalesLeadFields>
+  status: 'valid' | 'update' | 'unchanged' | 'duplicate' | 'error'
+  data: Partial<SalesLeadFields> & { employeeCode?: string }
   errors: string[]
   warnings: string[]
+  sheetEmployee?: SheetEmployeeBrief
   duplicate?: {
     kind: 'file' | 'existing'
     rowNumber?: number
@@ -216,11 +246,20 @@ export type UploadRowResult = {
     assignedEmployeeName?: string | null
     matchReasons: Array<'email' | 'phone'>
   }
+  update?: {
+    leadId: string
+    fullName: string
+    changes: string[]
+    fromStatus: SalesLeadStatus
+    toStatus: SalesLeadStatus | null
+  }
 }
 
 export type UploadSummary = {
   totalRows: number
   valid: number
+  updates: number
+  unchanged: number
   duplicates: number
   errors: number
   withWarnings: number
@@ -238,6 +277,7 @@ export type UploadPreview = {
 export type UploadCommitResult = {
   batchId: string
   created: number
+  updated: number
   summary: UploadSummary
   report: UploadRowResult[]
 }
@@ -247,6 +287,7 @@ export type UploadBatch = {
   fileName: string
   totalRows: number
   createdCount: number
+  updatedCount: number
   duplicateCount: number
   errorCount: number
   createdAt: string
@@ -261,6 +302,8 @@ export type UploadBatchDetail = UploadBatch & {
     fullName: string | null
     email: string | null
     phone: string | null
+    employeeCode?: string | null
+    sheetEmployee?: SheetEmployeeBrief | null
     errors: string[]
     warnings: string[]
     duplicate?: UploadRowResult['duplicate'] | null

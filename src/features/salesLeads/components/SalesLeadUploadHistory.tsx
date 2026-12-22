@@ -79,7 +79,7 @@ export function SalesLeadUploadHistory({ meta, basePath, onUpload, onNotify }: P
         </div>
       ) : (
         <div className={LEADS_TABLE_SHELL}>
-          <table className="w-full min-w-[860px] text-left text-sm">
+          <table className="w-full min-w-[940px] text-left text-sm">
             <thead className={LEADS_TABLE_THEAD}>
               <tr>
                 <th className="px-4 py-2.5 font-medium">File</th>
@@ -87,6 +87,7 @@ export function SalesLeadUploadHistory({ meta, basePath, onUpload, onNotify }: P
                 <th className="px-3 py-2.5 font-medium">Uploaded by</th>
                 <th className="px-3 py-2.5 text-right font-medium">Rows</th>
                 <th className="px-3 py-2.5 text-right font-medium">Imported</th>
+                <th className="px-3 py-2.5 text-right font-medium">Updated</th>
                 <th className="px-3 py-2.5 text-right font-medium">Duplicates</th>
                 <th className="px-3 py-2.5 text-right font-medium">Errors</th>
                 <th className="px-4 py-2.5 text-right font-medium">Actions</th>
@@ -103,6 +104,9 @@ export function SalesLeadUploadHistory({ meta, basePath, onUpload, onNotify }: P
                   <td className="px-3 py-3 text-hrms-text-secondary">{batch.uploadedBy.name}</td>
                   <td className="px-3 py-3 text-right tabular-nums">{batch.totalRows}</td>
                   <td className="px-3 py-3 text-right font-medium text-emerald-700 tabular-nums">{batch.createdCount}</td>
+                  <td className={cn('px-3 py-3 text-right tabular-nums', batch.updatedCount > 0 && 'font-medium text-sky-700')}>
+                    {batch.updatedCount}
+                  </td>
                   <td className={cn('px-3 py-3 text-right tabular-nums', batch.duplicateCount > 0 && 'text-amber-700')}>
                     {batch.duplicateCount}
                   </td>

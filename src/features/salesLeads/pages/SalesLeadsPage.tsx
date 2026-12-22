@@ -1,16 +1,12 @@
-import { BarChart3, FileSpreadsheet, ListChecks, Loader2, UserRound, Users } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 
 import { AppPageHeader } from '@/components/design/AppPageHeader'
 import { APP_BANNER_ERROR, APP_BANNER_INFO, APP_PAGE_SHELL } from '@/components/design/appUi'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  LEADS_DIALOG_TAB_ACTIVE,
-  LEADS_DIALOG_TAB_IDLE,
-  LEADS_SECONDARY_BUTTON,
-} from '@/features/leads/components/shared/leadsUi'
+import { LEADS_SECONDARY_BUTTON } from '@/features/leads/components/shared/leadsUi'
 import {
   PayrollDialogBody,
   PayrollDialogContent,
@@ -22,21 +18,22 @@ import {
 } from '@/features/payroll/components/shared/PayrollDialog'
 import { ToastBanner, useToast } from '@/hooks/useToast'
 import { getApiErrorMessage } from '@/services/api/errors'
-import { cn } from '@/lib/utils'
 
 import { useDeleteSalesLeadMutation, useGetSalesLeadMetaQuery } from '../api/salesLeadsApi'
 import type { SalesLead, SalesLeadMeta } from '../api/salesLeadsApi.types'
 import { SalesLeadAssignDialog } from '../components/SalesLeadAssignDialog'
+import { SalesLeadClaimDialog } from '../components/SalesLeadClaimDialog'
 import { SalesLeadDetailSheet } from '../components/SalesLeadDetailSheet'
 import { SalesLeadFormDialog } from '../components/SalesLeadFormDialog'
 import { SalesLeadsDashboard } from '../components/SalesLeadsDashboard'
+import { SalesLeadsEmployeeActivity } from '../components/SalesLeadsEmployeeActivity'
 import { SalesLeadsListView } from '../components/SalesLeadsListView'
 import { SalesLeadStatusDialog } from '../components/SalesLeadStatusDialog'
 import { SalesLeadsTeamPerformance } from '../components/SalesLeadsTeamPerformance'
 import { SalesLeadUploadDialog } from '../components/SalesLeadUploadDialog'
 import { SalesLeadUploadHistory } from '../components/SalesLeadUploadHistory'
 
-type Section = 'dashboard' | 'team' | 'all' | 'my' | 'uploads'
+type Section = 'dashboard' | 'team' | 'employee' | 'all' | 'my' | 'uploads'
 
 const SECTION_COPY: Record<Section, { title: string; description: string }> = {
   dashboard: {
@@ -47,13 +44,17 @@ const SECTION_COPY: Record<Section, { title: string; description: string }> = {
     title: 'Team Performance',
     description: 'Lead status counts for every employee in your scope.',
   },
+  employee: {
+    title: 'Employee Activity',
+    description: 'What one employee worked on for a day or date range, with the leads they touched.',
+  },
   all: {
     title: 'All Sales Leads',
     description: 'Create, upload, assign and track every lead in your scope.',
   },
   my: {
-    title: 'My Assigned Leads',
-    description: 'Call your leads, record outcomes and schedule follow-ups.',
+    title: 'My Leads',
+    description: 'Leads assigned to you and leads you added. Call them, record outcomes and schedule follow-ups.',
   },
   uploads: {
     title: 'Sales Lead Uploads',
@@ -63,8 +64,10 @@ const SECTION_COPY: Record<Section, { title: string; description: string }> = {
 
 function availableSections(meta: SalesLeadMeta): Section[] {
   const sections: Section[] = []
-  if (meta.capabilities.reports) sections.push('dashboard', 'team')
   if (meta.capabilities.viewAll) sections.push('all')
+  if (meta.capabilities.reports) sections.push('team')
+  if (meta.capabilities.reports && meta.capabilities.viewAll) sections.push('employee')
+  if (meta.capabilities.reports) sections.push('dashboard')
   if (meta.capabilities.viewAssigned) sections.push('my')
   if (meta.capabilities.bulkUpload) sections.push('uploads')
   return sections
@@ -83,6 +86,7 @@ export function SalesLeadsPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editingLead, setEditingLead] = useState<SalesLead | null>(null)
   const [uploadOpen, setUploadOpen] = useState(false)
+  const [claimOpen, setClaimOpen] = useState(false)
   const [assignTarget, setAssignTarget] = useState<{ ids: string[]; anyAssigned: boolean } | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<SalesLead | null>(null)
   const [statusTarget, setStatusTarget] = useState<SalesLead | null>(null)
@@ -116,48 +120,50 @@ export function SalesLeadsPage() {
   const notify = (text: string, nextTone: 'success' | 'error' | 'default' = 'success') => toast(text, nextTone)
   const canManageLead = (lead: SalesLead) =>
     meta.scope === 'all' || (meta.scope === 'department' && lead.department?.id === meta.departmentId)
+  // Employees may edit any lead they can see (their assigned leads and their own waiting ones).
+  const canEditLead = (lead: SalesLead) => meta.scope === 'assigned' || canManageLead(lead)
 
-  const copy = SECTION_COPY[section]
-  const sectionTabs: Array<{ id: Section; label: string; icon: typeof BarChart3 }> = [
-    { id: 'dashboard', label: 'Overview', icon: BarChart3 },
-    { id: 'team', label: 'Team Performance', icon: Users },
-    { id: 'all', label: 'All Leads', icon: ListChecks },
-    { id: 'my', label: 'My Assigned Leads', icon: UserRound },
-    { id: 'uploads', label: 'Uploads', icon: FileSpreadsheet },
-  ]
-  const visibleTabs = sectionTabs.filter((tab) => sections.includes(tab.id))
+  // Section navigation lives in the sidebar (Sales Leads submenu).
+  const copy =
+    section === 'my' && meta.scope !== 'assigned'
+      ? {
+          title: 'My Assigned Leads',
+          description: 'Leads you assigned to your team and leads assigned to you. Filter by employee and assigned date.',
+        }
+      : SECTION_COPY[section]
 
   return (
     <div className={APP_PAGE_SHELL}>
       <AppPageHeader title={copy.title} description={copy.description} />
 
-      {visibleTabs.length > 1 ? (
-        <nav className="flex flex-wrap gap-1.5" aria-label="Sales lead sections">
-          {visibleTabs.map((tab) => {
-            const Icon = tab.icon
-            const to = `${basePath}/${tab.id}`
-            return (
-              <Link
-                key={tab.id}
-                to={to}
-                className={cn(
-                  'inline-flex items-center gap-1.5',
-                  section === tab.id ? cn(LEADS_DIALOG_TAB_ACTIVE, 'bg-white shadow-sm') : LEADS_DIALOG_TAB_IDLE,
-                )}
-                aria-current={section === tab.id ? 'page' : undefined}
-              >
-                <Icon className="size-4" aria-hidden />
-                {tab.label}
-              </Link>
-            )
-          })}
-        </nav>
-      ) : null}
-
       {section === 'dashboard' ? (
         <SalesLeadsDashboard meta={meta} basePath={basePath} onOpenLead={setDetailId} />
       ) : section === 'team' ? (
         <SalesLeadsTeamPerformance meta={meta} basePath={basePath} />
+      ) : section === 'employee' ? (
+        <SalesLeadsEmployeeActivity
+          meta={meta}
+          renderList={(activityQuery) => (
+            <SalesLeadsListView
+              key="employee"
+              mode="all"
+              meta={meta}
+              selectionResetKey={selectionResetKey}
+              extraQuery={activityQuery}
+              onOpenLead={setDetailId}
+              onAssign={(ids, anyAssigned) => setAssignTarget({ ids, anyAssigned })}
+              onEditLead={(lead) => {
+                setEditingLead(lead)
+                setFormOpen(true)
+              }}
+              onDeleteLead={setDeleteTarget}
+              onChangeStatus={setStatusTarget}
+              canManageLead={canManageLead}
+              canEditLead={canEditLead}
+              onNotify={notify}
+            />
+          )}
+        />
       ) : section === 'all' ? (
         <SalesLeadsListView
           key="all"
@@ -178,6 +184,7 @@ export function SalesLeadsPage() {
           onDeleteLead={setDeleteTarget}
           onChangeStatus={setStatusTarget}
           canManageLead={canManageLead}
+          canEditLead={canEditLead}
           onNotify={notify}
         />
       ) : section === 'my' ? (
@@ -197,6 +204,13 @@ export function SalesLeadsPage() {
                 : undefined
             }
             onUpload={meta.scope === 'assigned' ? () => setUploadOpen(true) : undefined}
+            onClaim={() => setClaimOpen(true)}
+            onEditLead={(lead) => {
+              setEditingLead(lead)
+              setFormOpen(true)
+            }}
+            onChangeStatus={setStatusTarget}
+            canEditLead={canEditLead}
             onNotify={notify}
           />
         ) : (
@@ -220,6 +234,7 @@ export function SalesLeadsPage() {
         onOpenChange={(open) => (!open ? setDetailId(null) : null)}
         onNotify={notify}
         canManageLead={canManageLead}
+        canEditLead={canEditLead}
         onAssign={
           meta.capabilities.assign
             ? (lead) => setAssignTarget({ ids: [lead.id], anyAssigned: Boolean(lead.assignedEmployee) })
@@ -258,7 +273,11 @@ export function SalesLeadsPage() {
           onOpenChange={setUploadOpen}
           meta={meta}
           onImported={(result) =>
-            notify(`Imported ${result.created} lead${result.created === 1 ? '' : 's'}.`)
+            notify(
+              `Imported ${result.created} new lead${result.created === 1 ? '' : 's'}${
+                result.updated ? ` and updated ${result.updated}` : ''
+              }.`,
+            )
           }
           onViewBatch={(batchId) =>
             navigate(
@@ -269,6 +288,8 @@ export function SalesLeadsPage() {
           }
         />
       ) : null}
+
+      {claimOpen ? <SalesLeadClaimDialog onClose={() => setClaimOpen(false)} onNotify={notify} /> : null}
 
       {statusTarget ? (
         <SalesLeadStatusDialog lead={statusTarget} onClose={() => setStatusTarget(null)} onNotify={notify} />

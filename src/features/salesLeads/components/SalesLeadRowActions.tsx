@@ -15,6 +15,8 @@ type Props = {
   lead: SalesLead
   /** False for leads outside the caller's department (view and status only). */
   manageable: boolean
+  /** Edit details; defaults to `manageable`. */
+  editable?: boolean
   canWork: boolean
   canAssign: boolean
   onView: () => void
@@ -24,10 +26,11 @@ type Props = {
   onAssign?: () => void
 }
 
-/** Edit button plus a 3-dot menu (View, Change status, Assign, Delete) for a sales lead row. */
+/** Edit button plus a 3-dot menu (View, Update status, Assign, Delete) for a sales lead row. */
 export function SalesLeadRowActions({
   lead,
   manageable,
+  editable = manageable,
   canWork,
   canAssign,
   onView,
@@ -36,7 +39,7 @@ export function SalesLeadRowActions({
   onChangeStatus,
   onAssign,
 }: Props) {
-  const canEdit = manageable && Boolean(onEdit)
+  const canEdit = editable && Boolean(onEdit)
   const canDelete = manageable && Boolean(onDelete)
   const showStatus = canWork && Boolean(onChangeStatus)
   const showAssign = manageable && canAssign && Boolean(onAssign)
@@ -77,7 +80,7 @@ export function SalesLeadRowActions({
           {showStatus ? (
             <DropdownMenuItem className="gap-2 text-sm" onSelect={() => onChangeStatus?.(lead)}>
               <ListChecks className="h-4 w-4" />
-              Change status
+              Update status / follow-up
             </DropdownMenuItem>
           ) : null}
           {showAssign ? (
